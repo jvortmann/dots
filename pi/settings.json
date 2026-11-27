@@ -62,7 +62,7 @@
     "anthropicExtraUsage": false
   },
   "enableInstallTelemetry": false,
-  "steeringMode": "one-at-a-time",
+  "steeringMode": "all",
   "followUpMode": "all",
   "markdown": {
     "mermaid": "streaming"
