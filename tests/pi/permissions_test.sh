@@ -1,8 +1,11 @@
 #!/bin/bash
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-POLICY="$ROOT/pi/pi-permissions.jsonc"
-EXTENSION="$ROOT/pi/git/github.com/jvortmann/pi-permission-system"
+POLICY="${PERMISSIONS_POLICY:-$ROOT/pi/pi-permissions.jsonc}"
+EXTENSION="${PERMISSIONS_EXTENSION:-$ROOT/pi/git/github.com/jvortmann/pi-permission-system}"
+ADAPTERS="$ROOT/tests/pi/permissions"
+[[ $POLICY == /* ]] || POLICY="$PWD/$POLICY"
+[[ $EXTENSION == /* ]] || EXTENSION="$PWD/$EXTENSION"
 STASH_IN_A_BATCH='timeout 120 bashunit tests/x_test.sh </dev/null 2>&1 | tail -4; git stash list >/dev/null 2>&1; true'
 SCRATCH_CLEANUP="rm -r /tmp/scratch/step65.ipUuuL; rm /tmp/scratch/dev-before-65.md; printf '%s\\n' 'git commit -F /tmp/retro-msg-65.txt -- pi/agents/dev.md' > /tmp/retro-commits.txt; pbcopy < /tmp/retro-commits.txt; echo ok"
 SCRATCH_CLEANUPS=(
@@ -292,8 +295,13 @@ BARE_TMUX_BETWEEN_SEPARATORS=(
 # Each key of DECIDED starts with "=", because bash rejects an empty key.
 function set_up_before_script() {
   PI_MODULES="$(mise where npm:@earendil-works/pi-coding-agent 2> /dev/null)/lib/node_modules"
+  ADAPTER=$(adapter_for "$EXTENSION")
   declare -gA DECIDED=()
-  [[ -f $POLICY && -f $EXTENSION/src/permission-manager.ts && -d $PI_MODULES/@earendil-works/pi-coding-agent ]] || return 0
+  if [[ ! -d $EXTENSION ]]; then
+    skip_every_test "needs the permission extension at $EXTENSION"
+    return 0
+  fi
+  [[ -f $POLICY && -n $ADAPTER && -d $PI_MODULES/@earendil-works/pi-coding-agent ]] || return 0
   command -v bun > /dev/null || return 0
   local scratch decisions line
   scratch=$(bashunit::temp_dir "permissions")
@@ -344,7 +352,7 @@ function set_up_before_script() {
 
 function set_up() {
   [[ -f $POLICY ]] || bashunit::fail "missing the file under test: $POLICY"
-  [[ -f $EXTENSION/src/permission-manager.ts ]] || bashunit::skip "needs the pi-permission-system extension installed"
+  [[ ! -d $EXTENSION || -n $ADAPTER ]] || bashunit::fail "no adapter for the folder layout of $EXTENSION"
   command -v bun > /dev/null || bashunit::skip "needs bun"
   [[ -d $PI_MODULES/@earendil-works/pi-coding-agent ]] || bashunit::skip "needs pi installed with mise"
 }
@@ -785,27 +793,30 @@ decisions_for() {
 }
 
 # Prints "<decision> <command>" for each argument after the first, which is
-# the scratch folder, as the extension decides under the real policy file. It
-# checks each command and never runs it. An argument such as `write:/path`
-# checks that path for that tool, in the form of a policy key.
+# the scratch folder. The adapter for the extension decides each command
+# under the policy file.
 decide() {
-  local empty=$1
+  local scratch=$1
   shift
-  NODE_PATH="$PI_MODULES" POLICY="$POLICY" EXTENSION="$EXTENSION" EMPTY="$empty" bun -e '
-    const { PermissionManager } = await import(process.env.EXTENSION + "/src/permission-manager.ts");
-    const manager = new PermissionManager({
-      globalConfigPath: process.env.POLICY,
-      agentsDir: process.env.EMPTY + "/agents",
-      legacyGlobalSettingsPath: process.env.EMPTY + "/settings.json",
-      globalMcpConfigPath: process.env.EMPTY + "/mcp.json",
-      mcpServerNames: [],
-    });
-    for (const command of process.argv.slice(1)) {
-      const path = command.match(/^(external_directory|write|edit):(\/.*)$/);
-      const check = path
-        ? manager.checkPermission(path[1], { path: path[2], cwd: process.env.EMPTY })
-        : manager.checkPermission("bash", { command });
-      console.log(check.state + " " + command.replaceAll("\\", "\\\\").replaceAll("\n", "\\n"));
-    }
-  ' "$@"
+  NODE_PATH="$PI_MODULES" POLICY="$POLICY" EXTENSION="$EXTENSION" SCRATCH="$scratch" \
+    bun "$ADAPTERS/$ADAPTER.ts" "$@"
+}
+
+# Replaces the body of each test with a skip. A skip in set_up marks the test
+# but does not stop it, so its assertions would still fail.
+skip_every_test() {
+  local reason=$1 name
+  while read -r _ _ name; do
+    if [[ $name == test_* ]]; then
+      eval "$name() { bashunit::skip $(printf '%q' "$reason"); }"
+    fi
+  done < <(declare -F)
+}
+
+# Prints the name of the adapter in tests/pi/permissions that fits the folder
+# layout of the extension. It prints nothing for a layout with no adapter.
+adapter_for() {
+  if [[ -f $1/src/permission-manager.ts ]]; then
+    echo fork
+  fi
 }
