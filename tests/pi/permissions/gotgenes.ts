@@ -1,8 +1,9 @@
 // The adapter for @gotgenes/pi-permission-system. It prints
 // "<decision> <argument>" for each argument, as the extension decides under the
 // policy file. It loads the real src/index.ts with a fake pi and a fake UI, and
-// it never runs a command. An opened prompt is "ask", a block with no prompt is
-// "deny", and no block is "allow".
+// it never runs a command. It also loads our authorizer link,
+// pi/extensions/permission-authorizer.ts, on the same fake pi. An opened
+// prompt is "ask", a block with no prompt is "deny", and no block is "allow".
 //
 // An argument such as `write:/path` checks that path for that tool (write,
 // edit, grep, find or ls), and `external_directory:/path` checks a read. A
@@ -16,6 +17,9 @@ const CWD = "/permissions-test/project";
 const agentDir = process.env.SCRATCH + "/agent";
 mkdirSync(agentDir + "/extensions/pi-permission-system", { recursive: true });
 symlinkSync(process.env.POLICY!, agentDir + "/extensions/pi-permission-system/config.json");
+// The link imports the package from the npm folder of the agent folder.
+mkdirSync(agentDir + "/npm/node_modules/@gotgenes", { recursive: true });
+symlinkSync(process.env.EXTENSION!, agentDir + "/npm/node_modules/@gotgenes/pi-permission-system");
 process.env.PI_CODING_AGENT_DIR = agentDir;
 // A test that runs inside a subagent must not forward its asks.
 for (const key of Object.keys(process.env)) {
@@ -23,13 +27,16 @@ for (const key of Object.keys(process.env)) {
 }
 
 const factory = (await import(process.env.EXTENSION + "/src/index.ts")).default;
+const link = (await import("../../../pi/extensions/permission-authorizer.ts")).default;
 const { createEventBus } = await import("@earendil-works/pi-coding-agent");
 
 const tools = ["read", "write", "edit", "bash", "ls", "grep", "find"];
-const handlers = new Map<string, (event: unknown, ctx: unknown) => unknown>();
+type Handler = (event: unknown, ctx: unknown) => unknown;
+const handlers = new Map<string, Handler[]>();
+const events = createEventBus();
 const pi = {
-  events: createEventBus(),
-  on: (event: string, handler: (event: unknown, ctx: unknown) => unknown) => handlers.set(event, handler),
+  events,
+  on: (event: string, handler: Handler) => handlers.set(event, [...(handlers.get(event) ?? []), handler]),
   registerCommand: () => {},
   registerProvider: () => {},
   registerTool: () => {},
@@ -44,6 +51,17 @@ const pi = {
   appendEntry: () => {},
 };
 factory(pi);
+// The link registers after an import. Its handlers return that work, so the
+// adapter waits for it before the first check.
+const registrations: unknown[] = [];
+link({
+  ...pi,
+  events: {
+    ...events,
+    on: (channel: string, handler: (data: unknown) => unknown) =>
+      events.on(channel, (data: unknown) => registrations.push(handler(data))),
+  },
+});
 
 let prompts = 0;
 const ctx = {
@@ -73,8 +91,13 @@ const ctx = {
   model: undefined,
   signal: undefined,
 };
-const fire = (event: string, input: unknown) => handlers.get(event)!(input, ctx);
+async function fire(event: string, input: unknown) {
+  let result;
+  for (const handler of handlers.get(event) ?? []) result = (await handler(input, ctx)) ?? result;
+  return result;
+}
 await fire("session_start", { type: "session_start", reason: "startup" });
+await Promise.all(registrations);
 
 let id = 0;
 for (const argument of process.argv.slice(2)) {

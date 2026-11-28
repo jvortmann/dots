@@ -6,6 +6,11 @@
   "$schema": "./npm/node_modules/@gotgenes/pi-permission-system/schemas/permissions.schema.json",
   "permissionReviewLog": true,
   "debugLog": false,
+  // pi/extensions/permission-authorizer.ts decides some asks. A wrapper such
+  // as `env FOO=bar make` takes the decision of the command that it runs.
+  // An `rm` whose every target is a literal path below a temp or scratch
+  // folder runs.
+  "authorizerChain": ["permission-authorizer"],
   "permission": {
     "*": "allow",
     "read": "allow",
@@ -74,8 +79,7 @@
     "bash": {
       // Each pattern matches the whole command line, with quoted text and
       // heredoc bodies. A command that matches no pattern takes the `*` rule,
-      // which is "allow", because an ask blocks a subagent. So a risky
-      // command needs its own ask or deny here.
+      // which is "allow". So a risky command needs its own ask or deny here.
       //
       // A rule for a command later in the line has a form after a space. It
       // also has a form after `;`, `&` or `|` with no space, as in `ls;kill 1`.
@@ -824,11 +828,12 @@
     "external_directory": {
       "*": "ask",
 
-      // An ask blocks a subagent, so the temp folders are open. The extension
-      // compares paths as text and does not resolve links. So /tmp and its
-      // macOS target /private/tmp each need a rule. So does $TMPDIR, where
-      // mktemp writes, in a folder that differs per user. A tmp/ folder in the
-      // working directory is not external and needs no rule.
+      // The temp folders are open, so that an agent works there with no
+      // prompt. The extension compares paths as text and does not resolve
+      // links. So /tmp and its macOS target /private/tmp each need a rule. So
+      // does $TMPDIR, where mktemp writes, in a folder that differs per user.
+      // A tmp/ folder in the working directory is not external and needs no
+      // rule.
       "/tmp/*": "allow",
       "/private/tmp/*": "allow",
       "/var/folders/*/T/*": "allow",

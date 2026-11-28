@@ -12,6 +12,7 @@ SCRATCH_CLEANUPS=(
   "$SCRATCH_CLEANUP" "rm -rf /tmp/scratch/step42.Ab12Cd; rm /tmp/scratch/notes.md; ls /tmp; echo ok"
 )
 CLEANUP_START="rm -r /tmp/scratch/step42.Ab12Cd; rm /tmp/scratch/notes.md"
+SEVERAL_TARGET_CLEANUP="rm -r /tmp/scratch/changelog.pJhk7X /tmp/scratch/pi161-probe.axDgr4 && rm /tmp/commit-16-bump-3.3.0.txt /tmp/commit-16-changelog-3.3.0.txt /tmp/commit-20-changelog-headings.txt /tmp/commit-21-fallback-host.txt && echo cleaned"
 SYSTEM_DELETES=(
   "rm -Rf /System" "rm -r /Library/Caches" "rm -r /Applications/Foo.app" "rm -r /usr/local/lib"
   "rm -r /bin" "rm -r /sbin" "rm -r /etc" "rm -r /private/etc/ssh" "rm -r /Users" "rm -r /opt"
@@ -124,6 +125,10 @@ MIXED_DELETES=(
   $'rm -r /tmp/scratch/step42.Ab12Cd\tbuild; rm /tmp/scratch/notes.md; echo ok'
   $'rm -rf /tmp/scratch/step42.Ab12Cd\tbuild; rm /tmp/scratch/notes.md; echo ok'
 )
+SEVERAL_TARGET_DELETES=(
+  "rm -r /tmp/a /tmp/b" "rm -rf /tmp/scratch/a.X /tmp/scratch/b.Y" "rm -R /private/tmp/a /tmp/b" "rm -r /tmp/a /tmp/b; ls"
+  'rm -rf "/tmp/scratch/${name:?}" /tmp/scratch/c.Z'
+)
 SCRATCH_DELETES=(
   "rm -r /tmp/scratch/step42.Ab12Cd" 'rm -r "/tmp/scratch/step42.Ab12Cd"' 'rm -rf "/tmp/scratch/step42.Ab12Cd"'
 )
@@ -201,6 +206,8 @@ JOINED_DENIES=()
 JOINED_DUMPS=()
 JOINED_ONE_VARIABLE_READS=("ls|printenv HOME" "ls;printenv HOME | head")
 WRAPPED_COMMANDS=("env FOO=bar make" "env -i make" "ls;env FOO=bar make" "ls&&env -i make" "timeout 60 bash -c 'ls'")
+WRAPPED_ASKS=("env FOO=bar rm -rf build" "sudo ls" "timeout 60 bash -c 'ls; rm -rf build'")
+WRAPPED_DENIES=("env FOO=bar git commit -m x" "timeout 60 git stash" "cd repo && env -i git reset --hard" "timeout 5 printenv")
 for separator in "${SEPARATORS[@]}"; do
   for command in "env" "env | sort" "printenv" "printenv | sort"; do JOINED_DUMPS+=("ls$separator$command"); done
   for command in "${ASKED_COMMANDS[@]}"; do JOINED_ASKS+=("ls$separator$command"); done
@@ -353,9 +360,9 @@ function set_up_before_script() {
     'echo $(env)' 'echo $(printenv)' 'echo `env`' \
     "printenv HOME" "printenv HOME | head" 'echo $PI_SESSION_FILE' \
     "declare -p FOO" "set -e" "export FOO=1" \
-    "${WRAPPED_COMMANDS[@]}" "envsubst < template.txt" "python -m venv env" \
+    "${WRAPPED_COMMANDS[@]}" "${WRAPPED_ASKS[@]}" "${WRAPPED_DENIES[@]}" "envsubst < template.txt" "python -m venv env" \
     "git stash list" "git stash" "git -C repo stash list" "cd repo && git stash" \
-    "$STASH_IN_A_BATCH" "${SCRATCH_CLEANUPS[@]}" \
+    "$STASH_IN_A_BATCH" "${SCRATCH_CLEANUPS[@]}" "$SEVERAL_TARGET_CLEANUP" \
     "cd /tmp && rm -rf pt" "rm -rf build" "cd repo && rm -rf x" 'rm -rf "$d/out"' \
     "rm -r build" "rm -R build" "rm -fr build" "rm -fR build" "rm -Rf build" \
     "rm -r -f build" "rm -f -r build" "rm --recursive build" \
@@ -370,7 +377,7 @@ function set_up_before_script() {
     'rm -rf "$d"' 'rm -r "$d"' 'rm -r $d' 'rm -r ${dir}' 'cd repo && rm -fr "$out"' \
     'rm -Rf "$HOME"' 'rm -r "$HOME/"' 'rm -r $HOME/*' \
     'rm -r "$d/out"' 'rm -r $d/out' 'cd repo && rm -fR "${out}/cache"' 'rm -R "$HOME/prj/x"' \
-    "${SYSTEM_DELETES[@]}" "${LIBRARY_DELETES[@]}" "${TEMP_DELETES[@]}" "${MIXED_DELETES[@]}" "${OTHER_TEMP_DELETES[@]}" "${WORKTREE_DELETES[@]}" "${FILE_DELETES[@]}" "${CLIMBING_DELETES[@]}" \
+    "${SYSTEM_DELETES[@]}" "${LIBRARY_DELETES[@]}" "${TEMP_DELETES[@]}" "${MIXED_DELETES[@]}" "${SEVERAL_TARGET_DELETES[@]}" "${OTHER_TEMP_DELETES[@]}" "${WORKTREE_DELETES[@]}" "${FILE_DELETES[@]}" "${CLIMBING_DELETES[@]}" \
     "${FOLLOWED_TEMP_DELETES[@]}" "${DANGER_AFTER_TEMP_DELETES[@]}" "${ASKED_AFTER_TEMP_DELETES[@]}" "${JOINED_ASKS[@]}" "${JOINED_DELETES[@]}" "${JOINED_DENIES[@]}" "${JOINED_DUMPS[@]}" "${JOINED_ONE_VARIABLE_READS[@]}" "${DENIED_AFTER_TEMP_DELETES[@]}" "${SCRATCH_DELETES[@]}" "${SCRATCH_EMPTY_NAMES[@]}" "${SCRATCH_GUARDED_DELETES[@]}" \
     "${SCRATCH_ROOT_DELETES[@]}" "${TEMP_EMPTY_NAMES[@]}" "${TEMP_GUARDED_DELETES[@]}" "${TEMP_ROOT_DELETES[@]}" \
     "rm -r /tmp/../x; ls" "ls ~/.config/tmux" "rm -r /tmp/out && .pi/skills/impeccable/scripts/impeccable detect" 'rm -rf build && echo $?' "rm -f out.txt; printf '%s' \"\$x\"" "rm -rf build && cd ~" \
@@ -470,8 +477,16 @@ function test_still_allows_a_joined_printenv_that_reads_one_variable() {
   assert_same "$(printf 'allow %s\n' "${JOINED_ONE_VARIABLE_READS[@]}")" "$(decisions_for "${JOINED_ONE_VARIABLE_READS[@]}")"
 }
 
-function test_asks_before_env_or_timeout_runs_a_command_that_it_hides_from_the_rules() {
-  assert_same "$(printf 'ask %s\n' "${WRAPPED_COMMANDS[@]}")" "$(decisions_for "${WRAPPED_COMMANDS[@]}")"
+function test_allows_env_or_timeout_when_the_command_that_it_runs_is_allowed() {
+  assert_same "$(printf 'allow %s\n' "${WRAPPED_COMMANDS[@]}")" "$(decisions_for "${WRAPPED_COMMANDS[@]}")"
+}
+
+function test_still_asks_before_env_timeout_or_sudo_when_the_command_that_it_runs_asks() {
+  assert_same "$(printf 'ask %s\n' "${WRAPPED_ASKS[@]}")" "$(decisions_for "${WRAPPED_ASKS[@]}")"
+}
+
+function test_denies_env_or_timeout_when_the_command_that_it_runs_is_denied() {
+  assert_same "$(printf 'deny %s\n' "${WRAPPED_DENIES[@]}")" "$(decisions_for "${WRAPPED_DENIES[@]}")"
 }
 
 function test_still_allows_a_command_that_only_contains_the_word_env() {
@@ -496,6 +511,10 @@ function test_denies_git_stash_list_inside_a_batch_of_checks() {
 
 function test_allows_a_scratch_folder_and_file_delete_that_more_commands_follow() {
   assert_same "$(printf 'allow %s\n' "${SCRATCH_CLEANUPS[@]}")" "$(decisions_for "${SCRATCH_CLEANUPS[@]}")"
+}
+
+function test_allows_a_cleanup_that_deletes_several_scratch_folders_and_temp_files() {
+  assert_same "allow $SEVERAL_TARGET_CLEANUP" "$(decisions_for "$SEVERAL_TARGET_CLEANUP")"
 }
 
 function test_asks_before_a_forced_recursive_delete_outside_the_temp_folders() {
@@ -628,6 +647,10 @@ function test_still_allows_a_delete_of_files_or_a_find_with_no_delete() {
 
 function test_asks_when_a_temp_delete_also_deletes_another_folder() {
   assert_same "$(printf 'ask %s\n' "${MIXED_DELETES[@]}")" "$(decisions_for "${MIXED_DELETES[@]}")"
+}
+
+function test_allows_a_delete_of_several_temp_or_scratch_folders() {
+  assert_same "$(printf 'allow %s\n' "${SEVERAL_TARGET_DELETES[@]}")" "$(decisions_for "${SEVERAL_TARGET_DELETES[@]}")"
 }
 
 function test_allows_a_temp_delete_that_another_command_follows() {
