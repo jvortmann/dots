@@ -108,7 +108,7 @@ draft with no file of its own, such as a pull request body.
 
    ```sh
    ste-lint <path>.txt
-   bash ~/.config/git/hooks/commit-msg <path>.txt
+   ~/.config/git/hooks/commit-msg <path>.txt
    ```
 
 For a message with no body, drop the `Body here.` line and the blank line

@@ -67,7 +67,7 @@ work another way, such as `cat`, `python3` or a heredoc in bash.
    to a file as "Check the draft" in the `git-commit` skill says. Remove both
    files that it makes at the end: `rm <path> <path>.txt`. Run `ste-lint` on
    the file, and for a message also run
-   `bash ~/.config/git/hooks/commit-msg` on it. For a comment in code, run the
+   `~/.config/git/hooks/commit-msg` on it. For a comment in code, run the
    command of step 1 with `<file>` in place of `<(git show HEAD:<file>)`, so
    the two counts compare.
 3. Read the reason for each fault of the run. Fix all the faults in one edit,
