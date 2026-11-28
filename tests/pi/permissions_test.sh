@@ -1,8 +1,8 @@
 #!/bin/bash
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-POLICY="${PERMISSIONS_POLICY:-$ROOT/pi/pi-permissions.jsonc}"
-EXTENSION="${PERMISSIONS_EXTENSION:-$ROOT/pi/git/github.com/jvortmann/pi-permission-system}"
+POLICY="${PERMISSIONS_POLICY:-$ROOT/pi/permissions.jsonc}"
+EXTENSION="${PERMISSIONS_EXTENSION:-$ROOT/pi/npm/node_modules/@gotgenes/pi-permission-system}"
 ADAPTERS="$ROOT/tests/pi/permissions"
 [[ $POLICY == /* ]] || POLICY="$PWD/$POLICY"
 [[ $EXTENSION == /* ]] || EXTENSION="$PWD/$EXTENSION"
@@ -35,16 +35,21 @@ FILE_DELETES=(
 )
 CLIMBING_DELETES=(
   "rm -rf /tmp/../Users/someone/prj" "rm -R /var/folders/ab/cd/T/../../x" "rmdir /tmp/../x"
-  "trash /private/tmp/../x" "find /tmp/../x -delete" "rm -rf /tmp/{x,../y}" "rm -r /tmp/../x; ls"
+  "trash /private/tmp/../x" "find /tmp/../x -delete" "rm -rf /tmp/{x,../y}"
   'rm -r "/tmp/scratch/../x"' 'rm -r /tmp/scratch/${d:?}/..' 'rm -r "/tmp/scratch/${d:?}/../x"; ls'
   "rm -r /tmp/scratch/../x; rm /tmp/scratch/notes.md; echo ok"
 )
 UI_CONTROL=(
   "osascript -e 'tell application \"Herdr\" to quit'" "cd repo && osascript -e 'beep'"
-  $'cat > /tmp/keys.applescript <<\'EOF\'\ntell application "System Events" to keystroke "a"\nEOF'
   $'cat > /tmp/press.swift <<\'EOF\'\nlet e = CGEvent(keyboardEventSource: nil, virtualKey: 120, keyDown: true)\nEOF\ntimeout 60 swift /tmp/press.swift 4664 120'
   "swift -e 'event.postToPid(4664)'" "swift -e 'AXUIElementCreateApplication(4664)'"
   "cliclick c:100,200" "cd repo && cliclick kp:return" "screencapture -x /tmp/s.png" "cd repo && screencapture /tmp/s.png"
+)
+SCRIPT_RUNS=("bash x.sh" "sh -s < x.sh" "python3 -c 'print(1)'" "node -e 'console.log(1)'")
+SWIFT_RUNS=("swift /tmp/scratch/x/press.swift" "swift -e 'print(1)'" "cd repo && swift run")
+UI_CONTROL_HEREDOCS=(
+  $'cat > /tmp/keys.applescript <<\'EOF\'\ntell application "System Events" to keystroke "a"\nEOF'
+  $'cat > /tmp/press.swift <<\'EOF\'\nlet e = CGEvent(keyboardEventSource: nil, virtualKey: 120, keyDown: true)\nEOF'
 )
 WIDE_SEARCHES=(
   "rg --files -g 'herdr.d.ts' ~ 2>/dev/null | head -3" "find ~ -maxdepth 4 -name hc -type f"
@@ -60,10 +65,10 @@ NARROW_READS=(
   "defaults read com.apple.HIToolbox" "ls ~/Desktop" 'ls "$HOME/Documents"' "git show HEAD~"
 )
 RESEARCH_FOLDERS=(
-  /Users/someone/.dots /Users/someone/.config/{pi,nvim,git,herdr,herdr-app,ghostty,zsh,aerospace}
-  /Users/someone/.local/share/mise/installs/npm-earendil-works-pi-coding-agent /Users/someone/.local/share/nvim
-  /Users/someone/.local/state/herdr-core /Users/someone/.local/state/dots /opt/homebrew/share
-  /opt/homebrew/Cellar/neovim/0.11.0/share /Users/someone/Documents /Users/someone/Desktop
+  "$HOME"/.dots "$HOME"/.config/{pi,nvim,git,herdr,herdr-app,ghostty,zsh,aerospace}
+  "$HOME"/.local/share/mise/installs/npm-earendil-works-pi-coding-agent "$HOME"/.local/share/nvim
+  "$HOME"/.local/state/herdr-core "$HOME"/.local/state/dots /opt/homebrew/share
+  /opt/homebrew/Cellar/neovim/0.11.0/share "$HOME"/Documents "$HOME"/Desktop
 )
 RESEARCH_READS=()
 RESEARCH_WRITES=()
@@ -71,22 +76,41 @@ for folder in "${RESEARCH_FOLDERS[@]}"; do
   RESEARCH_READS+=("external_directory:$folder" "external_directory:$folder/x")
   RESEARCH_WRITES+=("write:$folder/x" "edit:$folder/x")
 done
-PROTECTED_INSIDE_OPEN=(
-  "external_directory:/Users/someone/Library/Containers/com.x/Data/Documents/x"
-  "external_directory:/Users/someone/Library/Containers/com.x/Data/tmp/x"
-  "external_directory:/Users/someone/Library/Mobile Documents/com~apple~CloudDocs/Desktop/x"
-  "external_directory:/Users/someone/Library/CloudStorage/Drive/Documents/x"
-  "external_directory:/Users/someone/.Trash/Desktop/x" "external_directory:/Users/someone/Pictures/Documents/x"
+# shellcheck disable=SC2088
+TOOL_FOLDERS=(
+  "~/.local/share/nvim/lazy" "~/.local/share/mise/installs/node" "~/.config/pi/skills" "~/.config/herdr-app"
+  "~/prj/work/x" "/opt/homebrew/bin" "~/.local/state/nvim" "~/Library/Logs" "~/Library/Caches" "~/.config/lazygit"
 )
-GH_TOKEN_READS=("external_directory:/Users/someone/.config/gh" "external_directory:/Users/someone/.config/gh/hosts.yml")
-WORK_FOLDERS=(/Users/someone/prj/config /Users/someone/tmp)
+TOOL_FOLDER_READS=()
+for folder in "${TOOL_FOLDERS[@]}"; do
+  full=${folder/#\~/$HOME}
+  TOOL_FOLDER_READS+=("external_directory:$full/x" "grep:$full" "find:$full" "ls:$full")
+  TOOL_FOLDER_READS+=("cat $folder/x" "rg -n foo $folder" "ls $folder" "find $folder -name x")
+done
+# shellcheck disable=SC2088
+TOOL_FOLDER_WRITES=(
+  "write:$HOME/Library/Logs/x" "edit:$HOME/.local/state/nvim/x" "write:$HOME/prj/work/x/y" "echo x > ~/Library/Caches/x"
+  "rm ~/.local/state/nvim/x" "touch /opt/homebrew/bin/x" "cp x ~/.config/lazygit/x" "sed -i '' s/a/b/ ~/prj/work/x/y"
+)
+# shellcheck disable=SC2088
+AUTH_FOLDER_READS=("ls ~/.pi" "cat ~/.pi/agent/auth.json" "external_directory:$HOME/.pi/agent/auth.json")
+PROTECTED_INSIDE_OPEN=(
+  "external_directory:$HOME/Library/Containers/com.x/Data/Documents/x"
+  "external_directory:$HOME/Library/Containers/com.x/Data/tmp/x"
+  "external_directory:$HOME/Library/Mobile Documents/com~apple~CloudDocs/Desktop/x"
+  "external_directory:$HOME/Library/CloudStorage/Drive/Documents/x"
+  "external_directory:$HOME/.Trash/Desktop/x" "external_directory:$HOME/Pictures/Documents/x"
+)
+GH_TOKEN_READS=("external_directory:$HOME/.config/gh" "external_directory:$HOME/.config/gh/hosts.yml")
+WORK_FOLDERS=("$HOME/prj/config" "$HOME/tmp")
 WORK_READS=()
 WORK_WRITES=()
 for folder in "${WORK_FOLDERS[@]}"; do
   WORK_READS+=("external_directory:$folder" "external_directory:$folder/x")
   WORK_WRITES+=("write:$folder/x" "edit:$folder/x")
 done
-WORK_WRITES+=("write:/Users/someone/prj/config/vim-files/Documents/x" "edit:/Users/someone/prj/config/vim-files/Desktop/x")
+WORK_WRITES+=("write:$HOME/prj/config/vim-files/Documents/x" "edit:$HOME/prj/config/vim-files/Desktop/x")
+WORK_WRITES+=("write:$HOME/prj/config/dots/pi/x" "edit:$HOME/prj/config/dots/nvim/x")
 MIXED_DELETES=(
   "rm -rf /tmp/x build" "rm -rf build /tmp/x" "rm -rf /tmp/x && rm -rf build" "rm -f /tmp/x && rm -rf build"
   "rmdir /tmp/x build" "trash /tmp/x && rm -rf build" "find /tmp/x build -delete"
@@ -152,7 +176,7 @@ ASKED_AFTER_TEMP_DELETES=(
   "rm -r /tmp/out; gh pr create" "rm -r /tmp/out && gh pr merge 1" "rm -r /tmp/out; curl -o y z" "rm -r /tmp/out; curl -X POST z"
   "rm -r /tmp/out; curl -d a z" "rm -r /tmp/out && defaults write x y z" "rm -r /tmp/out; osascript -e 'beep'"
   "rm -r /tmp/out && find ~ -name hc" "rm -r /tmp/out; find / -name hc" "rm -r /tmp/out && rm -rf build"
-  "rm -r /tmp/out; .pi/skills/impeccable/scripts/impeccable live" "rm -r /tmp/out && .pi/skills/impeccable/scripts/impeccable detect"
+  "rm -r /tmp/out; .pi/skills/impeccable/scripts/impeccable live"
   "$CLEANUP_START; rm -rf build" "$CLEANUP_START; kill 1" "$CLEANUP_START; sudo ls"
 )
 SEPARATORS=(";" "&&" "||" "|" "&")
@@ -175,7 +199,8 @@ JOINED_ASKS=()
 JOINED_DELETES=()
 JOINED_DENIES=()
 JOINED_DUMPS=()
-JOINED_ONE_VARIABLE_READS=("ls;env FOO=bar make" "ls&&env -i make" "ls|printenv HOME" "ls;printenv HOME | head")
+JOINED_ONE_VARIABLE_READS=("ls|printenv HOME" "ls;printenv HOME | head")
+WRAPPED_COMMANDS=("env FOO=bar make" "env -i make" "ls;env FOO=bar make" "ls&&env -i make" "timeout 60 bash -c 'ls'")
 for separator in "${SEPARATORS[@]}"; do
   for command in "env" "env | sort" "printenv" "printenv | sort"; do JOINED_DUMPS+=("ls$separator$command"); done
   for command in "${ASKED_COMMANDS[@]}"; do JOINED_ASKS+=("ls$separator$command"); done
@@ -212,7 +237,7 @@ SOCKET_PKILLS=(
 CHAINED_PKILLS=(
   "pkill -f /tmp/scratch/x; kill 1" "pkill -f /tmp/scratch/x && kill 1" "pkill -KILL -f /tmp/scratch/x || killall tmux"
   "pkill -f /tmp/scratch/x | sh" "pkill -f /tmp/scratch/x&kill 1" $'pkill -f /tmp/scratch/x\nkill 1'
-  'pkill -f /tmp/scratch/x$(kill 1)' 'pkill -f /tmp/scratch/x`kill 1`' "pkill -f /tmp/tests-run.x>/tmp/out.txt"
+  'pkill -f /tmp/scratch/x$(kill 1)' 'pkill -f /tmp/scratch/x`kill 1`'
   'pkill -f /tmp/scratch/x<(kill 1)'
   'pkill -f "tmux -L tests-run-4242"; kill 1' "pkill -TERM -f 'tmux -L tests-run-4242' && kill 1"
   'pkill -f "tmux -L tests-run-$(kill 1)"' "ls; pkill -f /tmp/scratch/x" "cd repo && pkill -f /tmp/scratch/x"
@@ -244,7 +269,7 @@ TEST_SOCKET_PATH_STOPS=(
 )
 OTHER_SERVER_STOPS=(
   "tmux kill-server" "tmux -L default kill-server" "tmux -L work kill-server" "tmux -S /Users/someone/sock kill-server"
-  "tmux kill-session -t main" "tmux -L tests-run-1 kill-session -t x" "rm -r /tmp/out; tmux -L tests-run-1 kill-server"
+  "tmux kill-session -t main" "tmux -L tests-run-1 kill-session -t x"
 )
 DEFAULT_SERVER_COMMANDS=(
   "tmux -L default ls" "tmux -L default send-keys -t main q" "cd repo && tmux -L default ls"
@@ -257,12 +282,16 @@ CLIMBING_SERVER_STOPS=(
   "tmux -S /tmp/tmux-501/default kill-server" "tmux -S /private/tmp/tmux-501/default kill-server"
 )
 CHAINED_SERVER_STOPS=(
-  "tmux -L tests-run-1 kill-server; kill 1" "tmux -L tests-run-1 kill-server && kill 1" "cd repo && tmux -L tests-run-1 kill-server"
+  "tmux -L tests-run-1 kill-server; kill 1" "tmux -L tests-run-1 kill-server && kill 1"
   "tmux -L tests-run-1;kill 1;tmux -L tests-run-2 kill-server" "tmux -L tests-run-1;reboot;tests-run-2 kill-server"
   "tmux -L tests-run-1&reboot&tests-run-2 kill-server" "tmux -L tests-run-1|sh|tests-run-2 kill-server"
   'tmux -L tests-run-$(reboot) kill-server' 'tmux -L tests-run-`reboot` kill-server' $'tmux -L tests-run-1\nreboot\ntests-run-2 kill-server'
-  "tmux -L tests-run-1>/tmp/x kill-server" "tmux -L tests-run-1<x kill-server" "tmux -L tests-run-1 -L default kill-server"
+  "tmux -L tests-run-1 -L default kill-server"
   $'tmux -L tests-run-1\t-L default kill-server'
+)
+TEST_STOPS_BESIDE_ANOTHER_COMMAND=(
+  "pkill -f /tmp/tests-run.x>/tmp/out.txt" "rm -r /tmp/out; tmux -L tests-run-1 kill-server"
+  "cd repo && tmux -L tests-run-1 kill-server" "tmux -L tests-run-1>/tmp/x kill-server" "tmux -L tests-run-1<x kill-server"
 )
 # The forms of the tmux calls in tests/ and in tests/support/screen.lua of
 # vim-files.
@@ -285,7 +314,7 @@ LATER_PLAIN_TMUX_COMMANDS=(
   'echo $(tmux ls)' 'echo $(tmux)' 'echo `tmux ls`' "sh -c 'tmux ls'" 'sh -c "tmux ls"' "cd repo && tmux;ls"
   "rm -r /tmp/out; tmux send-keys -t main q" "tmux -L tests-run-1 ls; tmux send-keys -t main q" "tmux -L tests-run-1 ls;tmux ls"
 )
-TMUX_PATHS=("git diff -- tmux/tmux.conf" "bashunit tests/tmux" "ls ~/.config/tmux" "rg -n foo tests/tmux/tmux_test.sh")
+TMUX_PATHS=("git diff -- tmux/tmux.conf" "bashunit tests/tmux" "rg -n foo tests/tmux/tmux_test.sh")
 BARE_TMUX_BETWEEN_SEPARATORS=(
   $'ls;tmux\tls' $'ls;tmux\nls' "ls;tmux&" "ls;tmux|cat" 'echo `tmux`' "sh -c 'tmux'" 'sh -c "tmux"' "ls&tmux" "ls|tmux" $'ls\ntmux'
 )
@@ -303,9 +332,17 @@ function set_up_before_script() {
   fi
   [[ -f $POLICY && -n $ADAPTER && -d $PI_MODULES/@earendil-works/pi-coding-agent ]] || return 0
   command -v bun > /dev/null || return 0
-  local scratch decisions line
+  local scratch decisions line delete
   scratch=$(bashunit::temp_dir "permissions")
   decisions="$scratch/decisions"
+  # A worktree of an agent is a folder in $TMPDIR. The target must exist,
+  # because the extension respells a bare target as an absolute path only then.
+  mkdir -p "$scratch/pi-agent-x-1a2b3c4d/build"
+  WORKTREE_DELETES=()
+  for delete in "rm -r" "rm -R" "rm -fr" "rm -fR" "rm -f -r" "rm --recursive" "rmdir" "trash"; do
+    WORKTREE_DELETES+=("cwd=$scratch/pi-agent-x-1a2b3c4d $delete build")
+  done
+  WORKTREE_DELETES+=("cwd=$scratch/pi-agent-x-1a2b3c4d find build -delete")
   decide "$scratch" \
     "env" "env -0" "env | sort" "env|sort" "env > vars.txt" "env; ls" "env && ls" \
     "cd repo && env" "cd repo && env | sort" "cd repo ; env" "cd repo ; env | sort" \
@@ -316,7 +353,7 @@ function set_up_before_script() {
     'echo $(env)' 'echo $(printenv)' 'echo `env`' \
     "printenv HOME" "printenv HOME | head" 'echo $PI_SESSION_FILE' \
     "declare -p FOO" "set -e" "export FOO=1" \
-    "env FOO=bar make" "env -i make" "envsubst < template.txt" "python -m venv env" \
+    "${WRAPPED_COMMANDS[@]}" "envsubst < template.txt" "python -m venv env" \
     "git stash list" "git stash" "git -C repo stash list" "cd repo && git stash" \
     "$STASH_IN_A_BATCH" "${SCRATCH_CLEANUPS[@]}" \
     "cd /tmp && rm -rf pt" "rm -rf build" "cd repo && rm -rf x" 'rm -rf "$d/out"' \
@@ -333,16 +370,16 @@ function set_up_before_script() {
     'rm -rf "$d"' 'rm -r "$d"' 'rm -r $d' 'rm -r ${dir}' 'cd repo && rm -fr "$out"' \
     'rm -Rf "$HOME"' 'rm -r "$HOME/"' 'rm -r $HOME/*' \
     'rm -r "$d/out"' 'rm -r $d/out' 'cd repo && rm -fR "${out}/cache"' 'rm -R "$HOME/prj/x"' \
-    "${SYSTEM_DELETES[@]}" "${LIBRARY_DELETES[@]}" "${TEMP_DELETES[@]}" "${MIXED_DELETES[@]}" "${OTHER_TEMP_DELETES[@]}" "${FILE_DELETES[@]}" "${CLIMBING_DELETES[@]}" \
+    "${SYSTEM_DELETES[@]}" "${LIBRARY_DELETES[@]}" "${TEMP_DELETES[@]}" "${MIXED_DELETES[@]}" "${OTHER_TEMP_DELETES[@]}" "${WORKTREE_DELETES[@]}" "${FILE_DELETES[@]}" "${CLIMBING_DELETES[@]}" \
     "${FOLLOWED_TEMP_DELETES[@]}" "${DANGER_AFTER_TEMP_DELETES[@]}" "${ASKED_AFTER_TEMP_DELETES[@]}" "${JOINED_ASKS[@]}" "${JOINED_DELETES[@]}" "${JOINED_DENIES[@]}" "${JOINED_DUMPS[@]}" "${JOINED_ONE_VARIABLE_READS[@]}" "${DENIED_AFTER_TEMP_DELETES[@]}" "${SCRATCH_DELETES[@]}" "${SCRATCH_EMPTY_NAMES[@]}" "${SCRATCH_GUARDED_DELETES[@]}" \
     "${SCRATCH_ROOT_DELETES[@]}" "${TEMP_EMPTY_NAMES[@]}" "${TEMP_GUARDED_DELETES[@]}" "${TEMP_ROOT_DELETES[@]}" \
-    'rm -rf build && echo $?' "rm -f out.txt; printf '%s' \"\$x\"" "rm -rf build && cd ~" \
+    "rm -r /tmp/../x; ls" "ls ~/.config/tmux" "rm -r /tmp/out && .pi/skills/impeccable/scripts/impeccable detect" 'rm -rf build && echo $?' "rm -f out.txt; printf '%s' \"\$x\"" "rm -rf build && cd ~" \
     "rm -rf /tmp/out && /usr/bin/find . -name y" "rm -rf build && ls ~/Library/Logs" "rm -rf Game/Library" \
-    "${UI_CONTROL[@]}" "${WIDE_SEARCHES[@]}" "${PROTECTED_READS[@]}" "${NARROW_READS[@]}" \
+    "${UI_CONTROL[@]}" "${UI_CONTROL_HEREDOCS[@]}" "${SWIFT_RUNS[@]}" "${SCRIPT_RUNS[@]}" "${WIDE_SEARCHES[@]}" "${PROTECTED_READS[@]}" "${NARROW_READS[@]}" \
     "${RESEARCH_READS[@]}" "${RESEARCH_WRITES[@]}" "${WORK_READS[@]}" "${WORK_WRITES[@]}" \
-    "${PROTECTED_INSIDE_OPEN[@]}" "${GH_TOKEN_READS[@]}" "${END_SCRATCH_CALLS[@]}" "${PROCESS_SIGNALS[@]}" \
+    "${TOOL_FOLDER_READS[@]}" "${TOOL_FOLDER_WRITES[@]}" "${AUTH_FOLDER_READS[@]}" "${PROTECTED_INSIDE_OPEN[@]}" "${GH_TOKEN_READS[@]}" "${END_SCRATCH_CALLS[@]}" "${PROCESS_SIGNALS[@]}" \
     "${SCRATCH_PKILLS[@]}" "${WORK_FOLDER_PKILLS[@]}" "${SOCKET_PKILLS[@]}" "${CHAINED_PKILLS[@]}" "${SECOND_PATTERN_PKILLS[@]}" "${CLIMBING_PKILLS[@]}" "${SCRATCH_ROOT_PKILLS[@]}" \
-    "${TEST_SERVER_STOPS[@]}" "${TEST_SOCKET_PATH_STOPS[@]}" "${OTHER_SERVER_STOPS[@]}" "${DEFAULT_SERVER_COMMANDS[@]}" "${CLIMBING_SERVER_STOPS[@]}" "${CHAINED_SERVER_STOPS[@]}" \
+    "${TEST_SERVER_STOPS[@]}" "${TEST_SOCKET_PATH_STOPS[@]}" "${OTHER_SERVER_STOPS[@]}" "${DEFAULT_SERVER_COMMANDS[@]}" "${CLIMBING_SERVER_STOPS[@]}" "${CHAINED_SERVER_STOPS[@]}" "${TEST_STOPS_BESIDE_ANOTHER_COMMAND[@]}" \
     "${TEST_SERVER_COMMANDS[@]}" "${PLAIN_TMUX_COMMANDS[@]}" "${LATER_PLAIN_TMUX_COMMANDS[@]}" "${BARE_TMUX_BETWEEN_SEPARATORS[@]}" "${TMUX_PATHS[@]}" \
     > "$decisions"
   while IFS= read -r line; do
@@ -429,13 +466,12 @@ allow export FOO=1' \
       "declare -p FOO" "set -e" "export FOO=1")"
 }
 
-function test_still_allows_a_joined_env_that_runs_a_command_or_reads_one_variable() {
+function test_still_allows_a_joined_printenv_that_reads_one_variable() {
   assert_same "$(printf 'allow %s\n' "${JOINED_ONE_VARIABLE_READS[@]}")" "$(decisions_for "${JOINED_ONE_VARIABLE_READS[@]}")"
 }
 
-function test_still_allows_env_to_run_a_command() {
-  assert_same "allow env FOO=bar make
-allow env -i make" "$(decisions_for "env FOO=bar make" "env -i make")"
+function test_asks_before_env_or_timeout_runs_a_command_that_it_hides_from_the_rules() {
+  assert_same "$(printf 'ask %s\n' "${WRAPPED_COMMANDS[@]}")" "$(decisions_for "${WRAPPED_COMMANDS[@]}")"
 }
 
 function test_still_allows_a_command_that_only_contains_the_word_env() {
@@ -582,6 +618,10 @@ function test_allows_rmdir_trash_or_find_delete_under_the_temp_folders() {
   assert_same "$(printf 'allow %s\n' "${OTHER_TEMP_DELETES[@]}")" "$(decisions_for "${OTHER_TEMP_DELETES[@]}")"
 }
 
+function test_asks_before_a_folder_delete_in_the_temp_worktree_of_an_agent() {
+  assert_same "$(printf 'ask %s\n' "${WORKTREE_DELETES[@]}")" "$(decisions_for "${WORKTREE_DELETES[@]}")"
+}
+
 function test_still_allows_a_delete_of_files_or_a_find_with_no_delete() {
   assert_same "$(printf 'allow %s\n' "${FILE_DELETES[@]}")" "$(decisions_for "${FILE_DELETES[@]}")"
 }
@@ -630,6 +670,11 @@ function test_asks_before_a_command_that_asks_when_it_follows_a_temp_delete() {
   assert_same "$(printf 'ask %s\n' "${ASKED_AFTER_TEMP_DELETES[@]}")" "$(decisions_for "${ASKED_AFTER_TEMP_DELETES[@]}")"
 }
 
+function test_allows_a_read_subcommand_of_impeccable_after_a_temp_delete() {
+  assert_same "allow rm -r /tmp/out && .pi/skills/impeccable/scripts/impeccable detect" \
+    "$(decisions_for "rm -r /tmp/out && .pi/skills/impeccable/scripts/impeccable detect")"
+}
+
 function test_asks_before_a_command_that_asks_when_it_is_joined_to_the_one_before_with_no_space() {
   assert_same "$(printf 'ask %s\n' "${JOINED_ASKS[@]}")" "$(decisions_for "${JOINED_ASKS[@]}")"
 }
@@ -650,6 +695,10 @@ function test_asks_when_a_temp_delete_climbs_out_of_the_temp_folder() {
   assert_same "$(printf 'ask %s\n' "${CLIMBING_DELETES[@]}")" "$(decisions_for "${CLIMBING_DELETES[@]}")"
 }
 
+function test_denies_a_temp_delete_that_climbs_to_a_folder_in_the_root() {
+  assert_same "deny rm -r /tmp/../x; ls" "$(decisions_for "rm -r /tmp/../x; ls")"
+}
+
 function test_does_not_deny_for_a_later_command_that_names_a_variable_or_a_protected_folder() {
   assert_same "ask rm -rf build && echo \$?
 allow rm -f out.txt; printf '%s' \"\$x\"
@@ -665,6 +714,18 @@ function test_asks_before_a_command_that_controls_the_user_interface() {
   assert_same "$(printf 'ask %s\n' "${UI_CONTROL[@]}")" "$(decisions_for "${UI_CONTROL[@]}")"
 }
 
+function test_allows_a_heredoc_whose_text_only_names_a_command_that_controls_the_user_interface() {
+  assert_same "$(printf 'allow %s\n' "${UI_CONTROL_HEREDOCS[@]}")" "$(decisions_for "${UI_CONTROL_HEREDOCS[@]}")"
+}
+
+function test_still_allows_bash_sh_python_or_node_to_run_a_script() {
+  assert_same "$(printf 'allow %s\n' "${SCRIPT_RUNS[@]}")" "$(decisions_for "${SCRIPT_RUNS[@]}")"
+}
+
+function test_asks_before_swift_runs_code() {
+  assert_same "$(printf 'ask %s\n' "${SWIFT_RUNS[@]}")" "$(decisions_for "${SWIFT_RUNS[@]}")"
+}
+
 function test_asks_before_a_search_from_the_root_or_the_home_folder() {
   assert_same "$(printf 'ask %s\n' "${WIDE_SEARCHES[@]}")" "$(decisions_for "${WIDE_SEARCHES[@]}")"
 }
@@ -677,12 +738,28 @@ function test_still_allows_a_read_of_a_folder_that_macos_does_not_protect() {
   assert_same "$(printf 'allow %s\n' "${NARROW_READS[@]}")" "$(decisions_for "${NARROW_READS[@]}")"
 }
 
+function test_asks_before_a_bash_read_outside_the_open_folders() {
+  assert_same "ask ls ~/.config/tmux" "$(decisions_for "ls ~/.config/tmux")"
+}
+
 function test_allows_a_subagent_to_read_the_research_folders() {
   assert_same "$(printf 'allow %s\n' "${RESEARCH_READS[@]}")" "$(decisions_for "${RESEARCH_READS[@]}")"
 }
 
 function test_asks_before_a_write_or_an_edit_in_the_research_folders() {
   assert_same "$(printf 'ask %s\n' "${RESEARCH_WRITES[@]}")" "$(decisions_for "${RESEARCH_WRITES[@]}")"
+}
+
+function test_allows_a_read_in_the_folders_of_the_tools_and_their_logs_and_caches() {
+  assert_same "$(printf 'allow %s\n' "${TOOL_FOLDER_READS[@]}")" "$(decisions_for "${TOOL_FOLDER_READS[@]}")"
+}
+
+function test_asks_before_a_write_in_the_folders_of_the_tools() {
+  assert_same "$(printf 'ask %s\n' "${TOOL_FOLDER_WRITES[@]}")" "$(decisions_for "${TOOL_FOLDER_WRITES[@]}")"
+}
+
+function test_asks_before_a_read_of_the_folder_that_holds_the_pi_auth_file() {
+  assert_same "$(printf 'ask %s\n' "${AUTH_FOLDER_READS[@]}")" "$(decisions_for "${AUTH_FOLDER_READS[@]}")"
 }
 
 function test_asks_before_a_subagent_reads_a_protected_folder_that_an_open_folder_name_matches() {
@@ -761,6 +838,10 @@ function test_asks_before_a_tmux_server_stop_with_another_command_or_word_in_the
   assert_same "$(printf 'ask %s\n' "${CHAINED_SERVER_STOPS[@]}")" "$(decisions_for "${CHAINED_SERVER_STOPS[@]}")"
 }
 
+function test_allows_a_stop_of_test_processes_after_a_redirect_a_cd_or_a_command_that_runs() {
+  assert_same "$(printf 'allow %s\n' "${TEST_STOPS_BESIDE_ANOTHER_COMMAND[@]}")" "$(decisions_for "${TEST_STOPS_BESIDE_ANOTHER_COMMAND[@]}")"
+}
+
 function test_allows_a_tmux_command_on_a_test_server_by_socket_name_or_path() {
   assert_same "$(printf 'allow %s\n' "${TEST_SERVER_COMMANDS[@]}")" "$(decisions_for "${TEST_SERVER_COMMANDS[@]}")"
 }
@@ -798,8 +879,14 @@ decisions_for() {
 decide() {
   local scratch=$1
   shift
-  NODE_PATH="$PI_MODULES" POLICY="$POLICY" EXTENSION="$EXTENSION" SCRATCH="$scratch" \
-    bun "$ADAPTERS/$ADAPTER.ts" "$@"
+  local flags=()
+  if [[ $ADAPTER == gotgenes ]]; then
+    # bun does not resolve the #src/* imports of the package without this map.
+    printf '{"compilerOptions": {"paths": {"#src/*": ["%s/src/*"]}}}\n' "$EXTENSION" > "$scratch/tsconfig.json"
+    flags=("--tsconfig-override=$scratch/tsconfig.json")
+  fi
+  NODE_PATH="$PI_MODULES:$PI_MODULES/@earendil-works/pi-coding-agent/node_modules" POLICY="$POLICY" EXTENSION="$EXTENSION" SCRATCH="$scratch" \
+    bun "${flags[@]}" "$ADAPTERS/$ADAPTER.ts" "$@"
 }
 
 # Replaces the body of each test with a skip. A skip in set_up marks the test
@@ -818,5 +905,7 @@ skip_every_test() {
 adapter_for() {
   if [[ -f $1/src/permission-manager.ts ]]; then
     echo fork
+  elif [[ -f $1/src/service.ts ]]; then
+    echo gotgenes
   fi
 }

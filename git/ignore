@@ -71,6 +71,8 @@ pi/models-store.json
 pi/trust.json
 pi/prompts/primer/
 pi/extensions/herdr-agent-state.ts
+pi/extensions/pi-permission-system/logs/
+pi/extensions/pi-permission-system/config.local.json
 
 # herdr-app
 # The app writes its state into this folder. Git keeps only our files.
