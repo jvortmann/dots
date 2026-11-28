@@ -65,18 +65,34 @@ NARROW_READS=(
   "ls ~/.config/pi" "ls ~/.local/state/herdr-core" "rg -n foo ~/prj/config/dots" "find /tmp/x -name y" "ls /tmp"
   "defaults read com.apple.HIToolbox" "ls ~/Desktop" 'ls "$HOME/Documents"' "git show HEAD~"
 )
-RESEARCH_FOLDERS=(
-  "$HOME"/.dots "$HOME"/.config/{pi,nvim,git,herdr,herdr-app,ghostty,zsh,aerospace}
-  "$HOME"/.local/share/mise/installs/npm-earendil-works-pi-coding-agent "$HOME"/.local/share/nvim
-  "$HOME"/.local/state/herdr-core "$HOME"/.local/state/dots /opt/homebrew/share
+LINKED_FOLDERS=("$HOME"/.dots "$HOME"/.config/{pi,nvim,git,herdr-app,ghostty})
+GUARDED_FOLDERS=(
+  "$HOME"/.config/{herdr,zsh,aerospace} "$HOME"/.local/share/mise/installs/npm-earendil-works-pi-coding-agent
+  "$HOME"/.local/share/nvim "$HOME"/.local/state/herdr-core "$HOME"/.local/state/dots /opt/homebrew/share
   /opt/homebrew/Cellar/neovim/0.11.0/share "$HOME"/Documents "$HOME"/Desktop
 )
 RESEARCH_READS=()
-RESEARCH_WRITES=()
-for folder in "${RESEARCH_FOLDERS[@]}"; do
+GUARDED_WRITES=()
+LINK_WRITES=()
+for folder in "${LINKED_FOLDERS[@]}" "${GUARDED_FOLDERS[@]}"; do
   RESEARCH_READS+=("external_directory:$folder" "external_directory:$folder/x")
-  RESEARCH_WRITES+=("write:$folder/x" "edit:$folder/x")
 done
+for folder in "${GUARDED_FOLDERS[@]}"; do
+  GUARDED_WRITES+=("write:$folder/x" "edit:$folder/x" "cat x > $folder/x")
+done
+for folder in "${LINKED_FOLDERS[@]}"; do
+  LINK_WRITES+=("write:$folder/x" "edit:$folder/x" "cat x > $folder/x")
+done
+REPO=$HOME/prj/config/dots
+# shellcheck disable=SC2088
+LINK_WRITES+=(
+  "cat x >> ~/.dots/zsh/zshrc" 'echo x > "$HOME/.config/pi/x"' "write:$HOME/.zshrc" "edit:$HOME/.zshrc" "cat x > ~/.zshrc"
+  "cwd=$REPO write:$HOME/.dots/x" "cwd=$REPO cat x > ~/.dots/x" "cwd=$REPO cat x > ~/.zshrc"
+)
+REDIRECTS_THAT_RUN=(
+  "cat x > out.txt" "cat x >> /tmp/scratch/a.X/out.txt" "cat x > $REPO/x" "cwd=$REPO cat x > zsh/zshrc"
+  "cwd=$REPO cat x >> $REPO/zsh/zshrc"
+)
 # shellcheck disable=SC2088
 TOOL_FOLDERS=(
   "~/.local/share/nvim/lazy" "~/.local/share/mise/installs/node" "~/.config/pi/skills" "~/.config/herdr-app"
@@ -90,8 +106,8 @@ for folder in "${TOOL_FOLDERS[@]}"; do
 done
 # shellcheck disable=SC2088
 TOOL_FOLDER_WRITES=(
-  "write:$HOME/Library/Logs/x" "edit:$HOME/.local/state/nvim/x" "write:$HOME/prj/work/x/y" "echo x > ~/Library/Caches/x"
-  "rm ~/.local/state/nvim/x" "touch /opt/homebrew/bin/x" "cp x ~/.config/lazygit/x" "sed -i '' s/a/b/ ~/prj/work/x/y"
+  "write:$HOME/Library/Logs/x" "edit:$HOME/.local/state/nvim/x" "echo x > ~/Library/Caches/x"
+  "rm ~/.local/state/nvim/x" "touch /opt/homebrew/bin/x" "cp x ~/.config/lazygit/x"
 )
 # shellcheck disable=SC2088
 AUTH_FOLDER_READS=("ls ~/.pi" "cat ~/.pi/agent/auth.json" "external_directory:$HOME/.pi/agent/auth.json")
@@ -105,13 +121,39 @@ PROTECTED_INSIDE_OPEN=(
 GH_TOKEN_READS=("external_directory:$HOME/.config/gh" "external_directory:$HOME/.config/gh/hosts.yml")
 WORK_FOLDERS=("$HOME/prj/config" "$HOME/tmp")
 WORK_READS=()
-WORK_WRITES=()
 for folder in "${WORK_FOLDERS[@]}"; do
   WORK_READS+=("external_directory:$folder" "external_directory:$folder/x")
-  WORK_WRITES+=("write:$folder/x" "edit:$folder/x")
 done
+WORK_WRITES=("write:$HOME/prj/config/x" "edit:$HOME/prj/config/x")
 WORK_WRITES+=("write:$HOME/prj/config/vim-files/Documents/x" "edit:$HOME/prj/config/vim-files/Desktop/x")
 WORK_WRITES+=("write:$HOME/prj/config/dots/pi/x" "edit:$HOME/prj/config/dots/nvim/x")
+# shellcheck disable=SC2088
+WORK_WRITES+=("write:$HOME/prj/work/x/y" "cat x > ~/prj/work/x/y" "sed -i '' s/a/b/ ~/prj/work/x/y")
+# shellcheck disable=SC2088
+WORK_WRITES+=("write:$HOME/tmp/x" "edit:$HOME/tmp/x" "cat x > ~/tmp/x")
+# shellcheck disable=SC2088
+HOME_WRITES=(
+  "write:$HOME/notes.txt" "cat x > ~/notes.txt" "write:$HOME/.permissions-test-rc" "cat x >> ~/.permissions-test-rc"
+)
+# shellcheck disable=SC2088
+PI_AUTH_WRITES=(
+  "write:$HOME/.config/pi/auth.json" "edit:$HOME/.config/pi/auth.json" "cat x > ~/.config/pi/auth.json"
+  "write:$REPO/pi/auth.json" "cat x >> ~/prj/config/dots/pi/auth.json" "cwd=$REPO edit:$REPO/pi/auth.json"
+  "cwd=$REPO cat x > pi/auth.json" "cwd=$REPO cp x pi/auth.json" "cat x > ~/.dots/pi/auth.json"
+)
+# shellcheck disable=SC2088
+PI_FILE_WRITES=(
+  "write:$HOME/.config/pi/permissions.jsonc" "edit:$HOME/.config/pi/settings.json"
+  "cat x > ~/.config/pi/extensions/pi-permission-system/config.json" "cwd=$REPO edit:$REPO/pi/permissions.jsonc"
+  "cwd=$REPO cat x > pi/settings.json"
+)
+# shellcheck disable=SC2088
+UNPROVEN_WRITES=("echo x | tee ~/Documents/x" "cp x ~/.local/share/nvim/x" "sed -i '' s/a/b/ ~/Desktop/x")
+# shellcheck disable=SC2088
+PROTECTED_WRITES=(
+  "write:$HOME/.config/gh/hosts.yml" "cat x > ~/.config/gh/hosts.yml" "write:$HOME/.pi/agent/auth.json"
+  "cat x > ~/.pi/agent/auth.json" "cat x > ~/Pictures/x" "write:$HOME/Library/Containers/com.x/Data/Documents/x"
+)
 MIXED_DELETES=(
   "rm -rf /tmp/x build" "rm -rf build /tmp/x" "rm -rf /tmp/x && rm -rf build" "rm -f /tmp/x && rm -rf build"
   "rmdir /tmp/x build" "trash /tmp/x && rm -rf build" "find /tmp/x build -delete"
@@ -383,7 +425,7 @@ function set_up_before_script() {
     "rm -r /tmp/../x; ls" "ls ~/.config/tmux" "rm -r /tmp/out && .pi/skills/impeccable/scripts/impeccable detect" 'rm -rf build && echo $?' "rm -f out.txt; printf '%s' \"\$x\"" "rm -rf build && cd ~" \
     "rm -rf /tmp/out && /usr/bin/find . -name y" "rm -rf build && ls ~/Library/Logs" "rm -rf Game/Library" \
     "${UI_CONTROL[@]}" "${UI_CONTROL_HEREDOCS[@]}" "${SWIFT_RUNS[@]}" "${SCRIPT_RUNS[@]}" "${WIDE_SEARCHES[@]}" "${PROTECTED_READS[@]}" "${NARROW_READS[@]}" \
-    "${RESEARCH_READS[@]}" "${RESEARCH_WRITES[@]}" "${WORK_READS[@]}" "${WORK_WRITES[@]}" \
+    "${RESEARCH_READS[@]}" "${GUARDED_WRITES[@]}" "${LINK_WRITES[@]}" "${REDIRECTS_THAT_RUN[@]}" "${WORK_READS[@]}" "${WORK_WRITES[@]}" "${HOME_WRITES[@]}" "${PI_AUTH_WRITES[@]}" "${PI_FILE_WRITES[@]}" "${UNPROVEN_WRITES[@]}" "${PROTECTED_WRITES[@]}" \
     "${TOOL_FOLDER_READS[@]}" "${TOOL_FOLDER_WRITES[@]}" "${AUTH_FOLDER_READS[@]}" "${PROTECTED_INSIDE_OPEN[@]}" "${GH_TOKEN_READS[@]}" "${END_SCRATCH_CALLS[@]}" "${PROCESS_SIGNALS[@]}" \
     "${SCRATCH_PKILLS[@]}" "${WORK_FOLDER_PKILLS[@]}" "${SOCKET_PKILLS[@]}" "${CHAINED_PKILLS[@]}" "${SECOND_PATTERN_PKILLS[@]}" "${CLIMBING_PKILLS[@]}" "${SCRATCH_ROOT_PKILLS[@]}" \
     "${TEST_SERVER_STOPS[@]}" "${TEST_SOCKET_PATH_STOPS[@]}" "${OTHER_SERVER_STOPS[@]}" "${DEFAULT_SERVER_COMMANDS[@]}" "${CLIMBING_SERVER_STOPS[@]}" "${CHAINED_SERVER_STOPS[@]}" "${TEST_STOPS_BESIDE_ANOTHER_COMMAND[@]}" \
@@ -769,8 +811,16 @@ function test_allows_a_subagent_to_read_the_research_folders() {
   assert_same "$(printf 'allow %s\n' "${RESEARCH_READS[@]}")" "$(decisions_for "${RESEARCH_READS[@]}")"
 }
 
-function test_asks_before_a_write_or_an_edit_in_the_research_folders() {
-  assert_same "$(printf 'ask %s\n' "${RESEARCH_WRITES[@]}")" "$(decisions_for "${RESEARCH_WRITES[@]}")"
+function test_asks_before_a_write_an_edit_or_a_redirect_in_a_research_folder_outside_the_repositories() {
+  assert_same "$(printf 'ask %s\n' "${GUARDED_WRITES[@]}")" "$(decisions_for "${GUARDED_WRITES[@]}")"
+}
+
+function test_allows_a_write_an_edit_or_a_redirect_through_a_link_into_a_repository() {
+  assert_same "$(printf 'allow %s\n' "${LINK_WRITES[@]}")" "$(decisions_for "${LINK_WRITES[@]}")"
+}
+
+function test_still_allows_a_redirect_into_the_working_folder_a_temp_folder_or_a_repository_path() {
+  assert_same "$(printf 'allow %s\n' "${REDIRECTS_THAT_RUN[@]}")" "$(decisions_for "${REDIRECTS_THAT_RUN[@]}")"
 }
 
 function test_allows_a_read_in_the_folders_of_the_tools_and_their_logs_and_caches() {
@@ -797,8 +847,28 @@ function test_allows_a_subagent_to_read_the_sibling_repositories_and_home_tmp() 
   assert_same "$(printf 'allow %s\n' "${WORK_READS[@]}")" "$(decisions_for "${WORK_READS[@]}")"
 }
 
-function test_allows_a_write_or_an_edit_in_the_sibling_repositories_and_home_tmp() {
+function test_allows_a_write_an_edit_or_a_redirect_in_any_repository_under_prj_or_in_home_tmp() {
   assert_same "$(printf 'allow %s\n' "${WORK_WRITES[@]}")" "$(decisions_for "${WORK_WRITES[@]}")"
+}
+
+function test_asks_before_a_write_or_a_redirect_into_home_outside_the_repositories() {
+  assert_same "$(printf 'ask %s\n' "${HOME_WRITES[@]}")" "$(decisions_for "${HOME_WRITES[@]}")"
+}
+
+function test_asks_before_a_write_an_edit_or_a_redirect_to_the_pi_auth_file_by_any_path() {
+  assert_same "$(printf 'ask %s\n' "${PI_AUTH_WRITES[@]}")" "$(decisions_for "${PI_AUTH_WRITES[@]}")"
+}
+
+function test_still_allows_a_write_to_the_pi_policy_its_link_or_the_pi_settings() {
+  assert_same "$(printf 'allow %s\n' "${PI_FILE_WRITES[@]}")" "$(decisions_for "${PI_FILE_WRITES[@]}")"
+}
+
+function test_asks_before_tee_cp_or_sed_i_writes_into_a_research_folder_outside_the_repositories() {
+  assert_same "$(printf 'ask %s\n' "${UNPROVEN_WRITES[@]}")" "$(decisions_for "${UNPROVEN_WRITES[@]}")"
+}
+
+function test_asks_before_a_write_to_the_gh_token_the_pi_auth_file_or_a_protected_folder() {
+  assert_same "$(printf 'ask %s\n' "${PROTECTED_WRITES[@]}")" "$(decisions_for "${PROTECTED_WRITES[@]}")"
 }
 
 function test_allows_the_script_that_ends_leftover_processes_by_its_path() {

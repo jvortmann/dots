@@ -26,23 +26,20 @@
       "*": "allow"
     },
 
-    // The external_directory map opens these folders, also to write. So the
-    // keys below make a write or an edit there ask. A `~/` key does not match
-    // a folder of the same name in a sibling repository, where a dev writes.
-    // A rule also matches the path with its links resolved. So a write
-    // through a link such as ~/.config/pi asks, and the same file by its path
-    // in ~/prj/config runs.
-    "write": {
+    // The external_directory map opens these folders, also to write, so the
+    // keys below make a write there ask. One list covers the write and edit
+    // tools and a bash redirect such as `cat x > ~/Documents/x`. It also
+    // covers a bash path that the extension cannot prove as a read, such as
+    // `cp`, `tee`, `sed -i` and `bat`. A write into ~/prj or ~/tmp runs. It
+    // runs also through a link such as ~/.dots, ~/.config/pi or ~/.zshrc, so
+    // those links have no key. The auth file of pi at the end of the list is
+    // the one exception. Any other write into the home folder asks, by the
+    // `*` rule of external_directory.
+    "path_write": {
       "*": "allow",
       "~/Downloads/*": "ask",
       "~/Library/Application Support/CleanShot/media/*": "ask",
-      "~/.dots/*": "ask",
-      "~/.config/pi/*": "ask",
-      "~/.config/nvim/*": "ask",
-      "~/.config/git/*": "ask",
       "~/.config/herdr/*": "ask",
-      "~/.config/herdr-app/*": "ask",
-      "~/.config/ghostty/*": "ask",
       "~/.config/zsh/*": "ask",
       "~/.config/aerospace/*": "ask",
       "~/.local/share/mise/installs/npm-*": "ask",
@@ -52,29 +49,11 @@
       "/opt/homebrew/share/*": "ask",
       "/opt/homebrew/Cellar/*/share/*": "ask",
       "~/Documents/*": "ask",
-      "~/Desktop/*": "ask"
-    },
-    "edit": {
-      "*": "allow",
-      "~/Downloads/*": "ask",
-      "~/Library/Application Support/CleanShot/media/*": "ask",
-      "~/.dots/*": "ask",
-      "~/.config/pi/*": "ask",
-      "~/.config/nvim/*": "ask",
-      "~/.config/git/*": "ask",
-      "~/.config/herdr/*": "ask",
-      "~/.config/herdr-app/*": "ask",
-      "~/.config/ghostty/*": "ask",
-      "~/.config/zsh/*": "ask",
-      "~/.config/aerospace/*": "ask",
-      "~/.local/share/mise/installs/npm-*": "ask",
-      "~/.local/share/nvim/*": "ask",
-      "~/.local/state/herdr*": "ask",
-      "~/.local/state/dots/*": "ask",
-      "/opt/homebrew/share/*": "ask",
-      "/opt/homebrew/Cellar/*/share/*": "ask",
-      "~/Documents/*": "ask",
-      "~/Desktop/*": "ask"
+      "~/Desktop/*": "ask",
+      // An agent never needs the auth file of pi, so a write there asks.
+      // The link ~/.config/pi resolves to this path, so it asks too. The
+      // policy and the settings stay open, because the agents edit the policy.
+      "~/prj/config/dots/pi/auth.json": "ask"
     },
     "bash": {
       // Each pattern matches the whole command line, with quoted text and
@@ -883,10 +862,11 @@
       "/Users/*/Desktop": "allow",
       "/Users/*/Desktop/*": "allow",
 
-      // A dev writes in a sibling repository, and an experiment writes in
-      // ~/tmp. So the tools section has no write ask for these two folders.
-      "/Users/*/prj/config": "allow",
-      "/Users/*/prj/config/*": "allow",
+      // A write in a repository in ~/prj runs, also through a link into it.
+      // An experiment writes in ~/tmp. A write elsewhere in the home folder
+      // asks, by the `*` rule above.
+      "/Users/*/prj": "allow",
+      "/Users/*/prj/*": "allow",
       "/Users/*/tmp": "allow",
       "/Users/*/tmp/*": "allow",
 
@@ -903,9 +883,9 @@
       "/tmp": "allow",
       "/private/tmp": "allow",
 
-      // Agents read the tools, their state, logs and caches, and the other
-      // repositories in ~/prj. A write there still asks. ~/.pi stays closed,
-      // because it holds auth.json.
+      // Agents read the tools, their state, logs and caches. This map opens
+      // a read only, so a write there takes the other rules. ~/.pi stays
+      // closed, because it holds auth.json.
       "~/.local/share/nvim": "allow",
       "~/.local/share/nvim/*": "allow",
       "~/.local/share/mise": "allow",
@@ -914,8 +894,6 @@
       "~/.config/pi/*": "allow",
       "~/.config/herdr-app": "allow",
       "~/.config/herdr-app/*": "allow",
-      "~/prj": "allow",
-      "~/prj/*": "allow",
       "/opt/homebrew": "allow",
       "/opt/homebrew/*": "allow",
       "~/.local/state": "allow",
