@@ -56,15 +56,18 @@
       "~/prj/config/dots/pi/auth.json": "ask"
     },
     "bash": {
-      // Each pattern matches the whole command line, with quoted text and
-      // heredoc bodies. A command that matches no pattern takes the `*` rule,
-      // which is "allow". So a risky command needs its own ask or deny here.
+      // The extension splits a line into the commands that the shell runs and
+      // checks each command alone. The strictest decision wins. A pattern
+      // matches the text of one command, with its quoted words, but not the
+      // body of a quoted heredoc. So text that only names a command, as in
+      // `rg kill x`, takes the rule of `rg`. A command that matches no
+      // pattern takes the `*` rule, which is "allow". So a risky command needs
+      // its own ask or deny here.
       //
-      // A rule for a command later in the line has a form after a space. It
-      // also has a form after `;`, `&` or `|` with no space, as in `ls;kill 1`.
-      // The `&` form also matches `&&`, and the `|` form also matches `||`.
-      // The `?*tmux` asks cover a joined `tmux -L default`, so those rules
-      // have no joined form.
+      // `command X` and `exec X` run X, and the extension does not look inside
+      // them. So the asks and denies for a command also have those two forms,
+      // except the env dump rules. A form such as `/*/rm` covers a full path
+      // such as /bin/rm.
       "*": "allow",
       "git status*": "allow",
       "git diff*": "allow",
@@ -97,12 +100,28 @@
       "make": "allow",
       "make *": "allow",
       // A tmux command with no socket goes to the server of the user, so it
-      // asks. A test names its own server with -L or -S, so that form runs.
-      // Rules further down ask again for a kill-server, for the default server
-      // and for a tmux later in the line.
+      // asks. A test names its own server with -L or -S, so that form runs,
+      // also by a full path. A socket in /tmp/tmux-* belongs to the server of
+      // the user, so it asks. A kill-server or a kill-session asks, except for
+      // the test servers further down. Rules further down also ask for the
+      // default server.
       "tmux*": "ask",
       "tmux -L ?*": "allow",
       "tmux -S ?*": "allow",
+      "tmux -S /tmp/tmux-*": "ask",
+      "tmux -S /private/tmp/tmux-*": "ask",
+      "/*/tmux": "ask",
+      "/*/tmux *": "ask",
+      "/*/tmux -L ?*": "allow",
+      "/*/tmux -S ?*": "allow",
+      "/*/tmux -S /tmp/tmux-*": "ask",
+      "/*/tmux -S /private/tmp/tmux-*": "ask",
+      "command tmux*": "ask",
+      "exec tmux*": "ask",
+      "tmux * kill-server*": "ask",
+      "tmux * kill-session*": "ask",
+      "/*/tmux * kill-server*": "ask",
+      "/*/tmux * kill-session*": "ask",
       "jira *": "allow",
       "gh *": "allow",
       "gob *": "allow",
@@ -137,8 +156,8 @@
       "*/skills/impeccable/scripts/impeccable doctor*--fix*": "ask",
 
       // A delete of a folder asks, in every spelling: rm, rmdir, trash,
-      // find -delete and git clean. The same delete later in the line has its
-      // rules further down, after the temp allows.
+      // find -delete and git clean. The forms by `command`, `exec` or a full
+      // path come further down, after the temp allows.
       "rm -r*": "ask",
       "rm -R*": "ask",
       "rm -fr*": "ask",
@@ -147,12 +166,12 @@
       "rm --recursive*": "ask",
       "rmdir*": "ask",
       "trash*": "ask",
-      "*find * -delete*": "ask",
+      "find * -delete*": "ask",
       "git clean*": "ask",
       "git -* clean*": "ask",
 
       // A delete under a temp folder runs. A second space after the flag asks
-      // again, because it starts a second target or command. A quoted name in
+      // again, because it starts a second target. A quoted name in
       // /tmp/scratch runs after a flag of one or two characters.
       "rm -r* /tmp/*": "allow",
       "rm -R* /tmp/*": "allow",
@@ -194,22 +213,6 @@
       // A tab between two targets also starts a second target.
       "rm -*\t*": "ask",
 
-      // A temp delete that another command follows, after `; ` or ` && `,
-      // runs. A second space before the separator asks again, because it
-      // starts a second target.
-      "rm -* /tmp/*; *": "allow",
-      "rm -* /tmp/* && *": "allow",
-      "rm -* /private/tmp/*; *": "allow",
-      "rm -* /private/tmp/* && *": "allow",
-      "rm -* /var/folders/*/T/*; *": "allow",
-      "rm -* /var/folders/*/T/* && *": "allow",
-      "rm -* /private/var/folders/*/T/*; *": "allow",
-      "rm -* /private/var/folders/*/T/* && *": "allow",
-      "rm -* \"/tmp/scratch/?*; *": "allow",
-      "rm -* \"/tmp/scratch/?* && *": "allow",
-      "rm -* * ?*; *": "ask",
-      "rm -* * ?* && *": "ask",
-
       // An empty name from a variable deletes the whole temp folder, with the
       // scratch folders of all agents. So a recursive delete of a `$name`
       // directly under a temp folder asks again. A `?` before the `$` catches
@@ -235,31 +238,15 @@
       // flag of one or two characters keeps out a second target.
       "rm -? /tmp/${*:?}": "allow",
       "rm -?? /tmp/${*:?}": "allow",
-      "rm -? /tmp/${*:?}; *": "allow",
-      "rm -?? /tmp/${*:?}; *": "allow",
-      "rm -? /tmp/${*:?} && *": "allow",
-      "rm -?? /tmp/${*:?} && *": "allow",
       "rm -? /private/tmp/${*:?}": "allow",
       "rm -?? /private/tmp/${*:?}": "allow",
-      "rm -? /private/tmp/${*:?}; *": "allow",
-      "rm -?? /private/tmp/${*:?}; *": "allow",
-      "rm -? /private/tmp/${*:?} && *": "allow",
-      "rm -?? /private/tmp/${*:?} && *": "allow",
       "rm -? /var/folders/*/T/${*:?}": "allow",
       "rm -?? /var/folders/*/T/${*:?}": "allow",
-      "rm -? /var/folders/*/T/${*:?}; *": "allow",
-      "rm -?? /var/folders/*/T/${*:?}; *": "allow",
-      "rm -? /var/folders/*/T/${*:?} && *": "allow",
-      "rm -?? /var/folders/*/T/${*:?} && *": "allow",
       "rm -? /private/var/folders/*/T/${*:?}": "allow",
       "rm -?? /private/var/folders/*/T/${*:?}": "allow",
-      "rm -? /private/var/folders/*/T/${*:?}; *": "allow",
-      "rm -?? /private/var/folders/*/T/${*:?}; *": "allow",
-      "rm -? /private/var/folders/*/T/${*:?} && *": "allow",
-      "rm -?? /private/var/folders/*/T/${*:?} && *": "allow",
       // The `?` of `:?` in the allows above also matches `:-`, `:+` and `:=`.
       // These forms, `#`, `%` and a backtick can give an empty name, so they
-      // ask. So does a plain `${name}`, also when a later `:?}` in the line
+      // ask. So does a plain `${name}`, also when a later `:?}` in the command
       // matches an allow. The `*` of a var/folders root can hold a second
       // target, so a second space before `/T/${` asks.
       "rm -*/tmp/${*:-*": "ask",
@@ -282,57 +269,26 @@
       // a name of one character also asks.
       "rm -? /tmp/ *": "ask",
       "rm -?? /tmp/ *": "ask",
-      "rm -? /tmp/;*": "ask",
-      "rm -?? /tmp/;*": "ask",
       "rm -? /private/tmp/ *": "ask",
       "rm -?? /private/tmp/ *": "ask",
-      "rm -? /private/tmp/;*": "ask",
-      "rm -?? /private/tmp/;*": "ask",
       "rm -? /*/T/ *": "ask",
       "rm -?? /*/T/ *": "ask",
-      "rm -? /*/T/;*": "ask",
-      "rm -?? /*/T/;*": "ask",
       "rm -? /tmp/? *": "ask",
       "rm -?? /tmp/? *": "ask",
-      "rm -? /tmp/?;*": "ask",
-      "rm -?? /tmp/?;*": "ask",
       "rm -? /private/tmp/? *": "ask",
       "rm -?? /private/tmp/? *": "ask",
-      "rm -? /private/tmp/?;*": "ask",
-      "rm -?? /private/tmp/?;*": "ask",
       "rm -? /*/T/? *": "ask",
       "rm -?? /*/T/? *": "ask",
-      "rm -? /*/T/?;*": "ask",
-      "rm -?? /*/T/?;*": "ask",
 
       // These rules repeat the temp rules for /tmp/scratch, where each agent
       // makes its scratch folders. The temp rules check only a name directly
       // under a temp folder. A name that can be empty asks. A `${name:?}` name
       // runs, also in quotes. A delete of the whole folder asks.
-      //
-      // A scratch folder delete, then a scratch file delete, runs with more
-      // commands after them. Without these rules, the space in the file delete
-      // looks like a second target to the asks above. The folder delete keeps
-      // one target, so a space or a tab before the file delete still asks.
-      "rm -? /tmp/scratch/?*; rm /tmp/scratch/?*": "allow",
-      "rm -?? /tmp/scratch/?*; rm /tmp/scratch/?*": "allow",
-      "rm -? /tmp/scratch/* *; rm /tmp/scratch/*": "ask",
-      "rm -?? /tmp/scratch/* *; rm /tmp/scratch/*": "ask",
-      "rm -? /tmp/scratch/*\t*; rm /tmp/scratch/*": "ask",
-      "rm -?? /tmp/scratch/*\t*; rm /tmp/scratch/*": "ask",
       "rm -*/tmp/scratch/$*": "ask",
       "rm -? /tmp/scratch/${*:?}": "allow",
       "rm -?? /tmp/scratch/${*:?}": "allow",
       "rm -? \"/tmp/scratch/${*:?}\"": "allow",
       "rm -?? \"/tmp/scratch/${*:?}\"": "allow",
-      "rm -? /tmp/scratch/${*:?}; *": "allow",
-      "rm -?? /tmp/scratch/${*:?}; *": "allow",
-      "rm -? \"/tmp/scratch/${*:?}\"; *": "allow",
-      "rm -?? \"/tmp/scratch/${*:?}\"; *": "allow",
-      "rm -? /tmp/scratch/${*:?} && *": "allow",
-      "rm -?? /tmp/scratch/${*:?} && *": "allow",
-      "rm -? \"/tmp/scratch/${*:?}\" && *": "allow",
-      "rm -?? \"/tmp/scratch/${*:?}\" && *": "allow",
       "rm -*/tmp/scratch/${*:-*": "ask",
       "rm -*/tmp/scratch/${*:+*": "ask",
       "rm -*/tmp/scratch/${*:=*": "ask",
@@ -344,58 +300,25 @@
       "rm -?? /tmp/scratch *": "ask",
       "rm -? /tmp/scratch/ *": "ask",
       "rm -?? /tmp/scratch/ *": "ask",
-      "rm -? /tmp/scratch;*": "ask",
-      "rm -?? /tmp/scratch;*": "ask",
-      "rm -? /tmp/scratch/;*": "ask",
-      "rm -?? /tmp/scratch/;*": "ask",
       "rm -? \"/tmp/scratch/\"*": "ask",
       "rm -?? \"/tmp/scratch/\"*": "ask",
       "rm -? /tmp/scratch/? *": "ask",
       "rm -?? /tmp/scratch/? *": "ask",
-      "rm -? /tmp/scratch/?;*": "ask",
-      "rm -?? /tmp/scratch/?;*": "ask",
 
-      // These commands change state outside the repository. So they ask
-      // wherever they come in the line, also after a temp delete.
+      // These commands change state outside the repository, so they ask.
       "sudo*": "ask",
-      "* sudo*": "ask",
-      "*;sudo*": "ask", "*&sudo*": "ask", "*|sudo*": "ask",
+      "command sudo*": "ask", "exec sudo*": "ask",
       "brew*": "ask",
-      "* brew*": "ask",
-      "*;brew*": "ask", "*&brew*": "ask", "*|brew*": "ask",
+      "command brew*": "ask", "exec brew*": "ask",
       "mise install*": "ask",
-      "* mise install*": "ask",
-      "*;mise install*": "ask", "*&mise install*": "ask", "*|mise install*": "ask",
+      "command mise install*": "ask", "exec mise install*": "ask",
       "mise use*": "ask",
-      "* mise use*": "ask",
-      "*;mise use*": "ask", "*&mise use*": "ask", "*|mise use*": "ask",
-      // A tmux later in the line asks, also with -L or -S. A pattern cannot
-      // tell which of two tmux commands names a socket. The `?` skips a tmux at
-      // the start of the line. The word tmux as an argument asks too, as in
-      // `rg tmux pi/`. A path such as `tests/tmux` at the end runs.
-      "?*tmux ?*": "ask",
-      "?*tmux\t*": "ask",
-      "?*tmux\n*": "ask",
-      "?*tmux;*": "ask",
-      "?*tmux&*": "ask",
-      "?*tmux|*": "ask",
-      "?*tmux)*": "ask",
-      "?*tmux`*": "ask",
-      "?*tmux\"*": "ask",
-      "?*tmux'*": "ask",
-      "* tmux": "ask",
-      "*;tmux": "ask",
-      "*&tmux": "ask",
-      "*|tmux": "ask",
-      "*\ntmux": "ask",
-      // A kill or a pkill asks, because it can stop the work of the user. The
-      // `* kill*` form also catches a tmux kill-server.
+      "command mise use*": "ask", "exec mise use*": "ask",
+      // A kill or a pkill asks, because it can stop the work of the user.
       "kill*": "ask",
-      "* kill*": "ask",
-      "*;kill*": "ask", "*&kill*": "ask", "*|kill*": "ask",
+      "command kill*": "ask", "exec kill*": "ask",
       "pkill*": "ask",
-      "* pkill*": "ask",
-      "*;pkill*": "ask", "*&pkill*": "ask", "*|pkill*": "ask",
+      "command pkill*": "ask", "exec pkill*": "ask",
       // A pkill of the leftover processes of agents and of tests/run runs with
       // no ask. These are the processes that pi/end-scratch-processes.sh ends.
       "pkill -f /tmp/scratch/?*": "allow",
@@ -413,15 +336,13 @@
       "pkill -f 'tmux -L tests-run-?*'": "allow",
       "pkill -KILL -f 'tmux -L tests-run-?*'": "allow",
       "pkill -TERM -f 'tmux -L tests-run-?*'": "allow",
-      // A second command or a substitution in the line asks again.
-      "pkill -*;*": "ask",
-      "pkill -*&*": "ask",
+      // A substitution, a `<` or a `>` asks again. So does a `|`, which adds a
+      // second pattern to a regular expression.
       "pkill -*|*": "ask",
       "pkill -*>*": "ask",
       "pkill -*<*": "ask",
       "pkill -*$*": "ask",
       "pkill -*`*": "ask",
-      "pkill -*\n*": "ask",
       // pkill takes more than one pattern, so a second word asks. That is a
       // space or a tab after a path, or a third quote after a quoted socket.
       "pkill -* /* ?*": "ask",
@@ -462,67 +383,53 @@
       "tmux -S /private/tmp/tests-run-tmux.?* kill-server": "allow",
       "tmux -S /var/folders/*/T/?* kill-server": "allow",
       "tmux -S /private/var/folders/*/T/?* kill-server": "allow",
-      // A second command, a substitution or a second word in the line asks.
-      // A second `-L default` would stop the server of the user.
+      // A substitution or a second word asks. A second `-L default` would stop
+      // the server of the user.
       "tmux -? * * kill-server": "ask",
       "tmux -*\t* kill-server": "ask",
-      "tmux -*;* kill-server": "ask",
-      "tmux -*&* kill-server": "ask",
-      "tmux -*|* kill-server": "ask",
       "tmux -*$* kill-server": "ask",
       "tmux -*`* kill-server": "ask",
-      "tmux -*\n* kill-server": "ask",
       "tmux -*>* kill-server": "ask",
       "tmux -*<* kill-server": "ask",
       // A `..` can climb to the socket of the user, so it asks.
       "tmux -*..* kill-server": "ask",
       // The default server is the server of the user, so each command on it
-      // by name asks.
+      // by name asks. That holds after a second -L and by a full path too.
       "tmux -L default *": "ask",
-      "* tmux -L default *": "ask",
       "tmux -Ldefault*": "ask",
-      "* tmux -Ldefault*": "ask",
       "tmux -L \"default\"*": "ask",
-      "* tmux -L \"default\"*": "ask",
       "tmux -L 'default'*": "ask",
-      "* tmux -L 'default'*": "ask",
       "tmux -L default\t*": "ask",
-      "* tmux -L default\t*": "ask",
+      "tmux * -L default*": "ask",
+      "tmux * -Ldefault*": "ask",
+      "/*/tmux -L default*": "ask",
+      "/*/tmux * -L default*": "ask",
+      "/*/tmux * -Ldefault*": "ask",
+      "tmux * -L \"default\"*": "ask",
+      "tmux * -L 'default'*": "ask",
+      "/*/tmux -L \"default\"*": "ask",
+      "/*/tmux -L 'default'*": "ask",
       // Like sudo above, these commands change state outside the repository.
       "git push*": "ask",
-      "* git push*": "ask",
-      "*;git push*": "ask", "*&git push*": "ask", "*|git push*": "ask",
+      "command git push*": "ask", "exec git push*": "ask",
       "docker run*": "ask",
-      "* docker run*": "ask",
-      "*;docker run*": "ask", "*&docker run*": "ask", "*|docker run*": "ask",
+      "command docker run*": "ask", "exec docker run*": "ask",
       "docker exec*": "ask",
-      "* docker exec*": "ask",
-      "*;docker exec*": "ask", "*&docker exec*": "ask", "*|docker exec*": "ask",
+      "command docker exec*": "ask", "exec docker exec*": "ask",
       "aws*": "ask",
-      "* aws*": "ask",
-      "*;aws*": "ask", "*&aws*": "ask", "*|aws*": "ask",
+      "command aws*": "ask", "exec aws*": "ask",
       "gh pr create*": "ask",
-      "* gh pr create*": "ask",
-      "*;gh pr create*": "ask", "*&gh pr create*": "ask", "*|gh pr create*": "ask",
+      "command gh pr create*": "ask", "exec gh pr create*": "ask",
       "gh pr merge*": "ask",
-      "* gh pr merge*": "ask",
-      "*;gh pr merge*": "ask", "*&gh pr merge*": "ask", "*|gh pr merge*": "ask",
+      "command gh pr merge*": "ask", "exec gh pr merge*": "ask",
       "curl -o*": "ask",
-      "* curl -o*": "ask",
-      "*;curl -o*": "ask", "*&curl -o*": "ask", "*|curl -o*": "ask",
+      "command curl -o*": "ask", "exec curl -o*": "ask",
       "curl -X*": "ask",
-      "* curl -X*": "ask",
-      "*;curl -X*": "ask", "*&curl -X*": "ask", "*|curl -X*": "ask",
+      "command curl -X*": "ask", "exec curl -X*": "ask",
       "curl -d*": "ask",
-      "* curl -d*": "ask",
-      "*;curl -d*": "ask", "*&curl -d*": "ask", "*|curl -d*": "ask",
+      "command curl -d*": "ask", "exec curl -d*": "ask",
       "defaults write*": "ask",
-      "* defaults write*": "ask",
-      "*;defaults write*": "ask", "*&defaults write*": "ask", "*|defaults write*": "ask",
-      // After a delete, a temp allow beats the impeccable ask above. So a call
-      // of the script after a delete asks here, also one that only reads.
-      "rm -*/skills/impeccable/scripts/impeccable*": "ask",
-
+      "command defaults write*": "ask", "exec defaults write*": "ask",
       // A `..` can climb out of the temp folder, so it asks again.
       "rm -r*..*": "ask",
       "rm -R*..*": "ask",
@@ -532,42 +439,30 @@
       "trash *..*": "ask",
       "find *..* -delete": "ask",
 
-      // A delete of a folder later in the line asks, also after a temp delete.
-      // The deny rules come later still, so they deny a dangerous delete
-      // there.
-      "* rm -r*": "ask",
-      "*;rm -r*": "ask", "*&rm -r*": "ask", "*|rm -r*": "ask",
-      "* rm -R*": "ask",
-      "*;rm -R*": "ask", "*&rm -R*": "ask", "*|rm -R*": "ask",
-      "* rm -fr*": "ask",
-      "*;rm -fr*": "ask", "*&rm -fr*": "ask", "*|rm -fr*": "ask",
-      "* rm -fR*": "ask",
-      "*;rm -fR*": "ask", "*&rm -fR*": "ask", "*|rm -fR*": "ask",
-      "* rm -f -r*": "ask",
-      "*;rm -f -r*": "ask", "*&rm -f -r*": "ask", "*|rm -f -r*": "ask",
-      "* rm --recursive*": "ask",
-      "*;rm --recursive*": "ask", "*&rm --recursive*": "ask", "*|rm --recursive*": "ask",
-      "*/rm -r*": "ask",
-      "*/rm -R*": "ask",
-      "*/rm -fr*": "ask",
-      "*/rm -fR*": "ask",
-      "* rmdir*": "ask",
-      "*;rmdir*": "ask", "*&rmdir*": "ask", "*|rmdir*": "ask",
-      "* trash*": "ask",
-      "*;trash*": "ask", "*&trash*": "ask", "*|trash*": "ask",
-      "* find * -delete*": "ask",
-      "*;find * -delete*": "ask", "*&find * -delete*": "ask", "*|find * -delete*": "ask",
-      "*/find * -delete*": "ask",
-      "* git clean*": "ask",
-      "*;git clean*": "ask", "*&git clean*": "ask", "*|git clean*": "ask",
-      "* git -* clean*": "ask",
-      "*;git -* clean*": "ask", "*&git -* clean*": "ask", "*|git -* clean*": "ask",
+      // A delete of a folder by `command`, `exec` or a full path asks, also
+      // under a temp folder. The deny rules come later still, so they deny a
+      // dangerous delete in these forms too.
+      "command rm -r*": "ask", "exec rm -r*": "ask",
+      "command rm -R*": "ask", "exec rm -R*": "ask",
+      "command rm -fr*": "ask", "exec rm -fr*": "ask",
+      "command rm -fR*": "ask", "exec rm -fR*": "ask",
+      "command rm -f -r*": "ask", "exec rm -f -r*": "ask",
+      "command rm --recursive*": "ask", "exec rm --recursive*": "ask",
+      "/*/rm -r*": "ask",
+      "/*/rm -R*": "ask",
+      "/*/rm -fr*": "ask",
+      "/*/rm -fR*": "ask",
+      "command rmdir*": "ask", "exec rmdir*": "ask",
+      "command trash*": "ask", "exec trash*": "ask",
+      "command find * -delete*": "ask", "exec find * -delete*": "ask",
+      "/*/find * -delete*": "ask",
+      "command git clean*": "ask", "exec git clean*": "ask",
+      "command git -* clean*": "ask", "exec git -* clean*": "ask",
 
       // The terminal app that runs pi gets a privacy prompt from macOS when a
       // command controls the user interface. So such a command asks.
       "osascript*": "ask",
-      "* osascript*": "ask",
-      "*;osascript*": "ask", "*&osascript*": "ask", "*|osascript*": "ask",
+      "command osascript*": "ask", "exec osascript*": "ask",
       "*System Events*": "ask",
       "*CGEvent*": "ask",
       "*postToPid*": "ask",
@@ -575,17 +470,14 @@
       // A swift script can control the user interface, so swift asks.
       "swift *": "ask",
       "cliclick*": "ask",
-      "* cliclick*": "ask",
-      "*;cliclick*": "ask", "*&cliclick*": "ask", "*|cliclick*": "ask",
+      "command cliclick*": "ask", "exec cliclick*": "ask",
       "screencapture*": "ask",
-      "* screencapture*": "ask",
-      "*;screencapture*": "ask", "*&screencapture*": "ask", "*|screencapture*": "ask",
+      "command screencapture*": "ask", "exec screencapture*": "ask",
       // A search from the root or the home folder walks into the protected
       // folders. The home folder asks only as a whole word, so `~/prj` stays
       // allowed.
       "find / *": "ask",
-      "* find / *": "ask",
-      "*;find / *": "ask", "*&find / *": "ask", "*|find / *": "ask",
+      "command find / *": "ask", "exec find / *": "ask",
       "* ~": "ask",
       "* ~ *": "ask",
       "* ~/": "ask",
@@ -627,8 +519,8 @@
       "find */pi-agent-* -delete*": "ask",
 
       // The delete denies below hold only for the target right after a flag of
-      // one or two characters. A `*` there would also match a later command in
-      // the line, such as `&& cd ~`.
+      // one or two characters. Their leading `*` also covers /bin/rm,
+      // `command rm` and `exec rm`.
       //
       // The policy denies a recursive delete of a variable, because an empty
       // variable turns the target into the root. A path of two or more
@@ -710,96 +602,58 @@
       "*rm -? /Users/*/Library*": "deny",
       "*rm -?? /Users/*/Library*": "deny",
 
-      // Every deny sits below every allow. Above `npm *`, a deny would lose to
-      // `npm test && git commit`. A `* ` form catches the command later in the
-      // line, and a `-*` form catches a flag before the subcommand, as in
-      // `git -C repo commit`. The policy also denies a command that only names
-      // a denied string, as in quoted text.
+      // Every deny sits below every allow, because the last pattern that
+      // matches wins. A `-*` form catches a flag before the subcommand, as in
+      // `git -C repo commit`. A command that only names a denied command, as
+      // in quoted text or a heredoc, runs.
       "git commit*": "deny",
-      "* git commit*": "deny",
-      "*;git commit*": "deny", "*&git commit*": "deny", "*|git commit*": "deny",
+      "command git commit*": "deny", "exec git commit*": "deny",
       "git -* commit*": "deny",
-      "* git -* commit*": "deny",
-      "*;git -* commit*": "deny", "*&git -* commit*": "deny", "*|git -* commit*": "deny",
+      "command git -* commit*": "deny", "exec git -* commit*": "deny",
       "git reset*": "deny",
-      "* git reset*": "deny",
-      "*;git reset*": "deny", "*&git reset*": "deny", "*|git reset*": "deny",
+      "command git reset*": "deny", "exec git reset*": "deny",
       "git -* reset*": "deny",
-      "* git -* reset*": "deny",
-      "*;git -* reset*": "deny", "*&git -* reset*": "deny", "*|git -* reset*": "deny",
+      "command git -* reset*": "deny", "exec git -* reset*": "deny",
       "git rebase*": "deny",
-      "* git rebase*": "deny",
-      "*;git rebase*": "deny", "*&git rebase*": "deny", "*|git rebase*": "deny",
+      "command git rebase*": "deny", "exec git rebase*": "deny",
       "git -* rebase*": "deny",
-      "* git -* rebase*": "deny",
-      "*;git -* rebase*": "deny", "*&git -* rebase*": "deny", "*|git -* rebase*": "deny",
+      "command git -* rebase*": "deny", "exec git -* rebase*": "deny",
       "git push --force*": "deny",
-      "* git push --force*": "deny",
-      "*;git push --force*": "deny", "*&git push --force*": "deny", "*|git push --force*": "deny",
+      "command git push --force*": "deny", "exec git push --force*": "deny",
       "git -* push --force*": "deny",
-      "* git -* push --force*": "deny",
-      "*;git -* push --force*": "deny", "*&git -* push --force*": "deny", "*|git -* push --force*": "deny",
+      "command git -* push --force*": "deny", "exec git -* push --force*": "deny",
       "git push -f*": "deny",
-      "* git push -f*": "deny",
-      "*;git push -f*": "deny", "*&git push -f*": "deny", "*|git push -f*": "deny",
+      "command git push -f*": "deny", "exec git push -f*": "deny",
       "git -* push -f*": "deny",
-      "* git -* push -f*": "deny",
-      "*;git -* push -f*": "deny", "*&git -* push -f*": "deny", "*|git -* push -f*": "deny",
+      "command git -* push -f*": "deny", "exec git -* push -f*": "deny",
       "git stash*": "deny",
-      "* git stash*": "deny",
-      "*;git stash*": "deny", "*&git stash*": "deny", "*|git stash*": "deny",
+      "command git stash*": "deny", "exec git stash*": "deny",
       "git -* stash*": "deny",
-      "* git -* stash*": "deny",
-      "*;git -* stash*": "deny", "*&git -* stash*": "deny", "*|git -* stash*": "deny",
+      "command git -* stash*": "deny", "exec git -* stash*": "deny",
       "git checkout*": "deny",
-      "* git checkout*": "deny",
-      "*;git checkout*": "deny", "*&git checkout*": "deny", "*|git checkout*": "deny",
+      "command git checkout*": "deny", "exec git checkout*": "deny",
       "git -* checkout*": "deny",
-      "* git -* checkout*": "deny",
-      "*;git -* checkout*": "deny", "*&git -* checkout*": "deny", "*|git -* checkout*": "deny",
+      "command git -* checkout*": "deny", "exec git -* checkout*": "deny",
       "security dump-keychain*": "deny",
-      "* security dump-keychain*": "deny",
-      "*;security dump-keychain*": "deny", "*&security dump-keychain*": "deny", "*|security dump-keychain*": "deny",
+      "command security dump-keychain*": "deny", "exec security dump-keychain*": "deny",
       "security find-*": "deny",
-      "* security find-*": "deny",
-      "*;security find-*": "deny", "*&security find-*": "deny", "*|security find-*": "deny",
+      "command security find-*": "deny", "exec security find-*": "deny",
       // A full dump of the environment prints every secret in it, such as an API
       // key, into the transcript. These rules deny the common forms of a dump,
-      // but not a wrapped call such as `bash -c env`. A command that reads or
+      // also inside a wrapper such as `bash -c env`. A command that reads or
       // sets one variable still runs.
       "env": "deny",
-      "env |*": "deny",
-      "env|*": "deny",
       "env >*": "deny",
-      "env;*": "deny",
-      "env &&*": "deny",
       "env -0*": "deny",
-      "* && env": "deny",
-      "* && env |*": "deny",
-      "* ; env": "deny",
-      "* ; env |*": "deny",
-      "*;env": "deny", "*&env": "deny", "*|env": "deny",
-      "*;env |*": "deny", "*&env |*": "deny", "*|env |*": "deny",
       "printenv": "deny",
-      "printenv |*": "deny",
       "printenv >*": "deny",
       "printenv -*": "deny",
-      "* && printenv": "deny",
-      "* && printenv |*": "deny",
-      "*;printenv": "deny", "*&printenv": "deny", "*|printenv": "deny",
-      "*;printenv |*": "deny", "*&printenv |*": "deny", "*|printenv |*": "deny",
       "export": "deny",
       "export -p*": "deny",
       "set": "deny",
-      "set |*": "deny",
       "set >*": "deny",
       "declare -x": "deny",
-      "declare -x |*": "deny",
-      "declare -p": "deny",
-      "declare -p |*": "deny",
-      "*$(env)*": "deny",
-      "*$(printenv)*": "deny",
-      "*`env`*": "deny"
+      "declare -p": "deny"
     },
     "skill": {
       "*": "allow"

@@ -40,10 +40,24 @@ test("a wrapper still asks when its words could hide another command", { skip },
     ["parallel cat ::: x", "cat"],
     ["timeout 9 bash -c 'cat x > /etc/hosts'", "cat x > /etc/hosts"],
     ["timeout 9 bash -c 'cat < x'", "cat < x"],
+    ["timeout 9 bash -c 'echo \\\"; rm -rf build'", "echo \\\"; rm -rf build"],
   ];
   for (const [command, executed] of asks) {
     assert.deepEqual(decide(wrapperAsk(command, executed), policy({ [executed]: "allow" })), { kind: "defer" }, command);
   }
+});
+
+test("a wrapper still asks when the shell that it runs holds more than one command", { skip }, () => {
+  const payloads = ["ls; rm -rf build", "ls && rm -rf build", "ls || rm -rf build", "ls | sh", "ls & rm -rf build", "ls\nrm -rf build"];
+  for (const executed of payloads) {
+    const command = `timeout 9 bash -c '${executed}'`;
+    assert.deepEqual(decide(wrapperAsk(command, executed), policy({ [executed]: "allow" })), { kind: "defer" }, command);
+  }
+});
+
+test("a wrapper runs when only a quoted word of the command that it runs holds a separator", { skip }, () => {
+  const executed = "make 'a|b' \"c; d\"";
+  assert.deepEqual(decide(wrapperAsk(`env FOO=1 ${executed}`, executed), policy({ [executed]: "allow" })), { kind: "allow" });
 });
 
 test("in a chain a wrapper lets only its own command run", { skip }, () => {

@@ -66,7 +66,22 @@ function wrappedState(command: string, details: Details, query: Query): string {
   const request = details.payload?.request;
   if (command !== request?.value || !request.executedUnit) return "ask";
   if (!WRAPPER_FLOORS.includes(request.matchedPattern ?? "") || HIDDEN_COMMAND.test(command)) return "ask";
+  if (holdsSeveralCommands(request.executedUnit)) return "ask";
   return query.checkPermission("bash", request.executedUnit, details.agentName ?? undefined).state;
+}
+
+// A wrapper such as `bash -c '...'` runs a shell program. The policy sees that
+// program as one text, and a rule matches it as one command. So `ls *` would
+// allow `ls; rm -rf build`. A `;`, `&`, `|` or new line outside quotes keeps
+// the ask.
+function holdsSeveralCommands(text: string): boolean {
+  let quote = "";
+  for (const char of text) {
+    if (quote) quote = char === quote ? "" : quote;
+    else if (char === "'" || char === '"') quote = char;
+    else if (";&|\n".includes(char)) return true;
+  }
+  return false;
 }
 
 function removesTempOnly(command: string): boolean {

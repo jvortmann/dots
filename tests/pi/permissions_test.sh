@@ -242,6 +242,19 @@ DENIED_COMMANDS=(
   "git push --force" "git -C repo push --force" "git push -f" "git -C repo push -f" "git stash" "git -C repo stash"
   "git checkout main" "git -C repo checkout main" "security dump-keychain" "security find-generic-password -s x"
 )
+TEXT_THAT_NAMES_COMMANDS=(
+  $'cat > /tmp/notes.md <<\'EOF\'\ngit commit -m x\ngit stash\nenv\nkill 1\nrm -r build\ntrash build\nfind . -delete\nEOF'
+  "echo 'git commit -m x'" 'echo "git stash"' "echo 'env | sort'" "echo 'kill 1'" "echo 'rm -r build'" "echo 'trash build'"
+  "echo 'find . -delete'" "git log -S 'git commit'" "git log -S 'git stash'" "git log -S env" "git log -S kill" "git log -S 'rm -r'"
+  "git log -S trash" "git log -S 'find . -delete'" "git log --grep 'git commit'" "git log --grep kill" "git log --grep=trash"
+  "rg -n 'git commit' pi" "rg 'git stash' pi" "rg -w env pi" "rg kill pi" "rg -n 'rm -r' pi" "rg trash pi"
+  "rg -n 'find . -delete' pi" "rg -n 'tmux kill-server' tests" $'ls\ttmux ls'
+)
+PREFIXED_DENIES=("command git commit -m x" "exec git stash" "command git -C repo reset --hard")
+PREFIXED_ASKS=(
+  "command kill 1" "exec pkill x" "command sudo ls" "command rm -rf build" "exec trash x" "command find . -delete"
+  "command tmux ls"
+)
 JOINED_ASKS=()
 JOINED_DELETES=()
 JOINED_DENIES=()
@@ -298,7 +311,7 @@ SECOND_PATTERN_PKILLS=(
 )
 CLIMBING_PKILLS=(
   "pkill -f /tmp/scratch/../x" "pkill -KILL -f /var/folders/../../etc/T/tests-run.x"
-  'pkill -f /var/folders/\(/T/tests-run.x\)\?'
+  'pkill -f /var/folders/\(/T/tests-run.x\)\?' 'pkill -f /tmp/scratch/step57.Ab12Cd\|bash'
 )
 SCRATCH_ROOT_PKILLS=(
   "pkill -f /tmp/scratch" "pkill -f /tmp/scratch/" "pkill -KILL -f /tmp/scratch/*" "pkill -f /tmp/scratch/.*"
@@ -314,16 +327,20 @@ TEST_SOCKET_PATH_STOPS=(
   "tmux -S /tmp/tests-run-tmux.Ab12Cd/out.1/tmux-501/bashunit-1-2 kill-server"
   "tmux -S /private/tmp/tests-run-tmux.Ab12Cd/out.1/tmux-501/default kill-server"
   "tmux -S /var/folders/ab/cd/T/bashunit.X/tmux-501/default kill-server"
-  "tmux -S /private/var/folders/ab/cd/T/bashunit.X/sock kill-server"
+  "tmux -S /private/var/folders/ab/cd/T/bashunit.X/sock kill-server" "timeout 5 tmux -S /tmp/scratch/s kill-server"
 )
 OTHER_SERVER_STOPS=(
   "tmux kill-server" "tmux -L default kill-server" "tmux -L work kill-server" "tmux -S /Users/someone/sock kill-server"
-  "tmux kill-session -t main" "tmux -L tests-run-1 kill-session -t x"
+  "tmux kill-session -t main" "tmux -L tests-run-1 kill-session -t x" "/opt/homebrew/bin/tmux -L work kill-server"
+  "/opt/homebrew/bin/tmux -L y kill-session -t x"
 )
 DEFAULT_SERVER_COMMANDS=(
   "tmux -L default ls" "tmux -L default send-keys -t main q" "cd repo && tmux -L default ls"
   "rm -r /tmp/out; tmux -L default ls" "tmux -Ldefault ls" 'tmux -L "default" ls' "tmux -L 'default' ls" "tmux -L default"
-  $'tmux -L default\tls' "cd repo && tmux -Ldefault ls"
+  $'tmux -L default\tls' "cd repo && tmux -Ldefault ls" "tmux -L x -L default ls" "tmux -L x -Ldefault ls"
+  "tmux -S /tmp/tmux-501/default ls" "/opt/homebrew/bin/tmux -L default ls" "/opt/homebrew/bin/tmux -S /tmp/tmux-501/default ls"
+  '/opt/homebrew/bin/tmux -L "default" ls' "/opt/homebrew/bin/tmux -L 'default' ls" 'tmux -L x -L "default" ls'
+  "tmux -L x -L 'default' ls"
 )
 CLIMBING_SERVER_STOPS=(
   "tmux -S /tmp/scratch/../tmux-501/default kill-server" "tmux -S /var/folders/ab/cd/T/../../../../tmp/tmux-501/default kill-server"
@@ -332,11 +349,14 @@ CLIMBING_SERVER_STOPS=(
 )
 CHAINED_SERVER_STOPS=(
   "tmux -L tests-run-1 kill-server; kill 1" "tmux -L tests-run-1 kill-server && kill 1"
-  "tmux -L tests-run-1;kill 1;tmux -L tests-run-2 kill-server" "tmux -L tests-run-1;reboot;tests-run-2 kill-server"
-  "tmux -L tests-run-1&reboot&tests-run-2 kill-server" "tmux -L tests-run-1|sh|tests-run-2 kill-server"
-  'tmux -L tests-run-$(reboot) kill-server' 'tmux -L tests-run-`reboot` kill-server' $'tmux -L tests-run-1\nreboot\ntests-run-2 kill-server'
+  "tmux -L tests-run-1;kill 1;tmux -L tests-run-2 kill-server"
+  'tmux -L tests-run-$(reboot) kill-server' 'tmux -L tests-run-`reboot` kill-server'
   "tmux -L tests-run-1 -L default kill-server"
   $'tmux -L tests-run-1\t-L default kill-server'
+)
+TEST_SERVER_BESIDE_COMMANDS_THAT_RUN=(
+  "tmux -L tests-run-1;reboot;tests-run-2 kill-server" "tmux -L tests-run-1&reboot&tests-run-2 kill-server"
+  "tmux -L tests-run-1|sh|tests-run-2 kill-server" $'tmux -L tests-run-1\nreboot\ntests-run-2 kill-server'
 )
 TEST_STOPS_BESIDE_ANOTHER_COMMAND=(
   "pkill -f /tmp/tests-run.x>/tmp/out.txt" "rm -r /tmp/out; tmux -L tests-run-1 kill-server"
@@ -353,13 +373,14 @@ TEST_SERVER_COMMANDS=(
   "tmux -L screen_test_1_2 -f /dev/null set-option -g window-style bg=#fdf6e3 ; new-session -d -x 40 -y 10 nvim"
   "tmux -L screen_test_1_2 capture-pane -p -e"
   "tmux -S /tmp/tests-run-tmux.Ab12Cd/out.1/tmux-501/default ls" "tmux -S /tmp/scratch/step5.Ab12Cd/sock capture-pane -p"
+  "cd x && tmux -L y ls" "HOME=x tmux -L y ls" "/opt/homebrew/bin/tmux -L y ls"
 )
 PLAIN_TMUX_COMMANDS=(
   "tmux" "tmux ls" "tmux send-keys -t main q" "tmux attach" "tmux -f /dev/null new-session -d" "tmux;ls" $'tmux\tls'
 )
 LATER_PLAIN_TMUX_COMMANDS=(
   "cd repo && tmux send-keys -t main q" "cd repo && tmux" "TMUX=/tmp/x tmux ls" "env tmux ls" "timeout 5 tmux ls"
-  "/opt/homebrew/bin/tmux ls" "ls;tmux ls" "ls;tmux" "ls&&tmux ls" "ls|tmux ls" $'ls\ntmux ls' $'ls\ttmux ls'
+  "/opt/homebrew/bin/tmux ls" "ls;tmux ls" "ls;tmux" "ls&&tmux ls" "ls|tmux ls" $'ls\ntmux ls'
   'echo $(tmux ls)' 'echo $(tmux)' 'echo `tmux ls`' "sh -c 'tmux ls'" 'sh -c "tmux ls"' "cd repo && tmux;ls"
   "rm -r /tmp/out; tmux send-keys -t main q" "tmux -L tests-run-1 ls; tmux send-keys -t main q" "tmux -L tests-run-1 ls;tmux ls"
 )
@@ -420,7 +441,7 @@ function set_up_before_script() {
     'rm -Rf "$HOME"' 'rm -r "$HOME/"' 'rm -r $HOME/*' \
     'rm -r "$d/out"' 'rm -r $d/out' 'cd repo && rm -fR "${out}/cache"' 'rm -R "$HOME/prj/x"' \
     "${SYSTEM_DELETES[@]}" "${LIBRARY_DELETES[@]}" "${TEMP_DELETES[@]}" "${MIXED_DELETES[@]}" "${SEVERAL_TARGET_DELETES[@]}" "${OTHER_TEMP_DELETES[@]}" "${WORKTREE_DELETES[@]}" "${FILE_DELETES[@]}" "${CLIMBING_DELETES[@]}" \
-    "${FOLLOWED_TEMP_DELETES[@]}" "${DANGER_AFTER_TEMP_DELETES[@]}" "${ASKED_AFTER_TEMP_DELETES[@]}" "${JOINED_ASKS[@]}" "${JOINED_DELETES[@]}" "${JOINED_DENIES[@]}" "${JOINED_DUMPS[@]}" "${JOINED_ONE_VARIABLE_READS[@]}" "${DENIED_AFTER_TEMP_DELETES[@]}" "${SCRATCH_DELETES[@]}" "${SCRATCH_EMPTY_NAMES[@]}" "${SCRATCH_GUARDED_DELETES[@]}" \
+    "${TEXT_THAT_NAMES_COMMANDS[@]}" "${PREFIXED_DENIES[@]}" "${PREFIXED_ASKS[@]}" "${FOLLOWED_TEMP_DELETES[@]}" "${DANGER_AFTER_TEMP_DELETES[@]}" "${ASKED_AFTER_TEMP_DELETES[@]}" "${JOINED_ASKS[@]}" "${JOINED_DELETES[@]}" "${JOINED_DENIES[@]}" "${JOINED_DUMPS[@]}" "${JOINED_ONE_VARIABLE_READS[@]}" "${DENIED_AFTER_TEMP_DELETES[@]}" "${SCRATCH_DELETES[@]}" "${SCRATCH_EMPTY_NAMES[@]}" "${SCRATCH_GUARDED_DELETES[@]}" \
     "${SCRATCH_ROOT_DELETES[@]}" "${TEMP_EMPTY_NAMES[@]}" "${TEMP_GUARDED_DELETES[@]}" "${TEMP_ROOT_DELETES[@]}" \
     "rm -r /tmp/../x; ls" "ls ~/.config/tmux" "rm -r /tmp/out && .pi/skills/impeccable/scripts/impeccable detect" 'rm -rf build && echo $?' "rm -f out.txt; printf '%s' \"\$x\"" "rm -rf build && cd ~" \
     "rm -rf /tmp/out && /usr/bin/find . -name y" "rm -rf build && ls ~/Library/Logs" "rm -rf Game/Library" \
@@ -428,7 +449,7 @@ function set_up_before_script() {
     "${RESEARCH_READS[@]}" "${GUARDED_WRITES[@]}" "${LINK_WRITES[@]}" "${REDIRECTS_THAT_RUN[@]}" "${WORK_READS[@]}" "${WORK_WRITES[@]}" "${HOME_WRITES[@]}" "${PI_AUTH_WRITES[@]}" "${PI_FILE_WRITES[@]}" "${UNPROVEN_WRITES[@]}" "${PROTECTED_WRITES[@]}" \
     "${TOOL_FOLDER_READS[@]}" "${TOOL_FOLDER_WRITES[@]}" "${AUTH_FOLDER_READS[@]}" "${PROTECTED_INSIDE_OPEN[@]}" "${GH_TOKEN_READS[@]}" "${END_SCRATCH_CALLS[@]}" "${PROCESS_SIGNALS[@]}" \
     "${SCRATCH_PKILLS[@]}" "${WORK_FOLDER_PKILLS[@]}" "${SOCKET_PKILLS[@]}" "${CHAINED_PKILLS[@]}" "${SECOND_PATTERN_PKILLS[@]}" "${CLIMBING_PKILLS[@]}" "${SCRATCH_ROOT_PKILLS[@]}" \
-    "${TEST_SERVER_STOPS[@]}" "${TEST_SOCKET_PATH_STOPS[@]}" "${OTHER_SERVER_STOPS[@]}" "${DEFAULT_SERVER_COMMANDS[@]}" "${CLIMBING_SERVER_STOPS[@]}" "${CHAINED_SERVER_STOPS[@]}" "${TEST_STOPS_BESIDE_ANOTHER_COMMAND[@]}" \
+    "${TEST_SERVER_STOPS[@]}" "${TEST_SOCKET_PATH_STOPS[@]}" "${OTHER_SERVER_STOPS[@]}" "${DEFAULT_SERVER_COMMANDS[@]}" "${CLIMBING_SERVER_STOPS[@]}" "${CHAINED_SERVER_STOPS[@]}" "${TEST_SERVER_BESIDE_COMMANDS_THAT_RUN[@]}" "${TEST_STOPS_BESIDE_ANOTHER_COMMAND[@]}" \
     "${TEST_SERVER_COMMANDS[@]}" "${PLAIN_TMUX_COMMANDS[@]}" "${LATER_PLAIN_TMUX_COMMANDS[@]}" "${BARE_TMUX_BETWEEN_SEPARATORS[@]}" "${TMUX_PATHS[@]}" \
     > "$decisions"
   while IFS= read -r line; do
@@ -752,6 +773,18 @@ function test_denies_a_denied_git_or_keychain_command_that_is_joined_to_the_one_
   assert_same "$(printf 'deny %s\n' "${JOINED_DENIES[@]}")" "$(decisions_for "${JOINED_DENIES[@]}")"
 }
 
+function test_allows_a_heredoc_a_quoted_string_or_a_search_that_only_names_a_guarded_command() {
+  assert_same "$(printf 'allow %s\n' "${TEXT_THAT_NAMES_COMMANDS[@]}")" "$(decisions_for "${TEXT_THAT_NAMES_COMMANDS[@]}")"
+}
+
+function test_denies_a_denied_command_that_command_or_exec_runs() {
+  assert_same "$(printf 'deny %s\n' "${PREFIXED_DENIES[@]}")" "$(decisions_for "${PREFIXED_DENIES[@]}")"
+}
+
+function test_asks_before_a_command_that_asks_when_command_or_exec_runs_it() {
+  assert_same "$(printf 'ask %s\n' "${PREFIXED_ASKS[@]}")" "$(decisions_for "${PREFIXED_ASKS[@]}")"
+}
+
 function test_denies_a_git_commit_or_stash_that_follows_a_temp_delete() {
   assert_same "$(printf 'deny %s\n' "${DENIED_AFTER_TEMP_DELETES[@]}")" "$(decisions_for "${DENIED_AFTER_TEMP_DELETES[@]}")"
 }
@@ -929,6 +962,11 @@ function test_asks_before_a_tmux_server_stop_whose_socket_climbs_out_of_the_fold
 
 function test_asks_before_a_tmux_server_stop_with_another_command_or_word_in_the_line() {
   assert_same "$(printf 'ask %s\n' "${CHAINED_SERVER_STOPS[@]}")" "$(decisions_for "${CHAINED_SERVER_STOPS[@]}")"
+}
+
+function test_allows_a_test_server_command_beside_commands_that_each_run_alone() {
+  assert_same "$(printf 'allow %s\n' "${TEST_SERVER_BESIDE_COMMANDS_THAT_RUN[@]}")" \
+    "$(decisions_for "${TEST_SERVER_BESIDE_COMMANDS_THAT_RUN[@]}")"
 }
 
 function test_allows_a_stop_of_test_processes_after_a_redirect_a_cd_or_a_command_that_runs() {
