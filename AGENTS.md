@@ -47,14 +47,22 @@ list for it. A new mod, layout or theme needs an allow line there.
 
 The docs and the types are `herdr-app/AGENTS.md`, `herdr-app/herdr.d.ts` and
 `herdr-app/gpui-kit.d.ts`. The app writes them at each start. The programs are
-`~/.local/bin/herdr-app` and `~/.local/bin/hc`.
+`herdr-app` and `hc`, and both are on `PATH`.
+
+Call each program by its name, as in `hc server stop`. Never give its full
+path, such as `~/.local/bin/hc`. This holds after `env` or `timeout` too.
+Write the name of a program in the command itself, and never take it from a
+shell variable, as in `timeout 30 $P`. The permission policy asks about a full
+path or a variable, and it lets a literal name run.
+An example is `env HC_SESSION=s HC_SOCKET=/tmp/s.sock hc server stop`.
 
 Check a change in a scratch core and a scratch window:
 
 - Give the scratch core its own `HC_SESSION`, a short `HC_SOCKET` in `/tmp`
   (the limit is 103 bytes), and a scratch `HOME`, `XDG_CONFIG_HOME` and
   `XDG_STATE_HOME`. The function `in_scratch` in
-  `tests/herdr-core/config_test.sh` shows how.
+  `tests/herdr-core/config_test.sh` shows how. That test file runs `hc` by a
+  variable that holds the full path. Do not copy that form into a command.
 - Give the scratch window its own `HERDR_APP_HOME`, with its current folder in
   a scratch folder under `/tmp/scratch`.
 - Stop each scratch core before you finish. Run `hc server stop` with the same
