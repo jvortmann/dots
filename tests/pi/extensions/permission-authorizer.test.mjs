@@ -222,8 +222,9 @@ test("a shell program still asks when the link cannot split it as the shell does
     "ls >/dev/null.x; rm -rf x",
     "ls 2>&1x; rm -rf x",
   ];
+  // gotgenes asks for each whole program, because it holds `rm -rf x`.
   for (const program of programs) {
-    assert.deepEqual(decide(shellAsk(program), policy({}, "allow")), { kind: "defer" }, program);
+    assert.deepEqual(decide(shellAsk(program), policy({ [program]: "ask" }, "allow")), { kind: "defer" }, program);
   }
 });
 

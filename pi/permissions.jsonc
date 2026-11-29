@@ -9,9 +9,38 @@
   // pi/extensions/permission-authorizer.ts decides some asks. A wrapper such
   // as `env FOO=bar make` takes the decision of the command that it runs.
   // An `rm` whose every target is a literal path below a temp folder runs. A
-  // target in /tmp/scratch can also hold a variable or a glob. A subagent
-  // does not use the link, and sends its asks to the main session.
+  // target in /tmp/scratch can also hold a variable or a glob. An ask that only
+  // quoted data causes, such as printed text or a search pattern, does not
+  // count. A subagent does not use the link, and sends its asks to the main
+  // session.
   "authorizerChain": ["permission-authorizer"],
+  // A command that only reads checks its paths against the read rules alone.
+  // The words after printf are no paths, so it checks none. An option that can
+  // write, such as `-o`, brings back the check for a write. A redirect keeps
+  // its own check.
+  "commandEffects": {
+    "printf": { "effects": [] },
+    "readlink": { "effects": "read" },
+    "strings": { "effects": "read" },
+    "file": { "effects": "read", "unlessOption": ["-C", "--compile"] },
+    "otool": { "effects": "read" },
+    "nm": { "effects": "read" },
+    "shasum": { "effects": "read" },
+    "md5": { "effects": "read", "unlessOption": ["-o"] },
+    "od": { "effects": "read" },
+    "hexdump": { "effects": "read" },
+    "du": { "effects": "read" },
+    "jq": { "effects": "read" },
+    "defaults": { "subcommands": { "read": "read", "read-type": "read" } },
+    "plutil": { "effects": "read", "unlessOption": ["-convert", "-insert", "-replace", "-remove", "-o", "-create"] },
+    "git": {
+      "unlessOption": ["--output", "-o"],
+      "subcommands": {
+        "log": "read", "show": "read", "diff": "read", "status": "read", "blame": "read", "ls-files": "read",
+        "rev-parse": "read", "check-ignore": "read"
+      }
+    }
+  },
   "permission": {
     "*": "allow",
 
@@ -49,6 +78,27 @@
       // The link ~/.config/pi resolves to this path, so it asks too. The
       // policy and the settings stay open, because the agents edit the policy.
       "~/prj/config/dots/pi/auth.json": "ask"
+    },
+    // A read of a file that can hold a secret asks, wherever the file is and
+    // whatever tool reads it. Because `*` matches a `/`, a word in a folder
+    // name counts too. A public key and a name that only holds `token`, such as
+    // token-classification.ts, still run.
+    "path_read": {
+      "*": "allow",
+      "*/id_*": "ask",
+      "*/id_*.pub": "allow",
+      "*/auth.json": "ask",
+      "*secret*": "ask",
+      "*credential*": "ask",
+      "*password*": "ask",
+      "*token": "ask",
+      "*token.*": "ask",
+      "*.pem": "ask",
+      "*.key": "ask",
+      "*/.netrc": "ask",
+      "*/.env": "ask",
+      "*/.env.*": "ask",
+      "~/.config/gh/*": "ask"
     },
     "bash": {
       // The extension splits a line into the commands that the shell runs and
@@ -737,7 +787,8 @@
       // Agents read these folders for research. They hold the config
       // repositories, the installed tools and their docs, and the files that
       // the user hands over.
-      // ~/.config holds a token in gh, so only the named folders in it are open.
+      // ~/.config holds a token in gh, so only the named folders in it are open
+      // to write. external_directory_read opens all of ~/.config to read.
       "/Users/*/.dots": "allow",
       "/Users/*/.dots/*": "allow",
       "/Users/*/.config/pi": "allow",
@@ -799,10 +850,6 @@
       "~/.local/share/nvim/*": "allow",
       "~/.local/share/mise": "allow",
       "~/.local/share/mise/*": "allow",
-      "~/.config/pi": "allow",
-      "~/.config/pi/*": "allow",
-      "~/.config/herdr-app": "allow",
-      "~/.config/herdr-app/*": "allow",
       "/opt/homebrew": "allow",
       "/opt/homebrew/*": "allow",
       "~/.local/state": "allow",
@@ -811,14 +858,18 @@
       "~/Library/Logs/*": "allow",
       "~/Library/Caches": "allow",
       "~/Library/Caches/*": "allow",
-      "~/.config/lazygit": "allow",
-      "~/.config/lazygit/*": "allow",
       "/Applications": "allow",
       "/Applications/*": "allow",
       "~/.local/bin": "allow",
       "~/.local/bin/*": "allow",
       "~/.local/share/herdr-core": "allow",
-      "~/.local/share/herdr-core/*": "allow"
+      "~/.local/share/herdr-core/*": "allow",
+      // Any read in ~/.config runs. The gh folder holds the token of gh, so it
+      // still asks. path_read asks for the other files that hold a secret.
+      "~/.config": "allow",
+      "~/.config/*": "allow",
+      "~/.config/gh": "ask",
+      "~/.config/gh/*": "ask"
     }
   }
 }

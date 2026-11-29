@@ -409,6 +409,96 @@ SCRATCH_PROGRAM_RUNS=(
   'subagent W=/tmp/scratch/x; $W/run.sh a' 'subagent W=/tmp/scratch/x; f(){ $W/run.sh "$1" > $W/out.txt; }; f a'
   $'W=/tmp/scratch/link-l1.fwh91g; M=$W/mut; mut(){ node $W/mut.mjs "$1" "$2" && timeout -v -k 5 30 node --test $M/tests/x.test.mjs </dev/null 2>&1 | rg x | sort -u; echo "-- $1"; }\nmut \'x\' \'false\''
 )
+# shellcheck disable=SC2016
+TIMED_SCRATCH_PROGRAMS=(
+  'D=/tmp/scratch/a.X; timeout 90 $D/cmp.sh p.jsonc $D/s.jsonc' 'D=/tmp/scratch/a.X; timeout -k 5 60 $D/run.sh x 2>&1 | tail -3'
+)
+# shellcheck disable=SC2016
+ASSIGNED_DENIES_BEFORE_A_REDIRECT=('D=/; rm -rf $D </dev/null' 'G=git; timeout 9 $G commit -m x </dev/null')
+# shellcheck disable=SC2088
+PRINTED_PATHS=(
+  "printf '%s\\n' '/Users/someone/x/run.sh a'" "printf '%s\\n' '// a comment' > /tmp/scratch/x/c.txt" "printf '%s\\n' ~/.ssh/x"
+)
+# shellcheck disable=SC2088
+PRINTED_REDIRECTS=("printf '%s\\n' x > ~/.ssh/config" "printf x > '/Users/someone/Pictures/x'" "printf x >> ~/Library/LaunchAgents/a.plist" "printf x | tee ~/.ssh/x")
+READ_ONLY_TOOLS=(
+  "readlink -f /opt/homebrew/bin/herdr-app" "strings -a /Applications/Herdr.app/Contents/MacOS/Herdr" "file /opt/homebrew/bin/x"
+  "otool -L /opt/homebrew/bin/x" "nm /opt/homebrew/bin/x" "shasum -a 256 /opt/homebrew/bin/x" "md5 /opt/homebrew/bin/x"
+  "od -c /opt/homebrew/x" "hexdump -C /opt/homebrew/x" "du -sh /Applications/Herdr.app" "jq . /opt/homebrew/x.json"
+  "defaults read /Applications/Herdr.app/Contents/Info" "plutil -p /Applications/Herdr.app/Contents/Info.plist"
+  "git log -- /opt/homebrew/x" "git diff --no-index /opt/homebrew/a /opt/homebrew/b" "git show HEAD -- /opt/homebrew/x"
+)
+READ_ONLY_TOOLS_THAT_WRITE=(
+  "file -C -m x /opt/homebrew/x" "plutil -convert xml1 /Applications/Herdr.app/Contents/Info.plist"
+  "git log --output=/opt/homebrew/x" "git diff -o /opt/homebrew/x"
+)
+# shellcheck disable=SC2088
+CONFIG_READS=(
+  "ls ~/.config" "ls -la ~/.config/deltoids" "cat ~/.config/tmux/tmux.conf" "rg -n x ~/.config/deltoids"
+  "external_directory:$HOME/.config/deltoids/config.toml" "ls:$HOME/.config" "grep:$HOME/.config/deltoids" "find:$HOME/.config"
+)
+# shellcheck disable=SC2088
+CONFIG_WRITES=("write:$HOME/.config/deltoids/x" "edit:$HOME/.config/deltoids/x" "cat x > ~/.config/deltoids/x")
+# shellcheck disable=SC2088
+SENSITIVE_READS=(
+  "cwd=$REPO cat pi/auth.json" "cwd=$REPO external_directory:$REPO/pi/auth.json" "cat ~/.config/pi/auth.json"
+  "external_directory:$HOME/.config/pi/auth.json" "cat ~/.config/x/auth.json" "jq . /tmp/x/auth.json" "cat config/secrets.yml"
+  "external_directory:$HOME/.config/x/client_secret.json" "cat ~/.config/x/token" "cat ./gh-token.txt"
+  "cat ~/.config/gcloud/credentials.db" "cat ./passwords.txt" "cat ~/.config/x/id_rsa" "cat tls/server.pem" "cat tls/server.key"
+  "cat ./.netrc" "cat ./.env" "head -1 app/.env.local" "rg x ./.env" "cat ~/.config/gh/hosts.yml" "ls ~/.config/gh"
+  "bash -c 'cat app/.env'" "grep:$REPO/.env"
+)
+# shellcheck disable=SC2088
+PUBLIC_READS=(
+  "cat ./id_ed25519.pub" "cat ~/.config/x/id_rsa.pub" "cat ./src/token-classification.ts" "cat node_modules/js-tokens/index.js"
+)
+# shellcheck disable=SC2016,SC2088
+PRINTED_COMMANDS=(
+  "printf '%s\\n' 'rm -Rf \"\$HOME\"' 'rm -r \$HOME/*'" "echo 'ls ~/Pictures'" "printf '%s\\n' 'ls ~/' > /tmp/scratch/x/c.txt"
+)
+PRINTED_DENIES=("printf '%s\\n' 'rm -rf /usr'")
+# shellcheck disable=SC2016,SC2088
+SCRIPT_ARGUMENTS=(
+  "/tmp/scratch/x/probe.sh p.jsonc 'ls ~/Pictures' 'rm -r \$d/xx'" 'D=/tmp/scratch/x; timeout 30 $D/probe.sh p.jsonc "cat <x" "ls ~/Pictures"'
+  "node /tmp/scratch/x/m.mjs 'rm -r \$x/yy'" "bash /tmp/scratch/x/run.sh 'ls ~/Pictures'" "f(){ node x.mjs \"\$1\"; }; f 'ls ~/Pictures'"
+  "D=/tmp/scratch/x; rg -n '(~/Pictures|a)\\(' \$D/p.jsonc" "P=/tmp/scratch/x/probe.sh; timeout 30 \$P p.jsonc 'ls ~/Pictures' '(x)'"
+)
+# shellcheck disable=SC2016,SC2088
+ASSIGNED_TEXT=(
+  "CMDS=('ls ~/Pictures' 'ls \"\$HOME/Pictures\"' 'rm -r \$d/xx')" "F='rm -Rf \"\$HOME\"'; printf '%s\\n' \"\$F\""
+)
+# shellcheck disable=SC2016,SC2088
+SEARCHED_TEXT=(
+  "rg -n '/Users/\\*/Library/Containers\\*\": \"ask\"' x.jsonc" "rg -n 'AXUIElement|ls ~/Pictures' x.jsonc" "printf '%s\\n' 'swift -e CGEvent'" "grep -n -e 'ls ~/Pictures' notes.md" "rg -g '*.md' 'rm -r \$d/xx' pi"
+)
+SEARCHED_PROTECTED_FOLDERS=(
+  "rg x '/Users/someone/Pictures'" "grep -f '/Users/someone/Pictures/x' ." "rg --files '/Users/someone/Pictures'"
+)
+# shellcheck disable=SC2016
+INLINE_CODE=(
+  "node --input-type=module -e 'const q = /^rm -r \$x\\/yy/; console.log(q)'" "python3 -c 'print(\"rm -r \$d/xx\")'"
+  "node -e 'console.log(\"ls ~/ x\")'" "node -e 'const full = \"rm -r \$d/xx\"; console.log(\`\${full}\`)'"
+)
+INLINE_CODE_THAT_ASKS=(
+  "python3 -c 'import os; os.listdir(os.path.expanduser(\"~/Pictures\"))'" "python3 -c 'import Quartz; Quartz.CGEventPost(0, e)'"
+  "node -e 'require(\"child_process\").execSync(\"rg --files ~/ \")'"
+)
+# shellcheck disable=SC2016
+SHELL_PROGRAMS_WITH_CONSTRUCTS=(
+  "timeout 30 bash -c 'for f in a b; do echo \$f; done'" "bash -c 'set -e; source <(sed -n 1p tests/x.sh); echo ok'"
+  "timeout 5 bash -c 'if [ -f x ]; then cat x; fi'" $'timeout 30 bash -c \'\nset -euo pipefail\nf() { echo "$1"; }\nf a\n\''
+  "timeout 60 bash -c 'bashunit tests/x_test.sh 2>&1 | rg -v \"^\\|\" | head -6'" "timeout 20 bash -c 'S=/tmp/scratch/x; . \$S/vars.sh; tail -5 \$S/app.log > /tmp/scratch/x/o'"
+)
+# shellcheck disable=SC2016,SC2088
+SHELL_PROGRAMS_WITH_CONSTRUCTS_THAT_ASK=(
+  "bash -c 'for f in a; do rm -rf build; done'" "bash -c 'if true; then cat ~/.ssh/x; fi'" "bash -c '(cd /Users/someone && cat .ssh/x)'"
+  "bash -c 'f() { echo x>~/.ssh/y; }; f'" "bash -c 'for f in a; do cat .env; done'" "eval \"\$(cat x.sh)\"" "bash -c 'ls; cat x > ~/.ssh/y'" "zsh -f -c 'for f in a; do echo \$f; done'"
+)
+# shellcheck disable=SC2016,SC2088
+SCRIPT_ARGUMENTS_THAT_ASK=(
+  '/tmp/scratch/x/probe.sh "$HOME/Pictures"' "/tmp/scratch/x/probe.sh '/Users/someone/Pictures'" "/tmp/scratch/x/probe.sh ~/Pictures" "/tmp/scratch/x/probe.sh 'swift -e CGEvent'"
+  "cat 'ls ~/Pictures'"
+)
 # shellcheck disable=SC2016,SC2088
 GIT_HOOK_CLIMBS=(
   "subagent ~/.config/git/hooks/../../../../bin/kill 1" 'subagent "$HOME/.config/git/hooks/../x/run"'
@@ -572,6 +662,14 @@ function set_up_before_script() {
     WORKTREE_DELETES+=("cwd=$scratch/pi-agent-x-1a2b3c4d $delete build")
   done
   WORKTREE_DELETES+=("cwd=$scratch/pi-agent-x-1a2b3c4d find build -delete")
+  # gotgenes checks a bare name, such as `cat .env`, only when the file exists,
+  # so each case makes the file first.
+  mkdir -p "$scratch/project"
+  SENSITIVE_BARE_READS=()
+  for file in .env auth.json id_ed25519 .netrc; do
+    touch "$scratch/project/$file"
+    SENSITIVE_BARE_READS+=("cwd=$scratch/project cat $file")
+  done
   decide "$scratch" \
     "env" "env -0" "env | sort" "env|sort" "env > vars.txt" "env; ls" "env && ls" \
     "cd repo && env" "cd repo && env | sort" "cd repo ; env" "cd repo ; env | sort" \
@@ -602,11 +700,11 @@ function set_up_before_script() {
     "${SYSTEM_DELETES[@]}" "${LIBRARY_DELETES[@]}" "${TEMP_DELETES[@]}" "${MIXED_DELETES[@]}" "${SEVERAL_TARGET_DELETES[@]}" "${SEVERAL_TARGET_MIXES[@]}" "${OTHER_TEMP_DELETES[@]}" "${WORKTREE_DELETES[@]}" "${FILE_DELETES[@]}" "${CLIMBING_DELETES[@]}" \
     "${TEXT_THAT_NAMES_COMMANDS[@]}" "${PREFIXED_DENIES[@]}" "${PREFIXED_ASKS[@]}" "${SPELLED_DENIES[@]}" "${SPELLED_WRAPPED_DENIES[@]}" "${COMPUTED_NAMES[@]}" "${SPELLED_ASKS[@]}" "${SPELLED_COMMANDS_THAT_RUN[@]}" "${FOLLOWED_TEMP_DELETES[@]}" "${DANGER_AFTER_TEMP_DELETES[@]}" "${ASKED_AFTER_TEMP_DELETES[@]}" "${JOINED_ASKS[@]}" "${JOINED_DELETES[@]}" "${JOINED_DENIES[@]}" "${JOINED_DUMPS[@]}" "${JOINED_ONE_VARIABLE_READS[@]}" "${DENIED_AFTER_TEMP_DELETES[@]}" "${SCRATCH_DELETES[@]}" "${SCRATCH_VARIABLE_DELETES[@]}" "${SCRATCH_ASSIGNED_DELETES[@]}" "${SCRATCH_ASSIGNED_CLIMBS[@]}" "${SUBAGENT_SCRATCH_DELETES[@]}" "${SCRATCH_COMPUTED_NAMES[@]}" "${SCRATCH_GUARDED_DELETES[@]}" "${SCRATCH_PATTERN_DELETES[@]}" \
     "${SCRATCH_ROOT_DELETES[@]}" "${TEMP_EMPTY_NAMES[@]}" "${TEMP_GUARDED_DELETES[@]}" "${TEMP_ROOT_DELETES[@]}" \
-    "rm -r /tmp/../x; ls" "ls ~/.config/tmux" "rm -r /tmp/out && .pi/skills/impeccable/scripts/impeccable detect" 'rm -rf build && echo $?' "rm -f out.txt; printf '%s' \"\$x\"" "rm -rf build && cd ~" \
+    "rm -r /tmp/../x; ls" "ls ~/.cargo/registry" "rm -r /tmp/out && .pi/skills/impeccable/scripts/impeccable detect" 'rm -rf build && echo $?' "rm -f out.txt; printf '%s' \"\$x\"" "rm -rf build && cd ~" \
     "rm -rf /tmp/out && /usr/bin/find . -name y" "rm -rf build && ls ~/Library/Logs" "rm -rf Game/Library" \
     "${UI_CONTROL[@]}" "${UI_CONTROL_HEREDOCS[@]}" "${SWIFT_RUNS[@]}" "${SCRIPT_RUNS[@]}" "${WIDE_SEARCHES[@]}" "${TILDE_OPERATORS[@]}" "${WRAPPED_HOME_SEARCHES[@]}" "${WRAPPED_OUTSIDE_READS[@]}" "${WRAPPED_GUARDED_WRITES[@]}" "${WRAPPED_OPEN_PATHS[@]}" "${WRAPPED_PROTECTED_READS[@]}" "${BRACED_HOME_SEARCHES[@]}" "${ROOT_FILE_LISTINGS[@]}" "${PROTECTED_READS[@]}" "${ESCAPED_ICLOUD_LISTINGS[@]}" "${NARROW_READS[@]}" \
     "${RESEARCH_READS[@]}" "${GUARDED_WRITES[@]}" "${LINK_WRITES[@]}" "${REDIRECTS_THAT_RUN[@]}" "${WORK_READS[@]}" "${WORK_WRITES[@]}" "${HOME_WRITES[@]}" "${PI_AUTH_WRITES[@]}" "${PI_FILE_WRITES[@]}" "${UNPROVEN_WRITES[@]}" "${PROTECTED_WRITES[@]}" \
-    "${TOOL_FOLDER_READS[@]}" "${TOOL_FOLDER_WRITES[@]}" "${SYSTEM_PROGRAMS[@]}" "${HC_RUNS_BY_FULL_PATH[@]}" "${HC_RUN_DELETES[@]}" "${HC_RUN_PROTECTED[@]}" "${AUTH_FOLDER_READS[@]}" "${PROTECTED_INSIDE_OPEN[@]}" "${GH_TOKEN_READS[@]}" "${END_SCRATCH_CALLS[@]}" "${GIT_HOOK_RUNS[@]}" "${GIT_HOOK_CLIMBS[@]}" "${SCRATCH_PROGRAM_RUNS[@]}" "${SCRATCH_PROGRAMS_NAMED_AS_DENIES[@]}" "${SCRATCH_PROGRAMS_NAMED_AS_ASKS[@]}" "${SCRATCH_PROGRAM_CLIMBS[@]}" "${PROCESS_SIGNALS[@]}" \
+    "${TOOL_FOLDER_READS[@]}" "${TOOL_FOLDER_WRITES[@]}" "${SYSTEM_PROGRAMS[@]}" "${HC_RUNS_BY_FULL_PATH[@]}" "${HC_RUN_DELETES[@]}" "${HC_RUN_PROTECTED[@]}" "${AUTH_FOLDER_READS[@]}" "${PROTECTED_INSIDE_OPEN[@]}" "${GH_TOKEN_READS[@]}" "${END_SCRATCH_CALLS[@]}" "${GIT_HOOK_RUNS[@]}" "${GIT_HOOK_CLIMBS[@]}" "${SCRATCH_PROGRAM_RUNS[@]}" "${TIMED_SCRATCH_PROGRAMS[@]}" "${ASSIGNED_DENIES_BEFORE_A_REDIRECT[@]}" "${PRINTED_PATHS[@]}" "${PRINTED_REDIRECTS[@]}" "${READ_ONLY_TOOLS[@]}" "${READ_ONLY_TOOLS_THAT_WRITE[@]}" "${CONFIG_READS[@]}" "${CONFIG_WRITES[@]}" "${SENSITIVE_READS[@]}" "${SENSITIVE_BARE_READS[@]}" "${PUBLIC_READS[@]}" "${PRINTED_COMMANDS[@]}" "${PRINTED_DENIES[@]}" "${SCRIPT_ARGUMENTS[@]}" "${SCRIPT_ARGUMENTS_THAT_ASK[@]}" "${ASSIGNED_TEXT[@]}" "${SEARCHED_TEXT[@]}" "${SEARCHED_PROTECTED_FOLDERS[@]}" "${INLINE_CODE[@]}" "${INLINE_CODE_THAT_ASKS[@]}" "${SHELL_PROGRAMS_WITH_CONSTRUCTS[@]}" "${SHELL_PROGRAMS_WITH_CONSTRUCTS_THAT_ASK[@]}" "${SCRATCH_PROGRAMS_NAMED_AS_DENIES[@]}" "${SCRATCH_PROGRAMS_NAMED_AS_ASKS[@]}" "${SCRATCH_PROGRAM_CLIMBS[@]}" "${PROCESS_SIGNALS[@]}" \
     "${SCRATCH_PKILLS[@]}" "${WORK_FOLDER_PKILLS[@]}" "${SOCKET_PKILLS[@]}" "${CHAINED_PKILLS[@]}" "${SECOND_PATTERN_PKILLS[@]}" "${CLIMBING_PKILLS[@]}" "${SCRATCH_ROOT_PKILLS[@]}" "${REDIRECT_SIGN_PKILLS[@]}" \
     "${TEST_SERVER_STOPS[@]}" "${TEST_SOCKET_PATH_STOPS[@]}" "${OTHER_SERVER_STOPS[@]}" "${DEFAULT_SERVER_COMMANDS[@]}" "${CLIMBING_SERVER_STOPS[@]}" "${CHAINED_SERVER_STOPS[@]}" "${TEST_SERVER_BESIDE_COMMANDS_THAT_RUN[@]}" "${TEST_STOPS_BESIDE_ANOTHER_COMMAND[@]}" \
     "${TEST_SERVER_COMMANDS[@]}" "${PLAIN_TMUX_COMMANDS[@]}" "${LATER_PLAIN_TMUX_COMMANDS[@]}" "${READ_ONLY_TMUX_COMMANDS[@]}" "${TMUX_READS_THAT_RUN_MORE[@]}" "${BARE_TMUX_BETWEEN_SEPARATORS[@]}" "${TMUX_PATHS[@]}" \
@@ -1066,7 +1164,7 @@ function test_still_allows_a_read_of_a_folder_that_macos_does_not_protect() {
 }
 
 function test_asks_before_a_bash_read_outside_the_open_folders() {
-  assert_same "ask ls ~/.config/tmux" "$(decisions_for "ls ~/.config/tmux")"
+  assert_same "ask ls ~/.cargo/registry" "$(decisions_for "ls ~/.cargo/registry")"
 }
 
 function test_asks_before_a_read_outside_the_open_folders_that_bash_c_runs() {
@@ -1171,6 +1269,94 @@ function test_allows_a_git_hook_by_its_path_in_any_spelling_also_in_a_subagent()
 
 function test_allows_a_program_in_the_scratch_folder_by_its_path_a_variable_or_a_function_also_in_a_subagent() {
   assert_same "$(printf 'allow %s\n' "${SCRATCH_PROGRAM_RUNS[@]}")" "$(decisions_for "${SCRATCH_PROGRAM_RUNS[@]}")"
+}
+
+function test_allows_a_scratch_program_that_timeout_runs_by_a_variable_that_the_command_sets() {
+  assert_same "$(printf 'allow %s\n' "${TIMED_SCRATCH_PROGRAMS[@]}")" "$(decisions_for "${TIMED_SCRATCH_PROGRAMS[@]}")"
+}
+
+function test_denies_a_command_whose_variable_the_command_sets_also_before_a_redirect_to_dev_null() {
+  assert_same "$(printf 'deny %s\n' "${ASSIGNED_DENIES_BEFORE_A_REDIRECT[@]}")" "$(decisions_for "${ASSIGNED_DENIES_BEFORE_A_REDIRECT[@]}")"
+}
+
+function test_allows_printf_to_print_text_that_looks_like_a_path() {
+  assert_same "$(printf 'allow %s\n' "${PRINTED_PATHS[@]}")" "$(decisions_for "${PRINTED_PATHS[@]}")"
+}
+
+function test_still_asks_before_printf_writes_through_a_redirect_or_a_pipe_into_a_guarded_folder() {
+  assert_same "$(printf 'ask %s\n' "${PRINTED_REDIRECTS[@]}")" "$(decisions_for "${PRINTED_REDIRECTS[@]}")"
+}
+
+function test_allows_a_tool_that_only_reads_to_read_a_folder_that_is_open_for_reads() {
+  assert_same "$(printf 'allow %s\n' "${READ_ONLY_TOOLS[@]}")" "$(decisions_for "${READ_ONLY_TOOLS[@]}")"
+}
+
+function test_asks_when_an_option_lets_the_read_only_tool_write_a_file() {
+  assert_same "$(printf 'ask %s\n' "${READ_ONLY_TOOLS_THAT_WRITE[@]}")" "$(decisions_for "${READ_ONLY_TOOLS_THAT_WRITE[@]}")"
+}
+
+function test_allows_a_read_anywhere_in_the_config_folder() {
+  assert_same "$(printf 'allow %s\n' "${CONFIG_READS[@]}")" "$(decisions_for "${CONFIG_READS[@]}")"
+}
+
+function test_still_asks_before_a_write_in_the_config_folder_outside_the_linked_folders() {
+  assert_same "$(printf 'ask %s\n' "${CONFIG_WRITES[@]}")" "$(decisions_for "${CONFIG_WRITES[@]}")"
+}
+
+function test_asks_before_a_read_of_a_file_that_holds_a_secret_by_any_path_or_tool() {
+  assert_same "$(printf 'ask %s\n' "${SENSITIVE_READS[@]}")" "$(decisions_for "${SENSITIVE_READS[@]}")"
+}
+
+function test_asks_before_a_read_of_a_file_that_holds_a_secret_by_its_bare_name() {
+  assert_same "$(printf 'ask %s\n' "${SENSITIVE_BARE_READS[@]}")" "$(decisions_for "${SENSITIVE_BARE_READS[@]}")"
+}
+
+function test_allows_a_read_of_a_public_key_or_a_file_whose_name_only_holds_tokens() {
+  assert_same "$(printf 'allow %s\n' "${PUBLIC_READS[@]}")" "$(decisions_for "${PUBLIC_READS[@]}")"
+}
+
+function test_allows_printf_or_echo_to_print_text_that_names_a_command_or_a_protected_folder() {
+  assert_same "$(printf 'allow %s\n' "${PRINTED_COMMANDS[@]}")" "$(decisions_for "${PRINTED_COMMANDS[@]}")"
+}
+
+function test_allows_a_script_whose_quoted_arguments_name_a_command_or_a_protected_folder() {
+  assert_same "$(printf 'allow %s\n' "${SCRIPT_ARGUMENTS[@]}")" "$(decisions_for "${SCRIPT_ARGUMENTS[@]}")"
+}
+
+function test_still_asks_when_an_argument_is_a_real_path_a_ui_word_or_a_quoted_word_of_another_command() {
+  assert_same "$(printf 'ask %s\n' "${SCRIPT_ARGUMENTS_THAT_ASK[@]}")" "$(decisions_for "${SCRIPT_ARGUMENTS_THAT_ASK[@]}")"
+}
+
+function test_allows_a_variable_or_an_array_to_hold_text_that_names_a_command_or_a_protected_folder() {
+  assert_same "$(printf 'allow %s\n' "${ASSIGNED_TEXT[@]}")" "$(decisions_for "${ASSIGNED_TEXT[@]}")"
+}
+
+function test_allows_a_search_whose_pattern_names_a_command_or_a_protected_folder() {
+  assert_same "$(printf 'allow %s\n' "${SEARCHED_TEXT[@]}")" "$(decisions_for "${SEARCHED_TEXT[@]}")"
+}
+
+function test_still_asks_before_a_search_in_a_protected_folder() {
+  assert_same "$(printf 'ask %s\n' "${SEARCHED_PROTECTED_FOLDERS[@]}")" "$(decisions_for "${SEARCHED_PROTECTED_FOLDERS[@]}")"
+}
+
+function test_allows_inline_code_whose_text_names_a_delete_or_the_home_folder() {
+  assert_same "$(printf 'allow %s\n' "${INLINE_CODE[@]}")" "$(decisions_for "${INLINE_CODE[@]}")"
+}
+
+function test_still_asks_before_inline_code_that_names_a_protected_folder_or_controls_the_user_interface() {
+  assert_same "$(printf 'ask %s\n' "${INLINE_CODE_THAT_ASKS[@]}")" "$(decisions_for "${INLINE_CODE_THAT_ASKS[@]}")"
+}
+
+function test_allows_a_shell_program_with_a_loop_a_condition_or_a_function_when_each_command_and_path_runs() {
+  assert_same "$(printf 'allow %s\n' "${SHELL_PROGRAMS_WITH_CONSTRUCTS[@]}")" "$(decisions_for "${SHELL_PROGRAMS_WITH_CONSTRUCTS[@]}")"
+}
+
+function test_still_asks_when_such_a_program_holds_a_command_or_a_path_that_asks_or_a_cd() {
+  assert_same "$(printf 'ask %s\n' "${SHELL_PROGRAMS_WITH_CONSTRUCTS_THAT_ASK[@]}")" "$(decisions_for "${SHELL_PROGRAMS_WITH_CONSTRUCTS_THAT_ASK[@]}")"
+}
+
+function test_still_denies_printed_text_that_a_deny_rule_matches() {
+  assert_same "$(printf 'deny %s\n' "${PRINTED_DENIES[@]}")" "$(decisions_for "${PRINTED_DENIES[@]}")"
 }
 
 function test_gives_a_scratch_program_the_deny_of_the_command_whose_name_it_has() {
