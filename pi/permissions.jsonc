@@ -8,8 +8,9 @@
   "debugLog": false,
   // pi/extensions/permission-authorizer.ts decides some asks. A wrapper such
   // as `env FOO=bar make` takes the decision of the command that it runs.
-  // An `rm` whose every target is a literal path below a temp or scratch
-  // folder runs.
+  // An `rm` whose every target is a literal path below a temp folder runs. A
+  // target in /tmp/scratch can also hold a variable or a glob. A subagent
+  // does not use the link, and sends its asks to the main session.
   "authorizerChain": ["permission-authorizer"],
   "permission": {
     "*": "allow",
@@ -83,6 +84,23 @@
       "command ?'*": "ask", "exec ?'*": "ask",
       "command ?\"*": "ask", "exec ?\"*": "ask",
       "command /*": "ask", "exec /*": "ask",
+      // A git hook and a program in /tmp/scratch run by their path, also in a
+      // subagent. The extension also matches a `~` or `$HOME` path as the
+      // full path. A path that climbs with `..` asks. A hooks folder deeper in
+      // the home folder asks too, such as one in a repository.
+      "/Users/*/.config/git/hooks/*": "allow",
+      "\"$HOME/.config/git/hooks/*": "allow",
+      "/Users/*/*/.config/git/hooks/*": "ask",
+      "/Users/*/.config/git/hooks/*..*": "ask",
+      "\"$HOME/.config/git/hooks/*..*": "ask",
+      "/tmp/scratch/*": "allow",
+      "/private/tmp/scratch/*": "allow",
+      "\"/tmp/scratch/*": "allow",
+      "\"/private/tmp/scratch/*": "allow",
+      "/tmp/scratch/*..*": "ask",
+      "/private/tmp/scratch/*..*": "ask",
+      "\"/tmp/scratch/*..*": "ask",
+      "\"/private/tmp/scratch/*..*": "ask",
       // A tmux command with no socket goes to the server of the user, so it
       // asks. A test names its own server with -L or -S, so that form runs,
       // also by a full path. A socket in /tmp/tmux-* belongs to the server of
@@ -267,22 +285,18 @@
       "rm -? /*/T/? *": "ask",
       "rm -?? /*/T/? *": "ask",
 
-      // These rules repeat the temp rules for /tmp/scratch, where each agent
-      // makes its scratch folders. The temp rules check only a name directly
-      // under a temp folder. A name that can be empty asks. A `${name:?}` name
-      // runs, also in quotes. A delete of the whole folder asks.
-      "rm -*/tmp/scratch/$*": "ask",
-      "rm -? /tmp/scratch/${*:?}": "allow",
-      "rm -?? /tmp/scratch/${*:?}": "allow",
-      "rm -? \"/tmp/scratch/${*:?}\"": "allow",
-      "rm -?? \"/tmp/scratch/${*:?}\"": "allow",
+      // Each agent makes its scratch folders in /tmp/scratch. A delete there
+      // by a variable runs, also when the variable can be empty. The user
+      // accepts that an empty name deletes every scratch folder. A parameter
+      // expansion such as `${name:-x}` or a command substitution asks. A
+      // delete of the whole folder by its path asks.
       "rm -*/tmp/scratch/${*:-*": "ask",
       "rm -*/tmp/scratch/${*:+*": "ask",
       "rm -*/tmp/scratch/${*:=*": "ask",
       "rm -*/tmp/scratch/${*#*": "ask",
       "rm -*/tmp/scratch/${*%*": "ask",
       "rm -*/tmp/scratch/`*": "ask",
-      "rm -*/tmp/scratch/${*}*:?}*": "ask",
+      "rm -*/tmp/scratch/$(*": "ask",
       "rm -? /tmp/scratch *": "ask",
       "rm -?? /tmp/scratch *": "ask",
       "rm -? /tmp/scratch/ *": "ask",

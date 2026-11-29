@@ -11,7 +11,9 @@
 // folder. A prefix `status ` runs the check in a TUI session, as in the
 // window, and prints "blocked" in place of the decision when the prompt asks
 // pi to report it as blocked, "unblocked" when not, and "noprompt" when no
-// prompt opens. Herdr shows "needs attention" for a blocked pi.
+// prompt opens. Herdr shows "needs attention" for a blocked pi. A first prefix
+// `subagent ` checks as a subagent does. Its link is vacant, so the policy
+// alone decides, and the main session gets each ask.
 // Env: EXTENSION is the package folder, POLICY the policy file, and SCRATCH
 // an empty folder.
 import { mkdirSync, symlinkSync } from "node:fs";
@@ -30,6 +32,7 @@ for (const key of Object.keys(process.env)) {
 }
 
 const factory = (await import(process.env.EXTENSION + "/src/index.ts")).default;
+const { getPermissionsService } = await import(process.env.EXTENSION + "/src/service.ts");
 const link = (await import("../../../pi/extensions/permission-authorizer.ts")).default;
 const { createEventBus } = await import("@earendil-works/pi-coding-agent");
 
@@ -57,12 +60,16 @@ factory(pi);
 // The link registers after an import. Its handlers return that work, so the
 // adapter waits for it before the first check.
 const registrations: unknown[] = [];
+let linked = true;
 link({
   ...pi,
   events: {
     ...events,
     on: (channel: string, handler: (data: unknown) => unknown) =>
-      events.on(channel, (data: unknown) => registrations.push(handler(data))),
+      events.on(channel, (data: unknown) => {
+        unlinkable(data);
+        registrations.push(handler(data));
+      }),
   },
 });
 
@@ -112,8 +119,10 @@ await (await import(process.env.EXTENSION + "/src/access-intent/bash/parser.ts")
 
 let id = 0;
 for (const argument of process.argv.slice(2)) {
-  const status = argument.startsWith("status ");
-  const rest = status ? argument.slice("status ".length) : argument;
+  linked = !argument.startsWith("subagent ");
+  const unprefixed = linked ? argument : argument.slice("subagent ".length);
+  const status = unprefixed.startsWith("status ");
+  const rest = status ? unprefixed.slice("status ".length) : unprefixed;
   const session = rest.match(/^cwd=(\S+) (.*)$/s);
   ctx.cwd = session ? session[1] : CWD;
   ctx.mode = status ? "tui" : "rpc";
@@ -137,3 +146,13 @@ for (const argument of process.argv.slice(2)) {
 }
 // The forwarding and heartbeat timers keep the event loop alive.
 process.exit(0);
+
+// The link registers with the service of the session. Its decision applies only
+// while `linked` holds, so a check with the prefix `subagent ` gets a defer.
+function unlinkable(data: unknown) {
+  const service = getPermissionsService((data as { sessionId?: string } | undefined)?.sessionId ?? "");
+  if (!service) return;
+  const register = service.registerAuthorizer.bind(service);
+  service.registerAuthorizer = (name: string, authorize: (...args: unknown[]) => unknown) =>
+    register(name, (...args: unknown[]) => (linked ? authorize(...args) : { kind: "defer" }));
+}

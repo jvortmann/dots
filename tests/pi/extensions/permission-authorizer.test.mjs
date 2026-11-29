@@ -269,8 +269,7 @@ test("in a chain only the units that remove temp files run, and the rest still a
 
 test("a delete still asks when a target is not a literal path", { skip }, () => {
   const commands = ["rm -r /tmp/$name", "rm -r /tmp/*.txt", "rm /tmp/a?", "rm /tmp/{a,b}", "rm /tmp/`x`", "rm /tmp/a\\ b"];
-  const scratch = ['rm -rf "/tmp/scratch/${name}"', 'rm -rf "/tmp/${name:?}"', "rm -rf /tmp/scratch/${name:?}"];
-  for (const command of [...commands, ...scratch]) {
+  for (const command of [...commands, 'rm -rf "/tmp/${name:?}"']) {
     assert.deepEqual(decide(chainAsk(command), policy({})), { kind: "defer" }, command);
   }
 });
@@ -318,6 +317,27 @@ test("a delete still asks inside the worktree of a subagent", { skip }, () => {
 
 test("a delete of a scratch folder named by a variable that must be set runs", { skip }, () => {
   assert.deepEqual(decide(chainAsk('rm -rf "/tmp/scratch/${name:?}"'), policy({})), { kind: "allow" });
+});
+
+test("a delete of scratch targets that hold a variable or a glob runs", { skip }, () => {
+  const commands = [
+    "rm -rf /tmp/scratch/${C:?}.txt /tmp/scratch/lastC_*", 'rm -rf "/tmp/scratch/$x" /tmp/scratch/${y}', "rm -r /tmp/scratch/a.X /tmp/scratch/b*",
+    "rm -rf /private/tmp/scratch/$x",
+  ];
+  for (const command of commands) {
+    assert.deepEqual(decide(chainAsk(command), policy({})), { kind: "allow" }, command);
+  }
+});
+
+test("a delete of a scratch target still asks when it climbs, ends in a slash, globs every folder or computes its name", { skip }, () => {
+  const targets = [
+    "/tmp/scratch/$x/..", "/tmp/scratch/a.X/", "/tmp/scratch/*", "/tmp/scratch/*/x", "/tmp/scratch//x", '"/tmp/scratch/${x:-y}"',
+    "/tmp/scratch/$(x)", "/tmp/scratch/`x`", "/tmp/scratch/pi-agent-1a2b", "'/tmp/scratch/$x'", '"/tmp/scratch/x',
+    "/tmp/scratch/{.,}./{.,}./x", "/tmp/scratch/*.*", "/tmp/scratch/[a-z]*", "/tmp/scratch/{*,}",
+  ];
+  for (const target of targets) {
+    assert.deepEqual(decide(chainAsk(`rm -rf /tmp/scratch/a.X ${target}`), policy({})), { kind: "defer" }, target);
+  }
 });
 
 test("a delete still asks when a target lies outside the temp folders", { skip }, () => {

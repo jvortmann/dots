@@ -220,9 +220,10 @@ MIXED_DELETES=(
   $'rm -rf /tmp/scratch/step42.Ab12Cd\tbuild; rm /tmp/scratch/notes.md; echo ok'
   "rm -R /tmp/out build" "rm -fr /tmp/out build" "rm -fR /tmp/out build" "trash /tmp/out build"
   'rm -r /var/folders/ab/cd/T/out build /var/folders/ab/cd/T/${d:?}'
+  'rm -rf /tmp/scratch/$x build' "rm -rf /tmp/scratch/lastC_* build" 'rm -f /tmp/scratch/${C:?}.txt ~/notes.txt'
 )
 SEVERAL_TARGET_MIXES=(
-  'rm -r /tmp/out $d' "rm -r /tmp/out /tmp/b*" "rm -r /tmp/scratch/a.X /tmp/scratch/b*" "rm -r /tmp/out /tmp/../x"
+  'rm -r /tmp/out $d' "rm -r /tmp/out /tmp/b*" "rm -r /tmp/out /tmp/../x"
   "rm -r /tmp/out ~/x"
 )
 SEVERAL_TARGET_DELETES=(
@@ -232,18 +233,31 @@ SEVERAL_TARGET_DELETES=(
 SCRATCH_DELETES=(
   "rm -r /tmp/scratch/step42.Ab12Cd" 'rm -r "/tmp/scratch/step42.Ab12Cd"' 'rm -rf "/tmp/scratch/step42.Ab12Cd"'
 )
+SCRATCH_PATTERN_DELETES=(
+  'rm -f /tmp/scratch/${C:?}.txt /tmp/scratch/lastC_*' 'subagent rm -f /tmp/scratch/${C:?}.txt /tmp/scratch/lastC_*'
+  'rm -f /tmp/scratch/${d}/a.txt /tmp/scratch/${e:?}.txt' 'rm -rf /tmp/scratch/${C:?}.txt /tmp/scratch/lastC_*'
+  "rm -r /tmp/scratch/a.X /tmp/scratch/b*" 'rm -rf "/tmp/scratch/$x" /tmp/scratch/$y; ls'
+)
 SCRATCH_GUARDED_DELETES=('rm -r "/tmp/scratch/${d:?}"' 'rm -r /tmp/scratch/${d:?}' 'rm -Rf "/tmp/scratch/${d:?}"')
-SCRATCH_EMPTY_NAMES=(
+# The rules ask for a second target. The link decides it in the main session.
+SUBAGENT_SCRATCH_DELETES=(
+  'subagent rm -rf /tmp/scratch/${C:?}.txt /tmp/scratch/lastC_*' "subagent rm -r /tmp/scratch/a.X /tmp/scratch/b*"
+)
+SCRATCH_VARIABLE_DELETES=(
   'rm -r /tmp/scratch/$d' 'rm -r "/tmp/scratch/$d"' 'rm -r /tmp/scratch/${d}' 'rm -r /tmp/scratch/$d; ls'
-  'rm -r "/tmp/scratch/$d" && ls' 'rm -r "/tmp/scratch/${d:-}"' 'rm -r /tmp/scratch/${d:+}' 'rm -r /tmp/scratch/${d:=}'
-  'rm -r /tmp/scratch/${d}; ls ${e:?}' 'rm -r /tmp/scratch/${d:+:?}' 'rm -r "/tmp/scratch/${d#*:?}"'
-  'rm -r "/tmp/scratch/${d%%*:?}"' 'rm -r "/tmp/scratch/`true`"' 'rm -r /tmp/scratch/$d; rm /tmp/scratch/notes.md; echo ok'
+  'rm -r "/tmp/scratch/$d" && ls' 'rm -r /tmp/scratch/${d}; ls ${e:?}' 'rm -r /tmp/scratch/$d; rm /tmp/scratch/notes.md; echo ok'
+  'rm -rf /tmp/scratch/$x' 'subagent rm -rf /tmp/scratch/$x'
+)
+SCRATCH_COMPUTED_NAMES=(
+  'rm -r "/tmp/scratch/${d:-}"' 'rm -r /tmp/scratch/${d:+}' 'rm -r /tmp/scratch/${d:=}' 'rm -r /tmp/scratch/${d:+:?}'
+  'rm -r "/tmp/scratch/${d#*:?}"' 'rm -r "/tmp/scratch/${d%%*:?}"' 'rm -r "/tmp/scratch/`true`"'
+  'rm -r /tmp/scratch/$(true)' 'rm -rf "/tmp/scratch/$(true)"' 'subagent rm -r /tmp/scratch/$(true)'
 )
 SCRATCH_ROOT_DELETES=(
   "rm -r /tmp/scratch/" "rm -r /tmp/scratch" 'rm -r "/tmp/scratch/"' 'rm -rf "/tmp/scratch"' "rm -r /tmp/scratch/ && ls"
   "rm -r /tmp/scratch/; ls" "rm -r /tmp/scratch; ls" "rm -r /tmp/scratch/*" "rm -rf /tmp/scratch/* && ls"
   "rm -r /tmp/scratch/*; ls" "rm -r /tmp/scratch/; rm /tmp/scratch/notes.md; echo ok"
-  "rm -r /tmp/scratch/*; rm /tmp/scratch/notes.md; echo ok"
+  "rm -r /tmp/scratch/*; rm /tmp/scratch/notes.md; echo ok" "rm -rf /tmp/scratch/a.X /tmp/scratch/*"
 )
 TEMP_GUARDED_DELETES=(
   'rm -r /tmp/${d:?}' 'rm -rf /private/tmp/${d:?}' 'rm -R /var/folders/ab/cd/T/${d:?}'
@@ -373,6 +387,29 @@ END_SCRATCH_CALLS=(
   '~/.config/pi/end-scratch-processes.sh 4242 4343' '$HOME/.config/pi/end-scratch-processes.sh 4242'
   '"$HOME/.config/pi/end-scratch-processes.sh" 4242' "pi/end-scratch-processes.sh 4242"
   "/Users/someone/prj/config/dots/pi/end-scratch-processes.sh 4242"
+)
+# A subagent decides by the policy alone, because its link is vacant.
+# shellcheck disable=SC2016,SC2088
+GIT_HOOK_RUNS=(
+  "subagent ~/.config/git/hooks/commit-msg /tmp/scratch/l2.ZtHXXg/commit-l2.txt" 'subagent $HOME/.config/git/hooks/commit-msg /tmp/x.txt'
+  'subagent "$HOME/.config/git/hooks/commit-msg" /tmp/x.txt' 'subagent ${HOME}/.config/git/hooks/commit-msg /tmp/x.txt'
+  "subagent /Users/someone/.config/git/hooks/commit-msg /tmp/x.txt"
+)
+# The last command is a dev run of a mutation test, with a plain argument.
+# shellcheck disable=SC2016
+SCRATCH_PROGRAM_RUNS=(
+  "subagent /tmp/scratch/x.Ab12Cd/run.sh a" "subagent /private/tmp/scratch/x.Ab12Cd/run.sh" 'subagent "/tmp/scratch/x.Ab12Cd/run.sh" a'
+  'subagent W=/tmp/scratch/x; $W/run.sh a' 'subagent W=/tmp/scratch/x; f(){ $W/run.sh "$1" > $W/out.txt; }; f a'
+  $'W=/tmp/scratch/link-l1.fwh91g; M=$W/mut; mut(){ node $W/mut.mjs "$1" "$2" && timeout -v -k 5 30 node --test $M/tests/x.test.mjs </dev/null 2>&1 | rg x | sort -u; echo "-- $1"; }\nmut \'x\' \'false\''
+)
+# shellcheck disable=SC2016,SC2088
+GIT_HOOK_CLIMBS=(
+  "subagent ~/.config/git/hooks/../../../../bin/kill 1" 'subagent "$HOME/.config/git/hooks/../x/run"'
+  "subagent /Users/someone/.config/git/hooks/../../x/run" "subagent /Users/someone/prj/x/.config/git/hooks/run"
+)
+SCRATCH_PROGRAM_CLIMBS=(
+  "subagent /tmp/scratch/../../bin/kill 1" 'subagent "/tmp/scratch/x/../../../bin/kill" 1'
+  "subagent /private/tmp/scratch/x/../../../usr/bin/kill 1"
 )
 # shellcheck disable=SC2088
 PROCESS_SIGNALS=(
@@ -550,13 +587,13 @@ function set_up_before_script() {
     'rm -Rf "$HOME"' 'rm -r "$HOME/"' 'rm -r $HOME/*' \
     'rm -r "$d/out"' 'rm -r $d/out' 'cd repo && rm -fR "${out}/cache"' 'rm -R "$HOME/prj/x"' \
     "${SYSTEM_DELETES[@]}" "${LIBRARY_DELETES[@]}" "${TEMP_DELETES[@]}" "${MIXED_DELETES[@]}" "${SEVERAL_TARGET_DELETES[@]}" "${SEVERAL_TARGET_MIXES[@]}" "${OTHER_TEMP_DELETES[@]}" "${WORKTREE_DELETES[@]}" "${FILE_DELETES[@]}" "${CLIMBING_DELETES[@]}" \
-    "${TEXT_THAT_NAMES_COMMANDS[@]}" "${PREFIXED_DENIES[@]}" "${PREFIXED_ASKS[@]}" "${SPELLED_DENIES[@]}" "${SPELLED_WRAPPED_DENIES[@]}" "${COMPUTED_NAMES[@]}" "${SPELLED_ASKS[@]}" "${SPELLED_COMMANDS_THAT_RUN[@]}" "${FOLLOWED_TEMP_DELETES[@]}" "${DANGER_AFTER_TEMP_DELETES[@]}" "${ASKED_AFTER_TEMP_DELETES[@]}" "${JOINED_ASKS[@]}" "${JOINED_DELETES[@]}" "${JOINED_DENIES[@]}" "${JOINED_DUMPS[@]}" "${JOINED_ONE_VARIABLE_READS[@]}" "${DENIED_AFTER_TEMP_DELETES[@]}" "${SCRATCH_DELETES[@]}" "${SCRATCH_EMPTY_NAMES[@]}" "${SCRATCH_GUARDED_DELETES[@]}" \
+    "${TEXT_THAT_NAMES_COMMANDS[@]}" "${PREFIXED_DENIES[@]}" "${PREFIXED_ASKS[@]}" "${SPELLED_DENIES[@]}" "${SPELLED_WRAPPED_DENIES[@]}" "${COMPUTED_NAMES[@]}" "${SPELLED_ASKS[@]}" "${SPELLED_COMMANDS_THAT_RUN[@]}" "${FOLLOWED_TEMP_DELETES[@]}" "${DANGER_AFTER_TEMP_DELETES[@]}" "${ASKED_AFTER_TEMP_DELETES[@]}" "${JOINED_ASKS[@]}" "${JOINED_DELETES[@]}" "${JOINED_DENIES[@]}" "${JOINED_DUMPS[@]}" "${JOINED_ONE_VARIABLE_READS[@]}" "${DENIED_AFTER_TEMP_DELETES[@]}" "${SCRATCH_DELETES[@]}" "${SCRATCH_VARIABLE_DELETES[@]}" "${SUBAGENT_SCRATCH_DELETES[@]}" "${SCRATCH_COMPUTED_NAMES[@]}" "${SCRATCH_GUARDED_DELETES[@]}" "${SCRATCH_PATTERN_DELETES[@]}" \
     "${SCRATCH_ROOT_DELETES[@]}" "${TEMP_EMPTY_NAMES[@]}" "${TEMP_GUARDED_DELETES[@]}" "${TEMP_ROOT_DELETES[@]}" \
     "rm -r /tmp/../x; ls" "ls ~/.config/tmux" "rm -r /tmp/out && .pi/skills/impeccable/scripts/impeccable detect" 'rm -rf build && echo $?' "rm -f out.txt; printf '%s' \"\$x\"" "rm -rf build && cd ~" \
     "rm -rf /tmp/out && /usr/bin/find . -name y" "rm -rf build && ls ~/Library/Logs" "rm -rf Game/Library" \
     "${UI_CONTROL[@]}" "${UI_CONTROL_HEREDOCS[@]}" "${SWIFT_RUNS[@]}" "${SCRIPT_RUNS[@]}" "${WIDE_SEARCHES[@]}" "${TILDE_OPERATORS[@]}" "${WRAPPED_HOME_SEARCHES[@]}" "${WRAPPED_OUTSIDE_READS[@]}" "${WRAPPED_GUARDED_WRITES[@]}" "${WRAPPED_OPEN_PATHS[@]}" "${WRAPPED_PROTECTED_READS[@]}" "${BRACED_HOME_SEARCHES[@]}" "${ROOT_FILE_LISTINGS[@]}" "${PROTECTED_READS[@]}" "${ESCAPED_ICLOUD_LISTINGS[@]}" "${NARROW_READS[@]}" \
     "${RESEARCH_READS[@]}" "${GUARDED_WRITES[@]}" "${LINK_WRITES[@]}" "${REDIRECTS_THAT_RUN[@]}" "${WORK_READS[@]}" "${WORK_WRITES[@]}" "${HOME_WRITES[@]}" "${PI_AUTH_WRITES[@]}" "${PI_FILE_WRITES[@]}" "${UNPROVEN_WRITES[@]}" "${PROTECTED_WRITES[@]}" \
-    "${TOOL_FOLDER_READS[@]}" "${TOOL_FOLDER_WRITES[@]}" "${SYSTEM_PROGRAMS[@]}" "${HC_RUNS_BY_FULL_PATH[@]}" "${HC_RUN_DELETES[@]}" "${HC_RUN_PROTECTED[@]}" "${AUTH_FOLDER_READS[@]}" "${PROTECTED_INSIDE_OPEN[@]}" "${GH_TOKEN_READS[@]}" "${END_SCRATCH_CALLS[@]}" "${PROCESS_SIGNALS[@]}" \
+    "${TOOL_FOLDER_READS[@]}" "${TOOL_FOLDER_WRITES[@]}" "${SYSTEM_PROGRAMS[@]}" "${HC_RUNS_BY_FULL_PATH[@]}" "${HC_RUN_DELETES[@]}" "${HC_RUN_PROTECTED[@]}" "${AUTH_FOLDER_READS[@]}" "${PROTECTED_INSIDE_OPEN[@]}" "${GH_TOKEN_READS[@]}" "${END_SCRATCH_CALLS[@]}" "${GIT_HOOK_RUNS[@]}" "${GIT_HOOK_CLIMBS[@]}" "${SCRATCH_PROGRAM_RUNS[@]}" "${SCRATCH_PROGRAM_CLIMBS[@]}" "${PROCESS_SIGNALS[@]}" \
     "${SCRATCH_PKILLS[@]}" "${WORK_FOLDER_PKILLS[@]}" "${SOCKET_PKILLS[@]}" "${CHAINED_PKILLS[@]}" "${SECOND_PATTERN_PKILLS[@]}" "${CLIMBING_PKILLS[@]}" "${SCRATCH_ROOT_PKILLS[@]}" "${REDIRECT_SIGN_PKILLS[@]}" \
     "${TEST_SERVER_STOPS[@]}" "${TEST_SOCKET_PATH_STOPS[@]}" "${OTHER_SERVER_STOPS[@]}" "${DEFAULT_SERVER_COMMANDS[@]}" "${CLIMBING_SERVER_STOPS[@]}" "${CHAINED_SERVER_STOPS[@]}" "${TEST_SERVER_BESIDE_COMMANDS_THAT_RUN[@]}" "${TEST_STOPS_BESIDE_ANOTHER_COMMAND[@]}" \
     "${TEST_SERVER_COMMANDS[@]}" "${PLAIN_TMUX_COMMANDS[@]}" "${LATER_PLAIN_TMUX_COMMANDS[@]}" "${READ_ONLY_TMUX_COMMANDS[@]}" "${TMUX_READS_THAT_RUN_MORE[@]}" "${BARE_TMUX_BETWEEN_SEPARATORS[@]}" "${TMUX_PATHS[@]}" \
@@ -843,8 +880,20 @@ function test_allows_a_delete_of_a_scratch_folder_by_a_variable_that_stops_when_
   assert_same "$(printf 'allow %s\n' "${SCRATCH_GUARDED_DELETES[@]}")" "$(decisions_for "${SCRATCH_GUARDED_DELETES[@]}")"
 }
 
-function test_asks_when_a_scratch_delete_has_a_name_that_can_be_empty() {
-  assert_same "$(printf 'ask %s\n' "${SCRATCH_EMPTY_NAMES[@]}")" "$(decisions_for "${SCRATCH_EMPTY_NAMES[@]}")"
+function test_allows_a_delete_in_the_scratch_folder_by_a_variable_and_more_text_or_a_glob() {
+  assert_same "$(printf 'allow %s\n' "${SCRATCH_PATTERN_DELETES[@]}")" "$(decisions_for "${SCRATCH_PATTERN_DELETES[@]}")"
+}
+
+function test_asks_the_main_session_before_a_subagent_deletes_several_scratch_folders() {
+  assert_same "$(printf 'ask %s\n' "${SUBAGENT_SCRATCH_DELETES[@]}")" "$(decisions_for "${SUBAGENT_SCRATCH_DELETES[@]}")"
+}
+
+function test_allows_a_delete_in_the_scratch_folder_by_a_plain_variable_that_can_be_empty() {
+  assert_same "$(printf 'allow %s\n' "${SCRATCH_VARIABLE_DELETES[@]}")" "$(decisions_for "${SCRATCH_VARIABLE_DELETES[@]}")"
+}
+
+function test_asks_when_a_scratch_delete_has_a_name_that_a_parameter_expansion_or_a_command_computes() {
+  assert_same "$(printf 'ask %s\n' "${SCRATCH_COMPUTED_NAMES[@]}")" "$(decisions_for "${SCRATCH_COMPUTED_NAMES[@]}")"
 }
 
 function test_allows_a_temp_delete_by_a_variable_that_stops_when_empty() {
@@ -1093,6 +1142,22 @@ function test_asks_before_a_write_to_the_gh_token_the_pi_auth_file_or_a_protecte
 
 function test_allows_the_script_that_ends_leftover_processes_by_its_path() {
   assert_same "$(printf 'allow %s\n' "${END_SCRATCH_CALLS[@]}")" "$(decisions_for "${END_SCRATCH_CALLS[@]}")"
+}
+
+function test_allows_a_git_hook_by_its_path_in_any_spelling_also_in_a_subagent() {
+  assert_same "$(printf 'allow %s\n' "${GIT_HOOK_RUNS[@]}")" "$(decisions_for "${GIT_HOOK_RUNS[@]}")"
+}
+
+function test_allows_a_program_in_the_scratch_folder_by_its_path_a_variable_or_a_function_also_in_a_subagent() {
+  assert_same "$(printf 'allow %s\n' "${SCRATCH_PROGRAM_RUNS[@]}")" "$(decisions_for "${SCRATCH_PROGRAM_RUNS[@]}")"
+}
+
+function test_asks_before_a_program_whose_path_climbs_out_of_the_scratch_folder() {
+  assert_same "$(printf 'ask %s\n' "${SCRATCH_PROGRAM_CLIMBS[@]}")" "$(decisions_for "${SCRATCH_PROGRAM_CLIMBS[@]}")"
+}
+
+function test_asks_before_a_program_whose_path_climbs_out_of_the_git_hooks_folder_or_lies_in_another_one() {
+  assert_same "$(printf 'ask %s\n' "${GIT_HOOK_CLIMBS[@]}")" "$(decisions_for "${GIT_HOOK_CLIMBS[@]}")"
 }
 
 function test_asks_before_kill_pkill_or_killall_also_after_the_script() {

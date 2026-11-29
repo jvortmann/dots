@@ -38,7 +38,10 @@ const RESERVED = /^(!|case|coproc|do|done|elif|else|esac|eval|fi|for|function|if
 const HARMLESS_REDIRECT = /^(\d*(>>?|&>>?|<) *\/dev\/null|\d*>&\d)(?=$|[\s;&|])/;
 const LITERAL_PATH = /^\/[\w.@%+=:,/-]+$/;
 const OUTSIDE_PATH = /^[~/]|(^|\/)\.\.(\/|$)/;
-const SCRATCH_BY_NAME = /^"\/tmp\/scratch\/\$\{[A-Za-z_]\w*:\?\}"$/;
+// A target in /tmp/scratch can hold a variable or a glob. An empty variable
+// then deletes every scratch folder, and the user accepts that risk.
+const SCRATCH_TARGET = /^\/(private\/)?tmp\/scratch\/[\w.@%+=:,\/\-*?[\]{}$]+$/;
+const PLAIN_VARIABLE = /\$\{\w+(:\?)?\}/g;
 // Lower case, because the disk of a Mac ignores letter case.
 const TEMP_ROOTS = ["/tmp", "/private/tmp", tmpdir(), "/tmp/scratch", "/private/tmp/scratch"].map((root) => root.toLowerCase());
 
@@ -282,7 +285,22 @@ function removesTempOnly(command: string): boolean {
   const [name, ...args] = command.trim().split(/\s+/);
   const first = args.findIndex((arg) => arg === "--" || !arg.startsWith("-"));
   const targets = first < 0 ? [] : args.slice(args[first] === "--" ? first + 1 : first);
-  return name === "rm" && targets.length > 0 && targets.every((target) => SCRATCH_BY_NAME.test(target) || isTempPath(target));
+  return name === "rm" && targets.length > 0 && targets.every((target) => isScratchTarget(target) || isTempPath(target));
+}
+
+// A target that climbs, ends in a slash, or starts its name with a glob still
+// asks. So does a brace or a parameter expansion such as `${name:-x}`.
+function isScratchTarget(target: string): boolean {
+  const path = target.replace(/^"(.*)"$/, "$1").toLowerCase();
+  const name = path.slice(path.indexOf("/scratch/") + "/scratch/".length);
+  return (
+    SCRATCH_TARGET.test(path) &&
+    !path.includes("..") &&
+    !path.includes("pi-agent-") &&
+    !path.endsWith("/") &&
+    !/[{}]/.test(path.replace(PLAIN_VARIABLE, "")) &&
+    !/^[*?[/]|^$/.test(name)
+  );
 }
 
 function isTempPath(target: string): boolean {
