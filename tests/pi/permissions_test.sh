@@ -60,12 +60,18 @@ WIDE_SEARCHES=(
   # The home folder as a literal path, such as /Users/<name>.
   "ls $HOME" "find $HOME -name hc"
 )
-# The extension does not check paths in the program that `bash -c` runs, so
-# only the bash rules make these ask.
+# gotgenes does not check paths in the program that `bash -c` runs. The
+# authorizer link does, and the bash rules also ask for these.
 # shellcheck disable=SC2088
 WRAPPED_HOME_SEARCHES=("bash -c 'ls ~'" "sh -c 'find ~ -name hc'" "timeout 60 bash -c 'find ~ -name hc'" "bash -c 'ls ~/'")
+# shellcheck disable=SC2088
+WRAPPED_OUTSIDE_READS=(
+  "bash -c 'cat ~/.ssh/x'" "bash -c 'ls /'" "bash -c 'ls ~/.ssh'" "timeout 60 bash -c 'cat ../x'"
+  "sh -c 'cat /Users/someone/.config/gh/hosts.yml'" "bash -c 'grep -f/Users/someone/.ssh/x .'"
+  "bash -c 'grep --file=/Users/someone/.ssh/x .'"
+)
 BRACED_HOME_SEARCHES=('ls ${HOME}' 'find ${HOME} -name hc' 'grep -r x ${HOME}' 'rg x ${HOME}')
-ROOT_FILE_LISTINGS=('rg --files /' "rg --files -g '*.ts' / 2>/dev/null" 'rg --files "${HOME}"')
+ROOT_FILE_LISTINGS=('rg --files /' "rg --files -g '*.ts' / 2>/dev/null" 'rg --files "${HOME}"' 'rg --files ~/' 'rg --files "$HOME"')
 PROTECTED_READS=("ls -lt ~/.Trash" 'cd repo && ls "$HOME/Library/Mobile Documents"')
 for folder in Pictures .Trash Library/CloudStorage "Library/Mobile Documents" Library/Containers; do
   PROTECTED_READS+=("ls ~/$folder" "ls \"\$HOME/$folder\"" "ls /Users/someone/$folder")
@@ -104,6 +110,15 @@ REPO=$HOME/prj/config/dots
 LINK_WRITES+=(
   "cat x >> ~/.dots/zsh/zshrc" 'echo x > "$HOME/.config/pi/x"' "write:$HOME/.zshrc" "edit:$HOME/.zshrc" "cat x > ~/.zshrc"
   "cwd=$REPO write:$HOME/.dots/x" "cwd=$REPO cat x > ~/.dots/x" "cwd=$REPO cat x > ~/.zshrc"
+)
+# shellcheck disable=SC2088
+WRAPPED_GUARDED_WRITES=(
+  "bash -c 'cp x ~/Downloads/y'" "timeout 60 bash -c 'cp x ~/prj/config/dots/pi/auth.json'"
+  "cwd=$REPO bash -c 'cp x pi/auth.json'" "bash -c 'cp x ~/Library/LaunchAgents/a=b.plist'"
+)
+# shellcheck disable=SC2088
+WRAPPED_OPEN_PATHS=(
+  "timeout 60 bash -c 'cat /tmp/x'" "bash -c 'ls ~/prj/config/dots'" "bash -c 'cp x /tmp/scratch/a.X/y'"
 )
 REDIRECTS_THAT_RUN=(
   "cat x > out.txt" "cat x >> /tmp/scratch/a.X/out.txt" "cat x > $REPO/x" "cwd=$REPO cat x > zsh/zshrc"
@@ -500,7 +515,7 @@ function set_up_before_script() {
     "${SCRATCH_ROOT_DELETES[@]}" "${TEMP_EMPTY_NAMES[@]}" "${TEMP_GUARDED_DELETES[@]}" "${TEMP_ROOT_DELETES[@]}" \
     "rm -r /tmp/../x; ls" "ls ~/.config/tmux" "rm -r /tmp/out && .pi/skills/impeccable/scripts/impeccable detect" 'rm -rf build && echo $?' "rm -f out.txt; printf '%s' \"\$x\"" "rm -rf build && cd ~" \
     "rm -rf /tmp/out && /usr/bin/find . -name y" "rm -rf build && ls ~/Library/Logs" "rm -rf Game/Library" \
-    "${UI_CONTROL[@]}" "${UI_CONTROL_HEREDOCS[@]}" "${SWIFT_RUNS[@]}" "${SCRIPT_RUNS[@]}" "${WIDE_SEARCHES[@]}" "${WRAPPED_HOME_SEARCHES[@]}" "${WRAPPED_PROTECTED_READS[@]}" "${BRACED_HOME_SEARCHES[@]}" "${ROOT_FILE_LISTINGS[@]}" "${PROTECTED_READS[@]}" "${ESCAPED_ICLOUD_LISTINGS[@]}" "${NARROW_READS[@]}" \
+    "${UI_CONTROL[@]}" "${UI_CONTROL_HEREDOCS[@]}" "${SWIFT_RUNS[@]}" "${SCRIPT_RUNS[@]}" "${WIDE_SEARCHES[@]}" "${WRAPPED_HOME_SEARCHES[@]}" "${WRAPPED_OUTSIDE_READS[@]}" "${WRAPPED_GUARDED_WRITES[@]}" "${WRAPPED_OPEN_PATHS[@]}" "${WRAPPED_PROTECTED_READS[@]}" "${BRACED_HOME_SEARCHES[@]}" "${ROOT_FILE_LISTINGS[@]}" "${PROTECTED_READS[@]}" "${ESCAPED_ICLOUD_LISTINGS[@]}" "${NARROW_READS[@]}" \
     "${RESEARCH_READS[@]}" "${GUARDED_WRITES[@]}" "${LINK_WRITES[@]}" "${REDIRECTS_THAT_RUN[@]}" "${WORK_READS[@]}" "${WORK_WRITES[@]}" "${HOME_WRITES[@]}" "${PI_AUTH_WRITES[@]}" "${PI_FILE_WRITES[@]}" "${UNPROVEN_WRITES[@]}" "${PROTECTED_WRITES[@]}" \
     "${TOOL_FOLDER_READS[@]}" "${TOOL_FOLDER_WRITES[@]}" "${AUTH_FOLDER_READS[@]}" "${PROTECTED_INSIDE_OPEN[@]}" "${GH_TOKEN_READS[@]}" "${END_SCRATCH_CALLS[@]}" "${PROCESS_SIGNALS[@]}" \
     "${SCRATCH_PKILLS[@]}" "${WORK_FOLDER_PKILLS[@]}" "${SOCKET_PKILLS[@]}" "${CHAINED_PKILLS[@]}" "${SECOND_PATTERN_PKILLS[@]}" "${CLIMBING_PKILLS[@]}" "${SCRATCH_ROOT_PKILLS[@]}" "${REDIRECT_SIGN_PKILLS[@]}" \
@@ -938,6 +953,18 @@ function test_still_allows_a_read_of_a_folder_that_macos_does_not_protect() {
 
 function test_asks_before_a_bash_read_outside_the_open_folders() {
   assert_same "ask ls ~/.config/tmux" "$(decisions_for "ls ~/.config/tmux")"
+}
+
+function test_asks_before_a_read_outside_the_open_folders_that_bash_c_runs() {
+  assert_same "$(printf 'ask %s\n' "${WRAPPED_OUTSIDE_READS[@]}")" "$(decisions_for "${WRAPPED_OUTSIDE_READS[@]}")"
+}
+
+function test_still_allows_bash_c_when_its_paths_lie_in_the_open_folders() {
+  assert_same "$(printf 'allow %s\n' "${WRAPPED_OPEN_PATHS[@]}")" "$(decisions_for "${WRAPPED_OPEN_PATHS[@]}")"
+}
+
+function test_asks_before_a_write_to_a_guarded_path_that_bash_c_runs() {
+  assert_same "$(printf 'ask %s\n' "${WRAPPED_GUARDED_WRITES[@]}")" "$(decisions_for "${WRAPPED_GUARDED_WRITES[@]}")"
 }
 
 function test_allows_a_subagent_to_read_the_research_folders() {

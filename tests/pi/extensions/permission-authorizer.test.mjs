@@ -60,6 +60,11 @@ test("a wrapper runs when only a quoted word of the command that it runs holds a
   assert.deepEqual(decide(wrapperAsk(`env FOO=1 ${executed}`, executed), policy({ [executed]: "allow" })), { kind: "allow" });
 });
 
+test("a wrapper is denied when the policy denies a path that its shell program names", { skip }, () => {
+  const states = { "cat /etc/x": "allow", "external_directory /etc/x": "deny" };
+  assert.deepEqual(decide(wrapperAsk("bash -c 'cat /etc/x'", "cat /etc/x"), policy(states)), { kind: "deny" });
+});
+
 test("in a chain a wrapper lets only its own command run", { skip }, () => {
   const ask = wrapperAsk("env FOO=bar make", "make");
   ask.accessIntent.askingUnits.push({ command: "rm -rf build", matchedPattern: "rm -* * ?*" });
@@ -228,9 +233,10 @@ function fakePi() {
 }
 
 // A policy query that answers each bash command from a table, and ask for the
-// rest. A key "<agent>: <command>" holds the rule of one agent.
+// rest. A key "<agent>: <command>" holds the rule of one agent, and a key
+// "<surface> <path>" the rule of a path.
 function policy(states) {
   const state = (surface, value, agent) =>
-    surface === "bash" ? (agent ? states[`${agent}: ${value}`] : states[value]) : undefined;
+    surface === "bash" ? (agent ? states[`${agent}: ${value}`] : states[value]) : states[`${surface} ${value}`];
   return { checkPermission: (surface, value, agent) => ({ state: state(surface, value, agent) ?? "ask" }) };
 }

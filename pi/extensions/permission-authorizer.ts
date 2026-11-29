@@ -32,6 +32,7 @@ const SPELLING_RULES = ["", "command ", "exec "].flatMap((prefix) =>
 const COMPUTED = "\0";
 const ASSIGNMENT = /^[A-Za-z_]\w*=/;
 const LITERAL_PATH = /^\/[\w.@%+=:,/-]+$/;
+const OUTSIDE_PATH = /^[~/]|(^|\/)\.\.(\/|$)/;
 const SCRATCH_BY_NAME = /^"\/tmp\/scratch\/\$\{[A-Za-z_]\w*:\?\}"$/;
 // Lower case, because the disk of a Mac ignores letter case.
 const TEMP_ROOTS = ["/tmp", "/private/tmp", tmpdir(), "/tmp/scratch", "/private/tmp/scratch"].map((root) => root.toLowerCase());
@@ -132,24 +133,43 @@ function wrappedState(command: string, details: Details, query: Query): string {
 function innerState(command: string, executed: string, agent: string | undefined, query: Query): string {
   const plain = plainSpelling(executed);
   const state = plain === undefined ? "ask" : query.checkPermission("bash", plain, agent).state;
-  if (state === "deny") return "deny";
-  if (HIDDEN_COMMAND.test(command) || holdsSeveralCommands(executed)) return "ask";
+  const words = shellWords(executed);
+  const paths = !words ? "ask" : command.endsWith(` ${executed}`) ? "allow" : pathState(words, agent, query);
+  if (state === "deny" || paths === "deny") return "deny";
+  if (HIDDEN_COMMAND.test(command) || paths !== "allow") return "ask";
   if (plain === executed) return state;
   return respelledState(state, query.checkPermission("bash", executed, agent).matchedPattern);
 }
 
 // A wrapper such as `bash -c '...'` runs a shell program. The policy sees that
 // program as one text, and a rule matches it as one command. So `ls *` would
-// allow `ls; rm -rf build`. A `;`, `&`, `|` or new line outside quotes keeps
-// the ask.
-function holdsSeveralCommands(text: string): boolean {
+// allow `ls; rm -rf build`. A `;`, `&`, `|` or new line outside quotes makes
+// this return nothing, which keeps the ask.
+function shellWords(text: string): string[] | undefined {
+  const words = [""];
   let quote = "";
   for (const char of text) {
-    if (quote) quote = char === quote ? "" : quote;
-    else if (char === "'" || char === '"') quote = char;
-    else if (";&|\n".includes(char)) return true;
+    if (quote && char === quote) quote = "";
+    else if (!quote && (char === "'" || char === '"')) quote = char;
+    else if (!quote && ";&|\n".includes(char)) return undefined;
+    else if (!quote && /\s/.test(char)) words.push("");
+    else words[words.length - 1] += char;
   }
-  return false;
+  return words.filter(Boolean);
+}
+
+// gotgenes checks no path in the program of `bash -c`. So the link checks each
+// word as a path. A word that starts with `~` or `/`, or climbs with `..`, is
+// also an external path. The text after the first `=` counts, as in
+// `--file=/x`, and so does the text after a short option, as in `-f/x`.
+function pathState(words: string[], agent: string | undefined, query: Query): string {
+  const states = words
+    .flatMap((word) => [word, word.slice(word.indexOf("=") + 1), word.replace(/^-\w/, "")])
+    .flatMap((path) => [
+      query.checkPermission("path", path, agent).state,
+      ...(OUTSIDE_PATH.test(path) ? [query.checkPermission("external_directory", path, agent).state] : []),
+    ]);
+  return states.includes("deny") ? "deny" : states.every((state) => state === "allow") ? "allow" : "ask";
 }
 
 function removesTempOnly(command: string): boolean {
