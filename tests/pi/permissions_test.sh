@@ -35,7 +35,7 @@ FILE_DELETES=(
   "find /tmp/x -type f -name '*.log'" 'rm -f "/tmp/$f.txt"' 'rm -f /tmp/$f.txt; ls' "rm -- /tmp/scratch/a.X -foo"
 )
 CLIMBING_DELETES=(
-  "rm -rf /tmp/../Users/someone/prj" "rm -R /var/folders/ab/cd/T/../../x" "rmdir /tmp/../x"
+  "rm -rf /tmp/../Users/someone/prj" "rm -R /var/folders/ab/cd/T/../../x"
   "trash /private/tmp/../x" "find /tmp/../x -delete" "rm -rf /tmp/{x,../y}"
   'rm -r "/tmp/scratch/../x"' 'rm -r /tmp/scratch/${d:?}/..' 'rm -r "/tmp/scratch/${d:?}/../x"; ls'
   "rm -r /tmp/scratch/../x; rm /tmp/scratch/notes.md; echo ok"
@@ -56,10 +56,11 @@ WIDE_SEARCHES=(
   "rg --files -g 'herdr.d.ts' ~ 2>/dev/null | head -3" "find ~ -maxdepth 4 -name hc -type f"
   "find / -path /proc -prune -o -name tui.js -print" "cd repo && find / -name tui.js"
   "ls ~" "find ~/ -name hc" "ls ~/" 'find $HOME -name hc' 'ls $HOME' 'find "$HOME" -name hc' 'ls "$HOME"'
-  "rg --files ~" "rg x /" "grep -r x /"
+  "rg --files ~" "rg ~ --files" "rg -uu ~ --files -g x" "rg x /" "grep -r x /"
   # The home folder as a literal path, such as /Users/<name>.
   "ls $HOME" "find $HOME -name hc"
 )
+TILDE_OPERATORS=("awk '\$3 ~ /zsh/' x" "ps -o comm | awk '\$1 ~ /tmux/ { print }'")
 # gotgenes does not check paths in the program that `bash -c` runs. The
 # authorizer link does, and the bash rules also ask for these.
 # shellcheck disable=SC2088
@@ -128,6 +129,7 @@ REDIRECTS_THAT_RUN=(
 TOOL_FOLDERS=(
   "~/.local/share/nvim/lazy" "~/.local/share/mise/installs/node" "~/.config/pi/skills" "~/.config/herdr-app"
   "~/prj/work/x" "/opt/homebrew/bin" "~/.local/state/nvim" "~/Library/Logs" "~/Library/Caches" "~/.config/lazygit"
+  "/Applications" "~/.local/bin" "~/.local/share/herdr-core"
 )
 TOOL_FOLDER_READS=()
 for folder in "${TOOL_FOLDERS[@]}"; do
@@ -139,6 +141,25 @@ done
 TOOL_FOLDER_WRITES=(
   "write:$HOME/Library/Logs/x" "edit:$HOME/.local/state/nvim/x" "echo x > ~/Library/Caches/x"
   "rm ~/.local/state/nvim/x" "touch /opt/homebrew/bin/x" "cp x ~/.config/lazygit/x"
+  "touch /Applications/x" "cp x ~/.local/bin/x" "write:/Applications/x" "edit:$HOME/.local/bin/x"
+  "write:$HOME/.local/share/herdr-core/x"
+)
+# shellcheck disable=SC2088
+HC_RUNS_BY_FULL_PATH=(
+  "hc run --rm -- /bin/echo x" "~/.local/bin/hc run --rm -- /bin/sh -c 'echo x'" "hc run --rm -- /bin/sleep 1"
+)
+# shellcheck disable=SC2016,SC2088
+HC_RUN_PROTECTED=(
+  "hc run --rm -- /bin/sh -c 'swift -e CGEvent'" 'hc run --rm -- /bin/ls ${HOME}' "hc run --rm -- /bin/ls /Users/someone/Pictures"
+  "~/.local/bin/hc run --rm -- /bin/sh -c '.pi/skills/impeccable/scripts/impeccable live'"
+)
+# shellcheck disable=SC2088
+HC_RUN_DELETES=(
+  "hc run --rm -- /bin/rm -rf /" "hc run --rm -- /bin/sh -c 'rm -rf /'" "~/.local/bin/hc run --rm -- /bin/rm -r ~/Library"
+)
+SYSTEM_PROGRAMS=(
+  "external_directory:/usr/bin/git" "external_directory:/bin/ls" "external_directory:/usr/sbin/sysctl"
+  "external_directory:/usr/libexec/PlistBuddy" "timeout 5 /usr/bin/true" "bash -c '/usr/bin/true'" "env -u X /bin/echo hi"
 )
 # shellcheck disable=SC2088
 AUTH_FOLDER_READS=("ls ~/.pi" "cat ~/.pi/agent/auth.json" "external_directory:$HOME/.pi/agent/auth.json")
@@ -187,9 +208,9 @@ PROTECTED_WRITES=(
 )
 MIXED_DELETES=(
   "rm -rf /tmp/x build" "rm -rf build /tmp/x" "rm -rf /tmp/x && rm -rf build" "rm -f /tmp/x && rm -rf build"
-  "rmdir /tmp/x build" "trash /tmp/x && rm -rf build" "find /tmp/x build -delete"
+  "trash /tmp/x && rm -rf build" "find /tmp/x build -delete"
   "find /tmp/x -delete && find build -delete" "rm -rf /tmp/x build; ls" "rm -rf /tmp/x build && ls"
-  "rm -r /tmp/x && rmdir build" "rm -r /tmp/x; trash build" "rm -r /tmp/x && find build -delete"
+  "rm -r /tmp/x; trash build" "rm -r /tmp/x && find build -delete"
   "rm -r /tmp/x; /usr/bin/find build -delete" "rm -r /tmp/x && git clean -fd" "rm -r /tmp/x; git -C repo clean -fd"
   'rm -r /tmp/scratch/${d:?} build' 'rm -r build "/tmp/scratch/${d:?}"' 'rm -f -r build "/tmp/scratch/x"'
   'rm --recursive build "/tmp/scratch/x"' 'rm -r /var/folders/ab /etc/T/${d:?}' 'rm -r /tmp/${d:?} /etc/${e:?}'
@@ -280,10 +301,14 @@ CHANGING_BREWS=(
   "brew -v install x" "brew --version install x" "brew list; brew install x" "cd repo && brew info x && brew upgrade"
   "brew info x | brew uninstall x" "/opt/homebrew/bin/brew install x" "command brew list" 'brew info $(brew install x)'
   'brew info `brew install x`' "bash -c 'brew list; brew install x'" "brew list || brew install x" "brew list & brew install x"
-  $'brew list\nbrew install x'
+  $'brew list\nbrew install x' "brew info --github node" "brew deps --graph node" "brew outdated --fetch-HEAD"
+)
+EMPTY_FOLDER_DELETES=(
+  "rmdir build" "cd repo && rmdir x" "command rmdir build" "rmdir /tmp/../x" "rmdir /tmp/x build"
+  "rm -r /tmp/x && rmdir build" "ls;rmdir src" "ls&&rmdir src" "ls||rmdir src" "ls|rmdir src" "ls&rmdir src"
 )
 FOLDER_DELETES=(
-  "rm -rf src" "rm -R src" "rm -fr src" "rm -fR src" "rm -f -r src" "rm --recursive src" "rmdir src" "trash src"
+  "rm -rf src" "rm -R src" "rm -fr src" "rm -fR src" "rm -f -r src" "rm --recursive src" "trash src"
   "find src -delete" "git clean -fd" "git -C repo clean -fd"
 )
 DENIED_COMMANDS=(
@@ -446,13 +471,27 @@ TEST_SERVER_COMMANDS=(
   "cd x && tmux -L y ls" "HOME=x tmux -L y ls" "/opt/homebrew/bin/tmux -L y ls"
 )
 PLAIN_TMUX_COMMANDS=(
-  "tmux" "tmux ls" "tmux send-keys -t main q" "tmux attach" "tmux -f /dev/null new-session -d" "tmux;ls" $'tmux\tls'
+  "tmux" "tmux send-keys -t main q" "tmux attach" "tmux -f /dev/null new-session -d" "tmux;ls" $'tmux\tls'
 )
 LATER_PLAIN_TMUX_COMMANDS=(
-  "cd repo && tmux send-keys -t main q" "cd repo && tmux" "TMUX=/tmp/x tmux ls" "env tmux ls" "timeout 5 tmux ls"
-  "/opt/homebrew/bin/tmux ls" "ls;tmux ls" "ls;tmux" "ls&&tmux ls" "ls|tmux ls" $'ls\ntmux ls'
-  'echo $(tmux ls)' 'echo $(tmux)' 'echo `tmux ls`' "sh -c 'tmux ls'" 'sh -c "tmux ls"' "cd repo && tmux;ls"
-  "rm -r /tmp/out; tmux send-keys -t main q" "tmux -L tests-run-1 ls; tmux send-keys -t main q" "tmux -L tests-run-1 ls;tmux ls"
+  "cd repo && tmux send-keys -t main q" "cd repo && tmux" "TMUX=/tmp/x tmux attach" "env tmux attach" "timeout 5 tmux attach"
+  "/opt/homebrew/bin/tmux ls" "ls;tmux attach" "ls;tmux" "ls&&tmux attach" "ls|tmux attach" $'ls\ntmux attach'
+  'echo $(tmux attach)' 'echo $(tmux)' 'echo `tmux attach`' "sh -c 'tmux attach'" 'sh -c "tmux attach"' "cd repo && tmux;ls"
+  "rm -r /tmp/out; tmux send-keys -t main q" "tmux -L tests-run-1 ls; tmux send-keys -t main q" "tmux -L tests-run-1 ls;tmux attach"
+)
+READ_ONLY_TMUX_COMMANDS=(
+  "tmux ls" "tmux -V" "tmux list-sessions -F '#{session_name}'" "tmux list-windows -a" "tmux list-panes -a" "tmux list-keys"
+  "tmux list-commands" "tmux has-session -t main" "tmux show -g" "tmux show-options -g" "tmux show-hooks -g"
+  "tmux display -p '#{pane_pid}'" "tmux display-message -p '#S'" "TMUX=/tmp/x tmux ls" "env tmux ls" "timeout 5 tmux ls"
+  "ls;tmux ls" "ls&&tmux ls" "ls|tmux ls" $'ls\ntmux ls' 'echo $(tmux ls)' 'echo `tmux ls`' "sh -c 'tmux ls'"
+  'sh -c "tmux ls"' "tmux -L tests-run-1 ls;tmux ls"
+)
+# A `#(` runs a shell command, and a quoted or escaped `;` starts a second
+# tmux command.
+TMUX_READS_THAT_RUN_MORE=(
+  "tmux display -p '#(kill 1)'" "tmux ls -F '#(reboot)'" "tmux ls \\; send-keys -t main q"
+  "tmux display -p x \\; run-shell 'rm -rf ~'" "tmux ls ';' send-keys -t main q" 'tmux show -g ";" send-keys q'
+  "tmux show-environment -g" "tmux capture-pane -p" "tmux show-buffer"
 )
 TMUX_PATHS=("git diff -- tmux/tmux.conf" "bashunit tests/tmux" "rg -n foo tests/tmux/tmux_test.sh")
 BARE_TMUX_BETWEEN_SEPARATORS=(
@@ -515,13 +554,13 @@ function set_up_before_script() {
     "${SCRATCH_ROOT_DELETES[@]}" "${TEMP_EMPTY_NAMES[@]}" "${TEMP_GUARDED_DELETES[@]}" "${TEMP_ROOT_DELETES[@]}" \
     "rm -r /tmp/../x; ls" "ls ~/.config/tmux" "rm -r /tmp/out && .pi/skills/impeccable/scripts/impeccable detect" 'rm -rf build && echo $?' "rm -f out.txt; printf '%s' \"\$x\"" "rm -rf build && cd ~" \
     "rm -rf /tmp/out && /usr/bin/find . -name y" "rm -rf build && ls ~/Library/Logs" "rm -rf Game/Library" \
-    "${UI_CONTROL[@]}" "${UI_CONTROL_HEREDOCS[@]}" "${SWIFT_RUNS[@]}" "${SCRIPT_RUNS[@]}" "${WIDE_SEARCHES[@]}" "${WRAPPED_HOME_SEARCHES[@]}" "${WRAPPED_OUTSIDE_READS[@]}" "${WRAPPED_GUARDED_WRITES[@]}" "${WRAPPED_OPEN_PATHS[@]}" "${WRAPPED_PROTECTED_READS[@]}" "${BRACED_HOME_SEARCHES[@]}" "${ROOT_FILE_LISTINGS[@]}" "${PROTECTED_READS[@]}" "${ESCAPED_ICLOUD_LISTINGS[@]}" "${NARROW_READS[@]}" \
+    "${UI_CONTROL[@]}" "${UI_CONTROL_HEREDOCS[@]}" "${SWIFT_RUNS[@]}" "${SCRIPT_RUNS[@]}" "${WIDE_SEARCHES[@]}" "${TILDE_OPERATORS[@]}" "${WRAPPED_HOME_SEARCHES[@]}" "${WRAPPED_OUTSIDE_READS[@]}" "${WRAPPED_GUARDED_WRITES[@]}" "${WRAPPED_OPEN_PATHS[@]}" "${WRAPPED_PROTECTED_READS[@]}" "${BRACED_HOME_SEARCHES[@]}" "${ROOT_FILE_LISTINGS[@]}" "${PROTECTED_READS[@]}" "${ESCAPED_ICLOUD_LISTINGS[@]}" "${NARROW_READS[@]}" \
     "${RESEARCH_READS[@]}" "${GUARDED_WRITES[@]}" "${LINK_WRITES[@]}" "${REDIRECTS_THAT_RUN[@]}" "${WORK_READS[@]}" "${WORK_WRITES[@]}" "${HOME_WRITES[@]}" "${PI_AUTH_WRITES[@]}" "${PI_FILE_WRITES[@]}" "${UNPROVEN_WRITES[@]}" "${PROTECTED_WRITES[@]}" \
-    "${TOOL_FOLDER_READS[@]}" "${TOOL_FOLDER_WRITES[@]}" "${AUTH_FOLDER_READS[@]}" "${PROTECTED_INSIDE_OPEN[@]}" "${GH_TOKEN_READS[@]}" "${END_SCRATCH_CALLS[@]}" "${PROCESS_SIGNALS[@]}" \
+    "${TOOL_FOLDER_READS[@]}" "${TOOL_FOLDER_WRITES[@]}" "${SYSTEM_PROGRAMS[@]}" "${HC_RUNS_BY_FULL_PATH[@]}" "${HC_RUN_DELETES[@]}" "${HC_RUN_PROTECTED[@]}" "${AUTH_FOLDER_READS[@]}" "${PROTECTED_INSIDE_OPEN[@]}" "${GH_TOKEN_READS[@]}" "${END_SCRATCH_CALLS[@]}" "${PROCESS_SIGNALS[@]}" \
     "${SCRATCH_PKILLS[@]}" "${WORK_FOLDER_PKILLS[@]}" "${SOCKET_PKILLS[@]}" "${CHAINED_PKILLS[@]}" "${SECOND_PATTERN_PKILLS[@]}" "${CLIMBING_PKILLS[@]}" "${SCRATCH_ROOT_PKILLS[@]}" "${REDIRECT_SIGN_PKILLS[@]}" \
     "${TEST_SERVER_STOPS[@]}" "${TEST_SOCKET_PATH_STOPS[@]}" "${OTHER_SERVER_STOPS[@]}" "${DEFAULT_SERVER_COMMANDS[@]}" "${CLIMBING_SERVER_STOPS[@]}" "${CHAINED_SERVER_STOPS[@]}" "${TEST_SERVER_BESIDE_COMMANDS_THAT_RUN[@]}" "${TEST_STOPS_BESIDE_ANOTHER_COMMAND[@]}" \
-    "${TEST_SERVER_COMMANDS[@]}" "${PLAIN_TMUX_COMMANDS[@]}" "${LATER_PLAIN_TMUX_COMMANDS[@]}" "${BARE_TMUX_BETWEEN_SEPARATORS[@]}" "${TMUX_PATHS[@]}" \
-    "${READ_ONLY_BREWS[@]}" "${CHANGING_BREWS[@]}" "status rmdir build" \
+    "${TEST_SERVER_COMMANDS[@]}" "${PLAIN_TMUX_COMMANDS[@]}" "${LATER_PLAIN_TMUX_COMMANDS[@]}" "${READ_ONLY_TMUX_COMMANDS[@]}" "${TMUX_READS_THAT_RUN_MORE[@]}" "${BARE_TMUX_BETWEEN_SEPARATORS[@]}" "${TMUX_PATHS[@]}" \
+    "${READ_ONLY_BREWS[@]}" "${CHANGING_BREWS[@]}" "${EMPTY_FOLDER_DELETES[@]}" "status trash build" \
     > "$decisions"
   while IFS= read -r line; do
     DECIDED[=${line#* }]=${line%% *}
@@ -689,12 +728,13 @@ ask /bin/rm -fR build" \
       "/bin/rm -Rf build" "/bin/rm -fr build" "/bin/rm -fR build")"
 }
 
-function test_asks_before_rmdir_or_trash() {
-  assert_same "ask rmdir build
-ask trash build
-ask cd repo && rmdir x
-ask cd repo && trash x" \
-    "$(decisions_for "rmdir build" "trash build" "cd repo && rmdir x" "cd repo && trash x")"
+function test_asks_before_trash() {
+  assert_same "ask trash build
+ask cd repo && trash x" "$(decisions_for "trash build" "cd repo && trash x")"
+}
+
+function test_allows_rmdir_which_deletes_only_an_empty_folder() {
+  assert_same "$(printf 'allow %s\n' "${EMPTY_FOLDER_DELETES[@]}")" "$(decisions_for "${EMPTY_FOLDER_DELETES[@]}")"
 }
 
 function test_asks_before_a_find_that_deletes() {
@@ -923,6 +963,10 @@ function test_asks_before_a_search_from_the_root_or_the_home_folder() {
   assert_same "$(printf 'ask %s\n' "${WIDE_SEARCHES[@]}")" "$(decisions_for "${WIDE_SEARCHES[@]}")"
 }
 
+function test_allows_an_awk_match_whose_tilde_is_no_path() {
+  assert_same "$(printf 'allow %s\n' "${TILDE_OPERATORS[@]}")" "$(decisions_for "${TILDE_OPERATORS[@]}")"
+}
+
 function test_asks_before_a_search_of_the_home_folder_that_bash_c_runs() {
   assert_same "$(printf 'ask %s\n' "${WRAPPED_HOME_SEARCHES[@]}")" "$(decisions_for "${WRAPPED_HOME_SEARCHES[@]}")"
 }
@@ -989,6 +1033,22 @@ function test_allows_a_read_in_the_folders_of_the_tools_and_their_logs_and_cache
 
 function test_asks_before_a_write_in_the_folders_of_the_tools() {
   assert_same "$(printf 'ask %s\n' "${TOOL_FOLDER_WRITES[@]}")" "$(decisions_for "${TOOL_FOLDER_WRITES[@]}")"
+}
+
+function test_allows_hc_run_rm_of_a_program_by_its_full_path() {
+  assert_same "$(printf 'allow %s\n' "${HC_RUNS_BY_FULL_PATH[@]}")" "$(decisions_for "${HC_RUNS_BY_FULL_PATH[@]}")"
+}
+
+function test_denies_a_dangerous_delete_that_hc_run_rm_runs_by_a_full_path() {
+  assert_same "$(printf 'deny %s\n' "${HC_RUN_DELETES[@]}")" "$(decisions_for "${HC_RUN_DELETES[@]}")"
+}
+
+function test_asks_before_hc_run_rm_runs_a_program_that_names_a_protected_folder_or_command() {
+  assert_same "$(printf 'ask %s\n' "${HC_RUN_PROTECTED[@]}")" "$(decisions_for "${HC_RUN_PROTECTED[@]}")"
+}
+
+function test_allows_a_read_or_a_run_of_a_program_in_the_system_folders() {
+  assert_same "$(printf 'allow %s\n' "${SYSTEM_PROGRAMS[@]}")" "$(decisions_for "${SYSTEM_PROGRAMS[@]}")"
 }
 
 function test_asks_before_a_read_of_the_folder_that_holds_the_pi_auth_file() {
@@ -1116,6 +1176,14 @@ function test_asks_before_a_tmux_command_with_no_socket_after_another_command_or
   assert_same "$(printf 'ask %s\n' "${LATER_PLAIN_TMUX_COMMANDS[@]}")" "$(decisions_for "${LATER_PLAIN_TMUX_COMMANDS[@]}")"
 }
 
+function test_allows_a_tmux_command_that_only_reads_the_server_of_the_user() {
+  assert_same "$(printf 'allow %s\n' "${READ_ONLY_TMUX_COMMANDS[@]}")" "$(decisions_for "${READ_ONLY_TMUX_COMMANDS[@]}")"
+}
+
+function test_asks_before_a_tmux_read_that_runs_a_shell_command_or_a_second_tmux_command() {
+  assert_same "$(printf 'ask %s\n' "${TMUX_READS_THAT_RUN_MORE[@]}")" "$(decisions_for "${TMUX_READS_THAT_RUN_MORE[@]}")"
+}
+
 function test_asks_before_a_bare_tmux_between_two_separators_later_in_the_line() {
   assert_same "$(printf 'ask %s\n' "${BARE_TMUX_BETWEEN_SEPARATORS[@]}")" "$(decisions_for "${BARE_TMUX_BETWEEN_SEPARATORS[@]}")"
 }
@@ -1133,7 +1201,7 @@ function test_still_asks_before_any_other_brew_command_also_beside_one_that_only
 }
 
 function test_reports_pi_as_blocked_while_an_ask_waits_for_the_user() {
-  assert_same "blocked status rmdir build" "$(decisions_for "status rmdir build")"
+  assert_same "blocked status trash build" "$(decisions_for "status trash build")"
 }
 
 # Prints "<decision> <command>" for each argument, from the decisions of

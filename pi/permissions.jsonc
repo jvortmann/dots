@@ -13,15 +13,9 @@
   "authorizerChain": ["permission-authorizer"],
   "permission": {
     "*": "allow",
-    "read": "allow",
-    "grep": "allow",
-    "find": "allow",
-    "ls": "allow",
 
     // MCP tools run through pi's built-in support, as mcp__<server>__<tool>.
-    // Scripts, search and the calls to each server run without a prompt.
-    "codemode": "allow",
-    "tool_search": "allow",
+    // The calls to each server run without a prompt.
     "mcp": {
       "*": "allow"
     },
@@ -89,36 +83,6 @@
       "command ?'*": "ask", "exec ?'*": "ask",
       "command ?\"*": "ask", "exec ?\"*": "ask",
       "command /*": "ask", "exec /*": "ask",
-      "git status*": "allow",
-      "git diff*": "allow",
-      "git log*": "allow",
-      "git show*": "allow",
-      "git branch*": "allow",
-      "git reflog*": "allow",
-      "cat *": "allow",
-      "awk *": "allow",
-      "grep *": "allow",
-      "rg *": "allow",
-      "ls *": "allow",
-      "head *": "allow",
-      "tail *": "allow",
-      "wc *": "allow",
-      "find *": "allow",
-      "pwd": "allow",
-      "pwd *": "allow",
-      "echo *": "allow",
-      "which *": "allow",
-      "type *": "allow",
-      "mkdir -p *": "allow",
-      "pbcopy": "allow",
-      "pbcopy *": "allow",
-      "printf *": "allow",
-      "npm *": "allow",
-      "node *": "allow",
-      "npx *": "allow",
-      "sed *": "allow",
-      "make": "allow",
-      "make *": "allow",
       // A tmux command with no socket goes to the server of the user, so it
       // asks. A test names its own server with -L or -S, so that form runs,
       // also by a full path. A socket in /tmp/tmux-* belongs to the server of
@@ -126,6 +90,17 @@
       // the test servers further down. Rules further down also ask for the
       // default server.
       "tmux*": "ask",
+      // A tmux command that only reads the server of the user runs. A `#(`
+      // runs a shell command, and a quoted or escaped `;` starts a second
+      // tmux command, so each asks again.
+      "tmux -V": "allow",
+      "tmux ls": "allow", "tmux ls *": "allow",
+      "tmux list-sessions*": "allow", "tmux list-windows*": "allow", "tmux list-panes*": "allow",
+      "tmux list-keys*": "allow", "tmux list-commands*": "allow", "tmux has*": "allow",
+      "tmux show -*": "allow", "tmux show-options*": "allow", "tmux show-hooks*": "allow",
+      "tmux display -p *": "allow", "tmux display-message -p *": "allow",
+      "tmux *#(*": "ask",
+      "tmux *;*": "ask",
       "tmux -L ?*": "allow",
       "tmux -S ?*": "allow",
       "tmux -S /tmp/tmux-*": "ask",
@@ -142,9 +117,6 @@
       "tmux * kill-session*": "ask",
       "/*/tmux * kill-server*": "ask",
       "/*/tmux * kill-session*": "ask",
-      "jira *": "allow",
-      "gh *": "allow",
-      "gob *": "allow",
       // Shutdown stops the jobs of every folder, so it asks. The other gob
       // commands run.
       "gob shutdown*": "ask",
@@ -175,16 +147,16 @@
       "*/skills/impeccable/scripts/impeccable detect*file:*": "ask",
       "*/skills/impeccable/scripts/impeccable doctor*--fix*": "ask",
 
-      // A delete of a folder asks, in every spelling: rm, rmdir, trash,
-      // find -delete and git clean. The forms by `command`, `exec` or a full
-      // path come further down, after the temp allows.
+      // A delete of a folder asks, in every spelling: rm, trash, find -delete
+      // and git clean. The forms by `command`, `exec` or a full path come
+      // further down, after the temp allows. rmdir runs, because it deletes
+      // only an empty folder.
       "rm -r*": "ask",
       "rm -R*": "ask",
       "rm -fr*": "ask",
       "rm -fR*": "ask",
       "rm -f -r*": "ask",
       "rm --recursive*": "ask",
-      "rmdir*": "ask",
       "trash*": "ask",
       "find * -delete*": "ask",
       "git clean*": "ask",
@@ -209,16 +181,12 @@
       "rm -R* /private/var/folders/*/T/*": "allow",
       "rm -fr* /private/var/folders/*/T/*": "allow",
       "rm -fR* /private/var/folders/*/T/*": "allow",
-      "rmdir /tmp/*": "allow",
       "trash /tmp/*": "allow",
       "find /tmp/* -delete": "allow",
-      "rmdir /private/tmp/*": "allow",
       "trash /private/tmp/*": "allow",
       "find /private/tmp/* -delete": "allow",
-      "rmdir /var/folders/*/T/*": "allow",
       "trash /var/folders/*/T/*": "allow",
       "find /var/folders/*/T/* -delete": "allow",
-      "rmdir /private/var/folders/*/T/*": "allow",
       "trash /private/var/folders/*/T/*": "allow",
       "find /private/var/folders/*/T/* -delete": "allow",
       "rm -? \"/tmp/scratch/?*": "allow",
@@ -227,7 +195,6 @@
       "rm -R* * ?*": "ask",
       "rm -fr* * ?*": "ask",
       "rm -fR* * ?*": "ask",
-      "rmdir * ?*": "ask",
       "trash * ?*": "ask",
       "find * * -delete": "ask",
       // A tab between two targets also starts a second target.
@@ -337,6 +304,10 @@
       "brew search *": "allow",
       "brew deps *": "allow",
       "brew outdated": "allow", "brew outdated *": "allow",
+      // These flags open a browser or fetch from the network, so they ask.
+      "brew info *--github*": "ask",
+      "brew deps *--graph*": "ask",
+      "brew outdated *--fetch-HEAD*": "ask",
       "mise install*": "ask",
       "command mise install*": "ask", "exec mise install*": "ask",
       "mise use*": "ask",
@@ -462,7 +433,6 @@
       "rm -R*..*": "ask",
       "rm -fr*..*": "ask",
       "rm -fR*..*": "ask",
-      "rmdir *..*": "ask",
       "trash *..*": "ask",
       "find *..* -delete": "ask",
 
@@ -479,7 +449,6 @@
       "/*/rm -R*": "ask",
       "/*/rm -fr*": "ask",
       "/*/rm -fR*": "ask",
-      "command rmdir*": "ask", "exec rmdir*": "ask",
       "command trash*": "ask", "exec trash*": "ask",
       "command find * -delete*": "ask", "exec find * -delete*": "ask",
       "/*/find * -delete*": "ask",
@@ -505,13 +474,16 @@
       // allowed. external_directory also asks for most of these searches, so
       // such a command can ask twice. The rules stay. The extension does not
       // check the folder that `rg --files` lists, or a bare `$HOME` or
-      // `${HOME}`.
+      // `${HOME}`. It checks a bare `~`, so only `rg --files` needs a `~`
+      // rule, and the `~` operator of awk runs.
       "find / *": "ask",
       "command find / *": "ask", "exec find / *": "ask",
       "rg *--files* / *": "ask",
       "rg *--files* \"${HOME}\" *": "ask",
-      "* ~": "ask",
-      "* ~ *": "ask",
+      "rg *--files* ~": "ask",
+      "rg *--files* ~ *": "ask",
+      "rg ~ *--files*": "ask",
+      "rg * ~ *--files*": "ask",
       "* ~/": "ask",
       "* ~/ *": "ask",
       "* $HOME": "ask",
@@ -638,6 +610,23 @@
       "*rm -?? \"$HOME/Library*": "deny",
       "*rm -? /Users/*/Library*": "deny",
       "*rm -?? /Users/*/Library*": "deny",
+      // The `--rm -- /bin` text of `hc run --rm -- /bin/echo` matches the rm
+      // denies, so that form runs. A program that names a protected folder or
+      // command asks, as it does without `--rm`. That covers `~`, HOME,
+      // /Users/, Library, the impeccable script and the UI control words. A
+      // program that holds `rm ` keeps the deny.
+      "hc *--rm -- /bin/*": "allow",
+      "*/hc *--rm -- /bin/*": "allow",
+      "*hc *--rm -- /bin/*~*": "ask",
+      "*hc *--rm -- /bin/*HOME*": "ask",
+      "*hc *--rm -- /bin/*/Users/*": "ask",
+      "*hc *--rm -- /bin/*Library*": "ask",
+      "*hc *--rm -- /bin/*/skills/impeccable/*": "ask",
+      "*hc *--rm -- /bin/*System Events*": "ask",
+      "*hc *--rm -- /bin/*CGEvent*": "ask",
+      "*hc *--rm -- /bin/*postToPid*": "ask",
+      "*hc *--rm -- /bin/*AXUIElement*": "ask",
+      "*--rm -- /bin/*rm *": "deny",
 
       // Every deny sits below every allow, because the last pattern that
       // matches wins. A `-*` form catches a flag before the subcommand, as in
@@ -708,6 +697,13 @@
       "/private/tmp/*": "allow",
       "/var/folders/*/T/*": "allow",
       "/private/var/folders/*/T/*": "allow",
+
+      // An agent runs and reads the programs of macOS, also by a full path. macOS
+      // keeps these folders read-only.
+      "/bin/*": "allow",
+      "/usr/bin/*": "allow",
+      "/usr/sbin/*": "allow",
+      "/usr/libexec/*": "allow",
 
       // Screenshots and downloads are what a user most often hands an agent.
       // Rule keys get no ~ expansion, and * stands for the user so the file
@@ -794,7 +790,13 @@
       "~/Library/Caches": "allow",
       "~/Library/Caches/*": "allow",
       "~/.config/lazygit": "allow",
-      "~/.config/lazygit/*": "allow"
+      "~/.config/lazygit/*": "allow",
+      "/Applications": "allow",
+      "/Applications/*": "allow",
+      "~/.local/bin": "allow",
+      "~/.local/bin/*": "allow",
+      "~/.local/share/herdr-core": "allow",
+      "~/.local/share/herdr-core/*": "allow"
     }
   }
 }
