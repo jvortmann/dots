@@ -65,10 +65,82 @@ test("a wrapper is denied when the policy denies a path that its shell program n
   assert.deepEqual(decide(wrapperAsk("bash -c 'cat /etc/x'", "cat /etc/x"), policy(states)), { kind: "deny" });
 });
 
+test("a wrapper inside the shell program of a wrapper takes the decision of the command that it runs", { skip }, () => {
+  const states = { make: "allow", "env B=1 make": floored("make"), ...openPaths("env", "B=1", "1", "make") };
+  assert.deepEqual(decide(wrapperAsk("timeout 5 bash -c 'env B=1 make'", "env B=1 make"), policy(states)), { kind: "allow" });
+});
+
+test("a wrapper inside the shell program of a wrapper is denied when the policy denies the command that it runs", { skip }, () => {
+  const states = { "git stash": "deny", "env B=1 git stash": floored("git stash") };
+  assert.deepEqual(decide(wrapperAsk("bash -c 'env B=1 git stash'", "env B=1 git stash"), policy(states)), { kind: "deny" });
+});
+
+test("a wrapper that a rule asks for still asks when another wrapper runs it", { skip }, () => {
+  const sudo = { state: "ask", matchedPattern: "sudo*", executedUnit: "make" };
+  const states = { make: "allow", "sudo make": sudo, ...openPaths("sudo", "make") };
+  const asks = [
+    ["env A=1 sudo make", "make"],
+    ["timeout 5 sudo make", "make"],
+    ["bash -c 'sudo make'", "sudo make"],
+  ];
+  for (const [command, executed] of asks) {
+    assert.deepEqual(decide(wrapperAsk(command, executed), policy(states)), { kind: "defer" }, command);
+  }
+});
+
+test("a wrapper that the policy denies is denied when another wrapper runs it", { skip }, () => {
+  const doas = { state: "deny", matchedPattern: "doas*", executedUnit: "make" };
+  const states = { make: "allow", "doas make": doas, ...openPaths("doas", "make") };
+  const denies = [
+    ["env A=1 doas make", "make"],
+    ["timeout 5 doas make", "make"],
+    ["env A=1 /usr/bin/doas make", "make"],
+    ["bash -c 'doas make'", "doas make"],
+  ];
+  for (const [command, executed] of denies) {
+    assert.deepEqual(decide(wrapperAsk(command, executed), policy(states)), { kind: "deny" }, command);
+  }
+});
+
+test("a wrapper that another wrapper runs by its full path takes the decision of its plain name", { skip }, () => {
+  const states = {
+    make: "allow",
+    "/usr/bin/nice make": { state: "ask", matchedPattern: "/*", executedUnit: "make" },
+    "nice make": { state: "allow", matchedPattern: "*", executedUnit: "make" },
+  };
+  assert.deepEqual(decide(wrapperAsk("env A=1 /usr/bin/nice make", "make"), policy(states)), { kind: "allow" });
+});
+
+test("a wrapper runs a command whose words name a wrapper that the policy denies", { skip }, () => {
+  const states = { "echo doas make": "allow", "doas make": { state: "deny", matchedPattern: "doas*", executedUnit: "make" } };
+  assert.deepEqual(decide(wrapperAsk("env A=1 echo doas make", "echo doas make"), policy(states)), { kind: "allow" });
+});
+
 test("in a chain a wrapper lets only its own command run", { skip }, () => {
   const ask = wrapperAsk("env FOO=bar make", "make");
   ask.accessIntent.askingUnits.push({ command: "rm -rf build", matchedPattern: "rm -* * ?*" });
   assert.deepEqual(decide(ask, policy({ make: "allow" })), { kind: "allow_units", units: ["env FOO=bar make"] });
+});
+
+test("in a chain each wrapper takes the decision of the command that it runs", { skip }, () => {
+  const ask = wrapperAsk("env A=1 make", "make");
+  ask.accessIntent.askingUnits.push({ command: "timeout 5 env B=1 make", matchedPattern: INDIRECTION });
+  const states = { make: "allow", "timeout 5 env B=1 make": floored("make") };
+  assert.deepEqual(decide(ask, policy(states)), { kind: "allow" });
+});
+
+test("in a chain a wrapper is denied when the policy denies the command that it runs", { skip }, () => {
+  const ask = wrapperAsk("env A=1 make", "make");
+  ask.accessIntent.askingUnits.push({ command: "nohup env B=1 git stash", matchedPattern: INDIRECTION });
+  const states = { make: "allow", "git stash": "deny", "nohup env B=1 git stash": floored("git stash") };
+  assert.deepEqual(decide(ask, policy(states)), { kind: "deny" });
+});
+
+test("in a chain a wrapper that a rule asks for still asks", { skip }, () => {
+  const ask = wrapperAsk("env A=1 make", "make");
+  ask.accessIntent.askingUnits.push({ command: "sudo make", matchedPattern: "sudo*" });
+  const states = { make: "allow", "sudo make": { state: "ask", matchedPattern: "sudo*", executedUnit: "make" } };
+  assert.deepEqual(decide(ask, policy(states)), { kind: "allow_units", units: ["env A=1 make"] });
 });
 
 test("a cleanup that removes only temp files runs", { skip }, () => {
@@ -232,11 +304,26 @@ function fakePi() {
   return { emit: (event, data) => run(listeners, event, data), fire: (event) => run(handlers, event, { type: event }, {}) };
 }
 
+// The rules of the policy that allow each path.
+function openPaths(...paths) {
+  return Object.fromEntries(paths.map((path) => [`path ${path}`, "allow"]));
+}
+
+// The answer of the policy for a wrapper that runs the given command.
+function floored(executed) {
+  return { state: "ask", matchedPattern: INDIRECTION, executedUnit: executed };
+}
+
 // A policy query that answers each bash command from a table, and ask for the
 // rest. A key "<agent>: <command>" holds the rule of one agent, and a key
-// "<surface> <path>" the rule of a path.
+// "<surface> <path>" the rule of a path. A value is a state, or a full answer.
 function policy(states) {
   const state = (surface, value, agent) =>
     surface === "bash" ? (agent ? states[`${agent}: ${value}`] : states[value]) : states[`${surface} ${value}`];
-  return { checkPermission: (surface, value, agent) => ({ state: state(surface, value, agent) ?? "ask" }) };
+  return {
+    checkPermission: (surface, value, agent) => {
+      const answer = state(surface, value, agent) ?? "ask";
+      return typeof answer === "string" ? { state: answer } : answer;
+    },
+  };
 }

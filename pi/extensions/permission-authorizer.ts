@@ -81,11 +81,17 @@ function unitState(command: string, matchedPattern: string | undefined, details:
   const plain = plainSpelling(command);
   if (plain === command) return wrappedState(command, details, query);
   if (plain === undefined) return "ask";
-  const agent = details.agentName ?? undefined;
+  return respelledState(commandState(plain, details.agentName ?? undefined, query), matchedPattern);
+}
+
+// The policy state of a command. A wrapper takes the state of the command
+// that it runs. Each wrapper runs a shorter text, so the walk ends.
+function commandState(command: string, agent: string | undefined, query: Query): string {
+  const plain = plainSpelling(command);
+  if (plain === undefined) return "ask";
   const check = query.checkPermission("bash", plain, agent);
   const floored = WRAPPER_FLOORS.includes(check.matchedPattern ?? "") && check.executedUnit;
-  const state = floored ? innerState(plain, check.executedUnit ?? "", agent, query) : check.state;
-  return respelledState(state, matchedPattern);
+  return floored ? innerState(plain, check.executedUnit ?? "", agent, query) : check.state;
 }
 
 // The state of a plain name, for the name as typed. A deny decides. An allow
@@ -121,24 +127,54 @@ function plainSpelling(command: string): string | undefined {
 }
 
 // The policy state of the command that a wrapper unit runs. gotgenes names
-// that command only for the unit that its ask is about.
+// that command only for the unit that its ask is about. For each other unit,
+// the link queries the policy.
 function wrappedState(command: string, details: Details, query: Query): string {
   const request = details.payload?.request;
-  if (command !== request?.value || !request.executedUnit) return "ask";
-  if (![...WRAPPER_FLOORS, ...SPELLING_RULES].includes(request.matchedPattern ?? "")) return "ask";
-  return innerState(command, request.executedUnit, details.agentName ?? undefined, query);
+  const agent = details.agentName ?? undefined;
+  const check = command === request?.value ? request : query.checkPermission("bash", command, agent);
+  if (!check?.executedUnit) return "ask";
+  if (![...WRAPPER_FLOORS, ...SPELLING_RULES].includes(check.matchedPattern ?? "")) return "ask";
+  return innerState(command, check.executedUnit, agent, query);
 }
 
 // A deny of the plain name of the command decides, whatever the spelling.
 function innerState(command: string, executed: string, agent: string | undefined, query: Query): string {
   const plain = plainSpelling(executed);
-  const state = plain === undefined ? "ask" : query.checkPermission("bash", plain, agent).state;
+  const state = commandState(executed, agent, query);
   const words = shellWords(executed);
   const paths = !words ? "ask" : command.endsWith(` ${executed}`) ? "allow" : pathState(words, agent, query);
-  if (state === "deny" || paths === "deny") return "deny";
-  if (HIDDEN_COMMAND.test(command) || paths !== "allow") return "ask";
+  const layers = layerState(command, executed, agent, query);
+  if ([state, paths, layers].includes("deny")) return "deny";
+  if (HIDDEN_COMMAND.test(command) || paths !== "allow" || layers !== "allow") return "ask";
   if (plain === executed) return state;
   return respelledState(state, query.checkPermission("bash", executed, agent).matchedPattern);
+}
+
+// Each wrapper between the outer wrapper and the command keeps its own rule.
+// The link queries the plain spelling of the text from each later word. That
+// text is such a wrapper when it runs the same command.
+function layerState(command: string, executed: string, agent: string | undefined, query: Query): string {
+  const states = laterWords(command)
+    .flatMap((text) => plainSpelling(text) ?? [])
+    .map((text) => query.checkPermission("bash", text, agent))
+    .filter((check) => check.executedUnit === executed)
+    .map((check) => (WRAPPER_FLOORS.includes(check.matchedPattern ?? "") ? "allow" : check.state));
+  return strictest(states);
+}
+
+// The text that starts at each later word of the command. A space inside
+// quotes does not start a word.
+function laterWords(command: string): string[] {
+  const texts: string[] = [];
+  let quote = "";
+  for (let i = 1; i < command.length; i++) {
+    const char = command[i - 1];
+    if (quote) quote = char === quote ? "" : quote;
+    else if (char === "'" || char === '"') quote = char;
+    else if (/\s/.test(char) && !/\s/.test(command[i])) texts.push(command.slice(i));
+  }
+  return texts;
 }
 
 // A wrapper such as `bash -c '...'` runs a shell program. The policy sees that
@@ -169,6 +205,10 @@ function pathState(words: string[], agent: string | undefined, query: Query): st
       query.checkPermission("path", path, agent).state,
       ...(OUTSIDE_PATH.test(path) ? [query.checkPermission("external_directory", path, agent).state] : []),
     ]);
+  return strictest(states);
+}
+
+function strictest(states: string[]): string {
   return states.includes("deny") ? "deny" : states.every((state) => state === "allow") ? "allow" : "ask";
 }
 
