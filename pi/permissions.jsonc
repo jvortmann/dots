@@ -330,6 +330,13 @@
       "command sudo*": "ask", "exec sudo*": "ask",
       "brew*": "ask",
       "command brew*": "ask", "exec brew*": "ask",
+      // A brew command that only reads runs with no ask.
+      "brew --version": "allow",
+      "brew list": "allow", "brew list *": "allow",
+      "brew info *": "allow",
+      "brew search *": "allow",
+      "brew deps *": "allow",
+      "brew outdated": "allow", "brew outdated *": "allow",
       "mise install*": "ask",
       "command mise install*": "ask", "exec mise install*": "ask",
       "mise use*": "ask",

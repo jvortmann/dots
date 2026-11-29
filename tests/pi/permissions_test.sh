@@ -255,6 +255,18 @@ ASKED_COMMANDS=(
   "curl -d a z" "defaults write x y z" "osascript -e 'beep'" "cliclick c:1,2" "screencapture /tmp/s.png"
   "find / -name hc"
 )
+READ_ONLY_BREWS=(
+  "brew --version" "brew list" "brew list --versions" "brew info node" "brew info --install" "brew search ripgrep"
+  "brew deps node" "brew outdated" "brew outdated --greedy" "cd repo && brew info node" "brew list; brew outdated"
+  "brew deps node | head" "/opt/homebrew/bin/brew list" "\\brew info node" "env HOMEBREW_NO_COLOR=1 brew list"
+)
+CHANGING_BREWS=(
+  "brew install x" "brew upgrade" "brew uninstall x" "brew tap x/y" "brew update" "brew cleanup" "brew --prefix"
+  "brew -v install x" "brew --version install x" "brew list; brew install x" "cd repo && brew info x && brew upgrade"
+  "brew info x | brew uninstall x" "/opt/homebrew/bin/brew install x" "command brew list" 'brew info $(brew install x)'
+  'brew info `brew install x`' "bash -c 'brew list; brew install x'" "brew list || brew install x" "brew list & brew install x"
+  $'brew list\nbrew install x'
+)
 FOLDER_DELETES=(
   "rm -rf src" "rm -R src" "rm -fr src" "rm -fR src" "rm -f -r src" "rm --recursive src" "rmdir src" "trash src"
   "find src -delete" "git clean -fd" "git -C repo clean -fd"
@@ -494,7 +506,7 @@ function set_up_before_script() {
     "${SCRATCH_PKILLS[@]}" "${WORK_FOLDER_PKILLS[@]}" "${SOCKET_PKILLS[@]}" "${CHAINED_PKILLS[@]}" "${SECOND_PATTERN_PKILLS[@]}" "${CLIMBING_PKILLS[@]}" "${SCRATCH_ROOT_PKILLS[@]}" "${REDIRECT_SIGN_PKILLS[@]}" \
     "${TEST_SERVER_STOPS[@]}" "${TEST_SOCKET_PATH_STOPS[@]}" "${OTHER_SERVER_STOPS[@]}" "${DEFAULT_SERVER_COMMANDS[@]}" "${CLIMBING_SERVER_STOPS[@]}" "${CHAINED_SERVER_STOPS[@]}" "${TEST_SERVER_BESIDE_COMMANDS_THAT_RUN[@]}" "${TEST_STOPS_BESIDE_ANOTHER_COMMAND[@]}" \
     "${TEST_SERVER_COMMANDS[@]}" "${PLAIN_TMUX_COMMANDS[@]}" "${LATER_PLAIN_TMUX_COMMANDS[@]}" "${BARE_TMUX_BETWEEN_SEPARATORS[@]}" "${TMUX_PATHS[@]}" \
-    "status rmdir build" \
+    "${READ_ONLY_BREWS[@]}" "${CHANGING_BREWS[@]}" "status rmdir build" \
     > "$decisions"
   while IFS= read -r line; do
     DECIDED[=${line#* }]=${line%% *}
@@ -1083,6 +1095,14 @@ function test_asks_before_a_bare_tmux_between_two_separators_later_in_the_line()
 
 function test_still_allows_a_command_on_a_path_with_tmux_in_it() {
   assert_same "$(printf 'allow %s\n' "${TMUX_PATHS[@]}")" "$(decisions_for "${TMUX_PATHS[@]}")"
+}
+
+function test_allows_a_brew_command_that_only_reads() {
+  assert_same "$(printf 'allow %s\n' "${READ_ONLY_BREWS[@]}")" "$(decisions_for "${READ_ONLY_BREWS[@]}")"
+}
+
+function test_still_asks_before_any_other_brew_command_also_beside_one_that_only_reads() {
+  assert_same "$(printf 'ask %s\n' "${CHANGING_BREWS[@]}")" "$(decisions_for "${CHANGING_BREWS[@]}")"
 }
 
 function test_reports_pi_as_blocked_while_an_ask_waits_for_the_user() {
