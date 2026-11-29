@@ -380,6 +380,7 @@ the commit-msg hook on a message.
 
 - **Search with `rg`** (ripgrep), never `grep`, for content search in bash
 - **Keep a blocked command out of a bash line**. The policy parses the line and checks each command that the shell runs. It skips a comment, a quoted heredoc, a single-quoted string and a search argument, so `rg kill x` runs. It checks a command inside `$( )` or backticks, also in a double-quoted string. In an unquoted heredoc it checks `$( )` only. Put text that holds `$( )` or a backtick in a file with the write or edit tool
+- **Keep test strings and command lists plain.** Test strings and probe commands, such as `~/Pictures` or `/usr/bin/git commit`, go in a file. Write the file with the write tool in your scratch folder and pass it. In an argument of `printf`, `node -e` or a script, the policy can read that text as a path or a command. Run a list of commands directly in the bash call, not inside `bash -c`. Use `bash -c` only when a tool needs one command string, as `xargs` does
 - **Never `cd` to the current working directory** — see Directory (never fabricate a `cd`) under Prohibited Operations. This is an absolute rule, checked before every tool call, not just a style preference
 
 ### Documentation and comments
