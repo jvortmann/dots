@@ -30,9 +30,10 @@ Skills live at `$PI_CODING_AGENT_DIR/skills/<name>/SKILL.md`. Read that path,
 and resolve it with `realpath` when the read tool asks for permission. Never
 search the disk for a skill.
 
-No person can answer an ask in a subagent, so the policy blocks it. When a
-deny or an ask blocks any other path or command, stop the work that needs
-it. Name the path or the command under Notes in the report. Never do the same
+An ask in a subagent opens in the main session, and the user answers it. A
+deny, a refused ask, or an ask with no UI session blocks the call. When a
+block stops a call to any other path or command, stop the work that needs it. Name the
+path or the command under Notes in the report. Never do the same
 work another way, such as `cat`, `python3` or a heredoc in bash.
 
 ## Read the source first

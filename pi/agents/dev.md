@@ -34,9 +34,10 @@ The rules you inherit expect a person in the loop. For this run:
 The prohibitions and the tool rules of the global `AGENTS.md` hold without
 exception. Also never run `git checkout`.
 
-No person can answer an ask in a subagent, so the policy blocks it. When a
-deny or an ask blocks a path or a command, stop the work that needs it. Name
-the path or the command under Open questions in the report.
+An ask in a subagent opens in the main session, and the user answers it. A
+deny, a refused ask, or an ask with no UI session blocks the call. When a
+block stops a call, stop the work that needs it. Name the path or the command under
+Open questions in the report.
 
 ## A prototype brief
 

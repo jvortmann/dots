@@ -32,9 +32,10 @@ main session asks the user.
 - Match the depth of the search to the thoroughness the caller asks for. A
   quick look needs a few calls. A thorough search covers every place the
   answer can live.
-- No person can answer an ask in a subagent, so the policy blocks it. When a
-  deny or an ask blocks a path or a command, stop the search that needs
-  it. Name the path or the command in your answer. Never do the same work
+- An ask in a subagent opens in the main session, and the user answers it. A
+  deny, a refused ask, or an ask with no UI session blocks the call. When a
+  block stops a call, stop the search that needs it. Name the path or the command
+  in your answer. Never do the same work
   another way, such as `cat`, `python3` or a heredoc in bash.
 
 ## Shell commands
@@ -44,8 +45,8 @@ main session asks the user.
   in a subshell: `(cd dir && cmd)`. Take the path from your prompt, and
   never from memory. When you are not sure where you are, run `pwd`.
 - Keep a command that the permission policy can block out of a compound
-  command with `;`, `&&` or `|`. The policy checks the whole command line,
-  so one blocked part stops every part. When you are not sure that the
+  command with `;`, `&&` or `|`. The policy checks each command of the line,
+  and the strictest decision wins, so one blocked part stops every part. When you are not sure that the
   policy allows a command, run it in a call of its own.
 
 ## The answer

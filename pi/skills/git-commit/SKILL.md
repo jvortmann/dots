@@ -84,9 +84,9 @@ Good: Raise the pi version in settings
 ## Check the draft
 
 Write the draft to a temporary file with the write tool, and run both
-checks against it. Never write it with a heredoc in bash. The policy reads
-every word of a bash line. A word of the message can trip a deny or an ask
-there.
+checks against it. Never write it with a heredoc in bash. An
+unquoted heredoc runs a `$( )` or a backtick in the message. The policy
+checks a `$( )` command there. That command can trip a deny or an ask.
 
 Give the file a `.txt` name. `ste-lint` skips a name such as `x.msg`, or one
 with no extension, and passes its text with no check. This holds for each

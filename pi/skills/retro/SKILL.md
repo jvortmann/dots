@@ -50,7 +50,7 @@ judgement call gets a written rule. A check beats a rule, because an agent
 may skip a rule and cannot skip a check. This step chooses between a check
 and a rule. In this setup a check is one of:
 
-- A rule in `pi/pi-permissions.jsonc`, with a row in
+- A rule in `pi/permissions.jsonc`, with a row in
   `tests/pi/permissions_test.sh`.
 - A script.
 - A test.

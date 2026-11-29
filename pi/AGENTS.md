@@ -33,7 +33,7 @@ and any request outside the learning, follows every rule in this file.
 - **NO stash** — never `git stash`, in any form, `list` included. No task needs it.
 - **NO history/ref destruction** — never delete branches or tags, or change history
 - **NO delete that can lose data for good** — files with no backup, system files, or what cannot come back. A delete under `/tmp`, `/private/tmp` or the expanded `$TMPDIR` path is free. So is a scratch folder that you delete as the next rule says. Any other delete goes through the approval prompt of the policy. Never work around a deny or an ask with another command.
-- **Scratch folders go under `/tmp/scratch`** — make one with `mkdir -p /tmp/scratch && mktemp -d /tmp/scratch/<task>.XXXXXX`, not a plain `mktemp -d`, which uses `$TMPDIR`. Delete it by the literal path that `mktemp` printed, or by `"/tmp/scratch/${name:?}"`, which stops when `name` is empty. Keep only the name in the variable, not the whole path. The policy reads only the command text, so a plain `$name` asks, and in a subagent an ask blocks. Find a leftover process with `pgrep -fl /tmp/scratch/`, and end it with `~/.config/pi/end-scratch-processes.sh <pid>...`, never with `kill`.
+- **Scratch folders go under `/tmp/scratch`** — make one with `mkdir -p /tmp/scratch && mktemp -d /tmp/scratch/<task>.XXXXXX`, not a plain `mktemp -d`, which uses `$TMPDIR`. Delete it by the literal path that `mktemp` printed, or by `"/tmp/scratch/${name:?}"`, which stops when `name` is empty. Keep only the name in the variable, not the whole path. The policy reads only the command text, so a plain `$name` asks, and the user must answer it. Find a leftover process with `pgrep -fl /tmp/scratch/`, and end it with `~/.config/pi/end-scratch-processes.sh <pid>...`, never with `kill`.
 
 Allowed (read-only, anytime): `git status`, `git diff`, `git log`, `git show`, `git branch` (list only), `git reflog`.
 
@@ -379,7 +379,7 @@ the commit-msg hook on a message.
 ### Tools
 
 - **Search with `rg`** (ripgrep), never `grep`, for content search in bash
-- **Keep blocked command words out of a bash line**. The policy reads every word of the command text, also in a comment, a heredoc or a string. A word that it blocks there trips a deny or an ask. Use the write or edit tool for such text, such as a plan note, a test row or a probe. Search for such a word with the grep tool, not with `rg` in bash
+- **Keep a blocked command out of a bash line**. The policy parses the line and checks each command that the shell runs. It skips a comment, a quoted heredoc, a single-quoted string and a search argument, so `rg kill x` runs. It checks a command inside `$( )` or backticks, also in a double-quoted string. In an unquoted heredoc it checks `$( )` only. Put text that holds `$( )` or a backtick in a file with the write or edit tool
 - **Never `cd` to the current working directory** — see Directory (never fabricate a `cd`) under Prohibited Operations. This is an absolute rule, checked before every tool call, not just a style preference
 
 ### Documentation and comments

@@ -63,8 +63,8 @@ tests. Look nowhere else.
 - Use the `read` tool to read a file, and not `cat`, `head` or `tail` in
   bash.
 - Keep a command that the permission policy can block out of a compound
-  command with `;`, `&&` or `|`. The policy checks the whole command line,
-  so one blocked part stops every part. When you are not sure that the
+  command with `;`, `&&` or `|`. The policy checks each command of the line,
+  and the strictest decision wins, so one blocked part stops every part. When you are not sure that the
   policy allows a command, run it in a call of its own.
 
 ## The review

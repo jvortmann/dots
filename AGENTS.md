@@ -1,7 +1,7 @@
 # Tests
 
 The tests live in `tests/`, in a layout that matches the files they test. For
-example, `pi/pi-permissions.jsonc` has its test in
+example, `pi/permissions.jsonc` has its test in
 `tests/pi/permissions_test.sh`. The JS logic of the Herdr mods and the pi
 extensions has node:test files (`*.test.mjs`). The other tests are bashunit
 shell tests (`*_test.sh`).
