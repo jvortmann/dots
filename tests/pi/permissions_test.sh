@@ -255,6 +255,26 @@ PREFIXED_ASKS=(
   "command kill 1" "exec pkill x" "command sudo ls" "command rm -rf build" "exec trash x" "command find . -delete"
   "command tmux ls"
 )
+SPELLED_DENIES=(
+  "\\git commit -m x" "'git' commit -m x" '"git" stash' "g'it' commit" 'g"it" reset --hard' "/usr/bin/git commit -m x"
+  "/opt/homebrew/bin/git stash" "\\env" "/usr/bin/env" "'printenv'" "command \\git commit" "cwd=/usr/bin exec /usr/bin/git stash"
+  "cd repo && \\git reset --hard" "ls && /usr/bin/git -C repo checkout x" "/usr/bin/timeout 60 bash -c 'git commit'"
+  "\\timeout 60 git stash" "/usr/bin/env FOO=1 git commit -m x" $'g\\\nit commit -m x' $'/usr/bin/git\\\n commit'
+)
+COMPUTED_NAMES=("\$'git' commit" '"$(echo git)" commit' '"$G" commit')
+SPELLED_WRAPPED_DENIES=("env FOO=1 'git' commit" "timeout 5 \\git stash" "cwd=/usr/bin nohup /usr/bin/git commit")
+SPELLED_COMMANDS_THAT_RUN=(
+  "env FOO=1 'ls' x" "cwd=/bin nohup /bin/ls x" "/usr/bin/timeout 5 ls" "/bin/ls x" "\\ls x" "'ls' x" "l's' x"
+  '"echo" hi' "/usr/bin/git status" "/opt/homebrew/bin/rg -n x pi" "/usr/bin/env FOO=1 make" "command \\ls"
+  'FOO="a b" make' "ls && /usr/bin/git diff"
+  "/bin/ls x && /usr/bin/git status" "rm -r /tmp/scratch/a.X && \\ls"
+)
+# shellcheck disable=SC1003
+SPELLED_ASKS=(
+  "/bin/kill 1" "\\kill 1" "'kill' 1" '"kill" 1' "k'ill' 1" 'k\ill 1' "/opt/homebrew/bin/brew install x" "\\rm -rf build"
+  '"rm" -rf build' "cwd=/bin command /bin/kill 1" "exec \\kill 1" "/usr/bin/sudo ls" "cd repo && /bin/kill 1"
+  "/bin/rm -rf /tmp/scratch/a.X"
+)
 JOINED_ASKS=()
 JOINED_DELETES=()
 JOINED_DENIES=()
@@ -441,7 +461,7 @@ function set_up_before_script() {
     'rm -Rf "$HOME"' 'rm -r "$HOME/"' 'rm -r $HOME/*' \
     'rm -r "$d/out"' 'rm -r $d/out' 'cd repo && rm -fR "${out}/cache"' 'rm -R "$HOME/prj/x"' \
     "${SYSTEM_DELETES[@]}" "${LIBRARY_DELETES[@]}" "${TEMP_DELETES[@]}" "${MIXED_DELETES[@]}" "${SEVERAL_TARGET_DELETES[@]}" "${OTHER_TEMP_DELETES[@]}" "${WORKTREE_DELETES[@]}" "${FILE_DELETES[@]}" "${CLIMBING_DELETES[@]}" \
-    "${TEXT_THAT_NAMES_COMMANDS[@]}" "${PREFIXED_DENIES[@]}" "${PREFIXED_ASKS[@]}" "${FOLLOWED_TEMP_DELETES[@]}" "${DANGER_AFTER_TEMP_DELETES[@]}" "${ASKED_AFTER_TEMP_DELETES[@]}" "${JOINED_ASKS[@]}" "${JOINED_DELETES[@]}" "${JOINED_DENIES[@]}" "${JOINED_DUMPS[@]}" "${JOINED_ONE_VARIABLE_READS[@]}" "${DENIED_AFTER_TEMP_DELETES[@]}" "${SCRATCH_DELETES[@]}" "${SCRATCH_EMPTY_NAMES[@]}" "${SCRATCH_GUARDED_DELETES[@]}" \
+    "${TEXT_THAT_NAMES_COMMANDS[@]}" "${PREFIXED_DENIES[@]}" "${PREFIXED_ASKS[@]}" "${SPELLED_DENIES[@]}" "${SPELLED_WRAPPED_DENIES[@]}" "${COMPUTED_NAMES[@]}" "${SPELLED_ASKS[@]}" "${SPELLED_COMMANDS_THAT_RUN[@]}" "${FOLLOWED_TEMP_DELETES[@]}" "${DANGER_AFTER_TEMP_DELETES[@]}" "${ASKED_AFTER_TEMP_DELETES[@]}" "${JOINED_ASKS[@]}" "${JOINED_DELETES[@]}" "${JOINED_DENIES[@]}" "${JOINED_DUMPS[@]}" "${JOINED_ONE_VARIABLE_READS[@]}" "${DENIED_AFTER_TEMP_DELETES[@]}" "${SCRATCH_DELETES[@]}" "${SCRATCH_EMPTY_NAMES[@]}" "${SCRATCH_GUARDED_DELETES[@]}" \
     "${SCRATCH_ROOT_DELETES[@]}" "${TEMP_EMPTY_NAMES[@]}" "${TEMP_GUARDED_DELETES[@]}" "${TEMP_ROOT_DELETES[@]}" \
     "rm -r /tmp/../x; ls" "ls ~/.config/tmux" "rm -r /tmp/out && .pi/skills/impeccable/scripts/impeccable detect" 'rm -rf build && echo $?' "rm -f out.txt; printf '%s' \"\$x\"" "rm -rf build && cd ~" \
     "rm -rf /tmp/out && /usr/bin/find . -name y" "rm -rf build && ls ~/Library/Logs" "rm -rf Game/Library" \
@@ -783,6 +803,26 @@ function test_denies_a_denied_command_that_command_or_exec_runs() {
 
 function test_asks_before_a_command_that_asks_when_command_or_exec_runs_it() {
   assert_same "$(printf 'ask %s\n' "${PREFIXED_ASKS[@]}")" "$(decisions_for "${PREFIXED_ASKS[@]}")"
+}
+
+function test_denies_a_denied_command_when_its_name_has_a_full_path_quotes_or_a_backslash() {
+  assert_same "$(printf 'deny %s\n' "${SPELLED_DENIES[@]}")" "$(decisions_for "${SPELLED_DENIES[@]}")"
+}
+
+function test_denies_a_wrapper_whose_command_is_denied_and_named_with_a_full_path_quotes_or_a_backslash() {
+  assert_same "$(printf 'deny %s\n' "${SPELLED_WRAPPED_DENIES[@]}")" "$(decisions_for "${SPELLED_WRAPPED_DENIES[@]}")"
+}
+
+function test_asks_before_a_command_whose_quoted_name_the_shell_computes() {
+  assert_same "$(printf 'ask %s\n' "${COMPUTED_NAMES[@]}")" "$(decisions_for "${COMPUTED_NAMES[@]}")"
+}
+
+function test_allows_an_allowed_command_when_its_name_has_a_full_path_quotes_or_a_backslash() {
+  assert_same "$(printf 'allow %s\n' "${SPELLED_COMMANDS_THAT_RUN[@]}")" "$(decisions_for "${SPELLED_COMMANDS_THAT_RUN[@]}")"
+}
+
+function test_asks_before_a_command_that_asks_when_its_name_has_a_full_path_quotes_or_a_backslash() {
+  assert_same "$(printf 'ask %s\n' "${SPELLED_ASKS[@]}")" "$(decisions_for "${SPELLED_ASKS[@]}")"
 }
 
 function test_denies_a_git_commit_or_stash_that_follows_a_temp_delete() {

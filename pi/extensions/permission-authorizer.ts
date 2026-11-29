@@ -5,10 +5,16 @@ import { pathToFileURL } from "node:url";
 import { type ExtensionAPI, getAgentDir } from "@earendil-works/pi-coding-agent";
 
 type Verdict = { kind: "allow" | "deny" | "defer" } | { kind: "allow_units"; units: string[] };
-type Query = { checkPermission(surface: string, value?: string, agentName?: string): { state: string } };
+type Query = {
+  checkPermission(
+    surface: string,
+    value?: string,
+    agentName?: string,
+  ): { state: string; matchedPattern?: string; executedUnit?: string };
+};
 type Details = {
   agentName?: string | null;
-  accessIntent?: { askingUnits?: readonly { command: string }[] };
+  accessIntent?: { askingUnits?: readonly { command: string; matchedPattern?: string }[] };
   payload?: { request?: { value?: string; matchedPattern?: string | null; executedUnit?: string | null } };
 };
 
@@ -17,6 +23,14 @@ const WRAPPER_FLOORS = ["<indirection-bash-wrapper>", "<opaque-bash-wrapper>"];
 // These spellings keep the wrapper floor in gotgenes: a computed word, a
 // redirect, or a wrapper that runs a shell.
 const HIDDEN_COMMAND = /[$`\\<>]|(^|\s)(watch|parallel|rush|rust-parallel)(\s|$)/;
+// The rules of the policy that ask for a name with a backslash, a quote or a
+// full path.
+const SPELLING_RULES = ["", "command ", "exec "].flatMap((prefix) =>
+  ["\\*", "'*", '"*', "?\\*", "?'*", '?"*', "/*"].map((rule) => prefix + rule),
+);
+// It stands for a character of the name that the shell computes.
+const COMPUTED = "\0";
+const ASSIGNMENT = /^[A-Za-z_]\w*=/;
 const LITERAL_PATH = /^\/[\w.@%+=:,/-]+$/;
 const SCRATCH_BY_NAME = /^"\/tmp\/scratch\/\$\{[A-Za-z_]\w*:\?\}"$/;
 // Lower case, because the disk of a Mac ignores letter case.
@@ -25,8 +39,8 @@ const TEMP_ROOTS = ["/tmp", "/private/tmp", tmpdir(), "/tmp/scratch", "/private/
 export function decide(details: Details, query: Query): Verdict {
   const units = details.accessIntent?.askingUnits ?? [];
   const allowed: string[] = [];
-  for (const { command } of units) {
-    const state = removesTempOnly(command) ? "allow" : wrappedState(command, details, query);
+  for (const { command, matchedPattern } of units) {
+    const state = removesTempOnly(command) ? "allow" : unitState(command, matchedPattern, details, query);
     if (state === "deny") return { kind: "deny" };
     if (state === "allow") allowed.push(command);
   }
@@ -60,14 +74,68 @@ async function register(sessionId: string): Promise<(() => void) | undefined> {
   }
 }
 
+// A unit whose name is not a plain word takes the decision of its plain name.
+// A wrapper by its plain name takes the decision of the command that it runs.
+function unitState(command: string, matchedPattern: string | undefined, details: Details, query: Query): string {
+  const plain = plainSpelling(command);
+  if (plain === command) return wrappedState(command, details, query);
+  if (plain === undefined) return "ask";
+  const agent = details.agentName ?? undefined;
+  const check = query.checkPermission("bash", plain, agent);
+  const floored = WRAPPER_FLOORS.includes(check.matchedPattern ?? "") && check.executedUnit;
+  const state = floored ? innerState(plain, check.executedUnit ?? "", agent, query) : check.state;
+  return respelledState(state, matchedPattern);
+}
+
+// The state of a plain name, for the name as typed. A deny decides. An allow
+// counts only when one of SPELLING_RULES asked for the typed name. A rule such
+// as `/*/rm -r*` asks on purpose, so its ask stays.
+function respelledState(state: string, typedPattern: string | undefined): string {
+  if (state === "deny") return "deny";
+  return state === "allow" && SPELLING_RULES.includes(typedPattern ?? "") ? "allow" : "ask";
+}
+
+// The command with a plain name for its program, after `command` or `exec`.
+// The name has no quote, no backslash and no folder. It is undefined when the
+// shell computes the name. A command that starts with a variable assignment
+// comes back as it is.
+function plainSpelling(command: string): string | undefined {
+  const start = command.match(/^\s*((command|exec)\s+)?/)?.[0].length ?? 0;
+  let name = "";
+  let quote = "";
+  let end = start;
+  for (; end < command.length && (quote || !/\s/.test(command[end])); end++) {
+    const char = command[end];
+    const computed = quote ? /[$`]/ : /[$`*?[{(<>;&|]/;
+    if (char === quote) quote = "";
+    else if (!quote && (char === "'" || char === '"')) quote = char;
+    else if (char === "\\" && quote !== "'" && command[end + 1] === "\n") end++;
+    else if (char === "\\" && quote !== "'" && (!quote || /[\\"$`]/.test(command[end + 1] ?? ""))) name += command[++end] ?? "";
+    else name += quote !== "'" && computed.test(char) ? COMPUTED : char;
+  }
+  if (ASSIGNMENT.test(command.slice(start, end))) return command;
+  const base = name.slice(name.lastIndexOf("/") + 1);
+  if (quote || !base || base.includes(COMPUTED)) return undefined;
+  return command.slice(0, start) + base + command.slice(end);
+}
+
 // The policy state of the command that a wrapper unit runs. gotgenes names
 // that command only for the unit that its ask is about.
 function wrappedState(command: string, details: Details, query: Query): string {
   const request = details.payload?.request;
   if (command !== request?.value || !request.executedUnit) return "ask";
-  if (!WRAPPER_FLOORS.includes(request.matchedPattern ?? "") || HIDDEN_COMMAND.test(command)) return "ask";
-  if (holdsSeveralCommands(request.executedUnit)) return "ask";
-  return query.checkPermission("bash", request.executedUnit, details.agentName ?? undefined).state;
+  if (![...WRAPPER_FLOORS, ...SPELLING_RULES].includes(request.matchedPattern ?? "")) return "ask";
+  return innerState(command, request.executedUnit, details.agentName ?? undefined, query);
+}
+
+// A deny of the plain name of the command decides, whatever the spelling.
+function innerState(command: string, executed: string, agent: string | undefined, query: Query): string {
+  const plain = plainSpelling(executed);
+  const state = plain === undefined ? "ask" : query.checkPermission("bash", plain, agent).state;
+  if (state === "deny") return "deny";
+  if (HIDDEN_COMMAND.test(command) || holdsSeveralCommands(executed)) return "ask";
+  if (plain === executed) return state;
+  return respelledState(state, query.checkPermission("bash", executed, agent).matchedPattern);
 }
 
 // A wrapper such as `bash -c '...'` runs a shell program. The policy sees that

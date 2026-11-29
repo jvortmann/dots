@@ -69,6 +69,26 @@
       // except the env dump rules. A form such as `/*/rm` covers a full path
       // such as /bin/rm.
       "*": "allow",
+      // A name with a backslash, a quote or a full path matches no rule for
+      // its command. Examples are `\git`, `'git'`, `g'it'` and /usr/bin/git.
+      // So these rules ask for such a name, also after `command` or `exec`.
+      // The link gives the command the decision of its plain name. A later
+      // rule that names the path, such as `/*/rm -r*`, keeps its decision.
+      // The link knows these patterns, so change them in both places.
+      "\\*": "ask",
+      "'*": "ask",
+      "\"*": "ask",
+      "?\\*": "ask",
+      "?'*": "ask",
+      "?\"*": "ask",
+      "/*": "ask",
+      "command \\*": "ask", "exec \\*": "ask",
+      "command '*": "ask", "exec '*": "ask",
+      "command \"*": "ask", "exec \"*": "ask",
+      "command ?\\*": "ask", "exec ?\\*": "ask",
+      "command ?'*": "ask", "exec ?'*": "ask",
+      "command ?\"*": "ask", "exec ?\"*": "ask",
+      "command /*": "ask", "exec /*": "ask",
       "git status*": "allow",
       "git diff*": "allow",
       "git log*": "allow",

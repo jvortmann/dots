@@ -98,6 +98,9 @@ async function fire(event: string, input: unknown) {
 }
 await fire("session_start", { type: "session_start", reason: "startup" });
 await Promise.all(registrations);
+// pi warms the bash parser before the first tool call. Without it, a bash
+// query of the link matches the whole command, and sees no wrapper.
+await (await import(process.env.EXTENSION + "/src/access-intent/bash/parser.ts")).warmBashParser();
 
 let id = 0;
 for (const argument of process.argv.slice(2)) {
