@@ -8,7 +8,10 @@
 // An argument such as `write:/path` checks that path for that tool (write,
 // edit, grep, find or ls), and `external_directory:/path` checks a read. A
 // prefix `cwd=<folder> ` runs the check in a session that works in that
-// folder.
+// folder. A prefix `status ` runs the check in a TUI session, as in the
+// window, and prints "blocked" in place of the decision when the prompt asks
+// pi to report it as blocked, "unblocked" when not, and "noprompt" when no
+// prompt opens. Herdr shows "needs attention" for a blocked pi.
 // Env: EXTENSION is the package folder, POLICY the policy file, and SCRATCH
 // an empty folder.
 import { mkdirSync, symlinkSync } from "node:fs";
@@ -64,6 +67,7 @@ link({
 });
 
 let prompts = 0;
+let blockedPrompts = 0;
 const ctx = {
   cwd: CWD,
   hasUI: true,
@@ -76,7 +80,11 @@ const ctx = {
     select: async () => { prompts++; return undefined; },
     input: async () => undefined,
     confirm: async () => { prompts++; return false; },
-    custom: async () => { prompts++; return undefined; },
+    custom: async (_factory: unknown, options?: { blocked?: { kind?: unknown; message?: unknown } }) => {
+      prompts++;
+      if (typeof options?.blocked?.kind === "string" && typeof options.blocked.message === "string") blockedPrompts++;
+      return undefined;
+    },
   },
   sessionManager: {
     getEntries: () => [],
@@ -104,9 +112,12 @@ await (await import(process.env.EXTENSION + "/src/access-intent/bash/parser.ts")
 
 let id = 0;
 for (const argument of process.argv.slice(2)) {
-  const session = argument.match(/^cwd=(\S+) (.*)$/s);
+  const status = argument.startsWith("status ");
+  const rest = status ? argument.slice("status ".length) : argument;
+  const session = rest.match(/^cwd=(\S+) (.*)$/s);
   ctx.cwd = session ? session[1] : CWD;
-  const check = session ? session[2] : argument;
+  ctx.mode = status ? "tui" : "rpc";
+  const check = session ? session[2] : rest;
   const path = check.match(/^(external_directory|write|edit|grep|find|ls):(\/.*)$/);
   const toolName = !path ? "bash" : path[1] === "external_directory" ? "read" : path[1];
   const input = !path ? { command: check }
@@ -116,10 +127,12 @@ for (const argument of process.argv.slice(2)) {
     : toolName === "find" ? { pattern: "*", path: path[2] }
     : { path: path[2] };
   prompts = 0;
+  blockedPrompts = 0;
   const result = (await fire("tool_call", { type: "tool_call", toolCallId: "call-" + id++, toolName, input })) as
     | { block?: boolean }
     | undefined;
-  const decision = prompts ? "ask" : result?.block ? "deny" : "allow";
+  const decision = status ? (blockedPrompts ? "blocked" : prompts ? "unblocked" : "noprompt")
+    : prompts ? "ask" : result?.block ? "deny" : "allow";
   console.log(decision + " " + argument.replaceAll("\\", "\\\\").replaceAll("\n", "\\n"));
 }
 // The forwarding and heartbeat timers keep the event loop alive.

@@ -41,7 +41,7 @@
     "git:github.com/RielJ/pi-image-preview@main",
     "git:github.com/jvortmann/pi-show-diffs@main",
     "git:github.com/jvortmann/pi-anthropic-console-login",
-    "npm:@gotgenes/pi-permission-system@44.0.2"
+    "npm:@gotgenes/pi-permission-system@46.1.0"
   ],
   "compaction": {
     "enabled": true,

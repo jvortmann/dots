@@ -471,6 +471,7 @@ function set_up_before_script() {
     "${SCRATCH_PKILLS[@]}" "${WORK_FOLDER_PKILLS[@]}" "${SOCKET_PKILLS[@]}" "${CHAINED_PKILLS[@]}" "${SECOND_PATTERN_PKILLS[@]}" "${CLIMBING_PKILLS[@]}" "${SCRATCH_ROOT_PKILLS[@]}" \
     "${TEST_SERVER_STOPS[@]}" "${TEST_SOCKET_PATH_STOPS[@]}" "${OTHER_SERVER_STOPS[@]}" "${DEFAULT_SERVER_COMMANDS[@]}" "${CLIMBING_SERVER_STOPS[@]}" "${CHAINED_SERVER_STOPS[@]}" "${TEST_SERVER_BESIDE_COMMANDS_THAT_RUN[@]}" "${TEST_STOPS_BESIDE_ANOTHER_COMMAND[@]}" \
     "${TEST_SERVER_COMMANDS[@]}" "${PLAIN_TMUX_COMMANDS[@]}" "${LATER_PLAIN_TMUX_COMMANDS[@]}" "${BARE_TMUX_BETWEEN_SEPARATORS[@]}" "${TMUX_PATHS[@]}" \
+    "status rmdir build" \
     > "$decisions"
   while IFS= read -r line; do
     DECIDED[=${line#* }]=${line%% *}
@@ -1031,6 +1032,10 @@ function test_asks_before_a_bare_tmux_between_two_separators_later_in_the_line()
 
 function test_still_allows_a_command_on_a_path_with_tmux_in_it() {
   assert_same "$(printf 'allow %s\n' "${TMUX_PATHS[@]}")" "$(decisions_for "${TMUX_PATHS[@]}")"
+}
+
+function test_reports_pi_as_blocked_while_an_ask_waits_for_the_user() {
+  assert_same "blocked status rmdir build" "$(decisions_for "status rmdir build")"
 }
 
 # Prints "<decision> <command>" for each argument, from the decisions of
