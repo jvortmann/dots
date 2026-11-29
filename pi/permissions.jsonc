@@ -84,23 +84,20 @@
       "command ?'*": "ask", "exec ?'*": "ask",
       "command ?\"*": "ask", "exec ?\"*": "ask",
       "command /*": "ask", "exec /*": "ask",
-      // A git hook and a program in /tmp/scratch run by their path, also in a
-      // subagent. The extension also matches a `~` or `$HOME` path as the
-      // full path. A path that climbs with `..` asks. A hooks folder deeper in
-      // the home folder asks too, such as one in a repository.
+      // A git hook runs by its path, also in a subagent. The link also
+      // matches a `~` or `$HOME` path as the full path. A path that climbs
+      // with `..` asks. A hooks folder deeper in the home folder asks too,
+      // such as one in a repository.
+      //
+      // A program in /tmp/scratch asks by the `/*` rule above, because it can
+      // be a link to any program. The link gives it the decision of its plain
+      // name. A subagent sends the ask to the main session, whose link
+      // decides.
       "/Users/*/.config/git/hooks/*": "allow",
       "\"$HOME/.config/git/hooks/*": "allow",
       "/Users/*/*/.config/git/hooks/*": "ask",
       "/Users/*/.config/git/hooks/*..*": "ask",
       "\"$HOME/.config/git/hooks/*..*": "ask",
-      "/tmp/scratch/*": "allow",
-      "/private/tmp/scratch/*": "allow",
-      "\"/tmp/scratch/*": "allow",
-      "\"/private/tmp/scratch/*": "allow",
-      "/tmp/scratch/*..*": "ask",
-      "/private/tmp/scratch/*..*": "ask",
-      "\"/tmp/scratch/*..*": "ask",
-      "\"/private/tmp/scratch/*..*": "ask",
       // A tmux command with no socket goes to the server of the user, so it
       // asks. A test names its own server with -L or -S, so that form runs,
       // also by a full path. A socket in /tmp/tmux-* belongs to the server of
@@ -286,10 +283,16 @@
       "rm -?? /*/T/? *": "ask",
 
       // Each agent makes its scratch folders in /tmp/scratch. A delete there
-      // by a variable runs, also when the variable can be empty. The user
-      // accepts that an empty name deletes every scratch folder. A parameter
-      // expansion such as `${name:-x}` or a command substitution asks. A
-      // delete of the whole folder by its path asks.
+      // by a variable asks by the first rule below. The link lets it run,
+      // also when the variable can be empty. The user accepts that an empty
+      // name deletes every scratch folder.
+      //
+      // The link asks for a variable that the command sets to a path that
+      // climbs out. It also asks when it cannot judge the value. A parameter
+      // expansion such as `${name:-x}`, a command substitution and a delete of
+      // the whole folder by its path ask. A subagent sends the ask to the main
+      // session.
+      "rm -*/tmp/scratch/*$*": "ask",
       "rm -*/tmp/scratch/${*:-*": "ask",
       "rm -*/tmp/scratch/${*:+*": "ask",
       "rm -*/tmp/scratch/${*:=*": "ask",
@@ -545,21 +548,26 @@
       // one or two characters. Their leading `*` also covers /bin/rm,
       // `command rm` and `exec rm`.
       //
-      // The policy denies a recursive delete of a variable, because an empty
-      // variable turns the target into the root. A path of two or more
-      // characters under the variable asks again.
-      "*rm -r $*": "deny",
-      "*rm -r \"$*": "deny",
-      "*rm -R $*": "deny",
-      "*rm -R \"$*": "deny",
-      "*rm -r? $*": "deny",
-      "*rm -r? \"$*": "deny",
-      "*rm -R? $*": "deny",
-      "*rm -R? \"$*": "deny",
-      "*rm -?r $*": "deny",
-      "*rm -?r \"$*": "deny",
-      "*rm -?R $*": "deny",
-      "*rm -?R \"$*": "deny",
+      // A recursive delete of a variable asks, because an empty variable turns
+      // the target into the root. The link denies it when the command does not
+      // set the variable. When it does, the link puts the value in and decides
+      // the delete. It asks when it is unsure of the value.
+      //
+      // The link lists these patterns, so change them in both places. A
+      // subagent sends the ask to the main session. A path of two or more
+      // characters under the variable asks.
+      "*rm -r $*": "ask",
+      "*rm -r \"$*": "ask",
+      "*rm -R $*": "ask",
+      "*rm -R \"$*": "ask",
+      "*rm -r? $*": "ask",
+      "*rm -r? \"$*": "ask",
+      "*rm -R? $*": "ask",
+      "*rm -R? \"$*": "ask",
+      "*rm -?r $*": "ask",
+      "*rm -?r \"$*": "ask",
+      "*rm -?R $*": "ask",
+      "*rm -?R \"$*": "ask",
       "*rm -r $*/??*": "ask",
       "*rm -r \"$*/??*": "ask",
       "*rm -R $*/??*": "ask",

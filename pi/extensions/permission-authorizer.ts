@@ -5,17 +5,22 @@ import { pathToFileURL } from "node:url";
 import { type ExtensionAPI, getAgentDir } from "@earendil-works/pi-coding-agent";
 
 type Verdict = { kind: "allow" | "deny" | "defer" } | { kind: "allow_units"; units: string[] };
+type Units = readonly { command: string; matchedPattern?: string }[];
 type Query = {
   checkPermission(
     surface: string,
     value?: string,
     agentName?: string,
-  ): { state: string; matchedPattern?: string; executedUnit?: string };
+  ): { state: string; matchedPattern?: string; executedUnit?: string; askingUnits?: Units };
 };
 type Details = {
   agentName?: string | null;
-  accessIntent?: { askingUnits?: readonly { command: string; matchedPattern?: string }[] };
-  payload?: { request?: { value?: string; matchedPattern?: string | null; executedUnit?: string | null } };
+  command?: string;
+  accessIntent?: { askingUnits?: Units };
+  payload?: {
+    request?: { value?: string; matchedPattern?: string | null; executedUnit?: string | null };
+    evidence?: readonly { label: string; text: string }[];
+  };
 };
 
 const LINK = "permission-authorizer";
@@ -28,6 +33,13 @@ const HIDDEN_COMMAND = /[$`\\<>]|(^|\s)(watch|parallel|rush|rust-parallel)(\s|$)
 const SPELLING_RULES = ["", "command ", "exec "].flatMap((prefix) =>
   ["\\*", "'*", '"*', "?\\*", "?'*", '?"*', "/*"].map((rule) => prefix + rule),
 );
+// The rules of the policy that ask for a recursive delete of a variable. Keep
+// them equal to the policy. The link denies such a delete, except when the
+// command sets the variable.
+const VARIABLE_DELETE_RULES = ["r", "R", "r?", "R?", "?r", "?R"].flatMap((flag) => [`*rm -${flag} $*`, `*rm -${flag} "$*`]);
+// The text of such a delete. Only a command that holds it gets the check of
+// its bash units at a path ask.
+const VARIABLE_DELETE = /rm -([rR].?|.[rR]) "?\$/;
 // It stands for a character of the name that the shell computes.
 const COMPUTED = "\0";
 const ASSIGNMENT = /^[A-Za-z_]\w*=/;
@@ -46,10 +58,12 @@ const PLAIN_VARIABLE = /\$\{\w+(:\?)?\}/g;
 const TEMP_ROOTS = ["/tmp", "/private/tmp", tmpdir(), "/tmp/scratch", "/private/tmp/scratch"].map((root) => root.toLowerCase());
 
 export function decide(details: Details, query: Query): Verdict {
+  const command = details.command ?? "";
+  if (!details.accessIntent?.askingUnits && VARIABLE_DELETE.test(command)) return bashDeny(command, details, query);
   const units = details.accessIntent?.askingUnits ?? [];
   const allowed: string[] = [];
   for (const { command, matchedPattern } of units) {
-    const state = removesTempOnly(command) ? "allow" : unitState(command, matchedPattern, details, query);
+    const state = askState(command, matchedPattern, details, query);
     if (state === "deny") return { kind: "deny" };
     if (state === "allow") allowed.push(command);
   }
@@ -81,6 +95,44 @@ async function register(sessionId: string): Promise<(() => void) | undefined> {
   } catch {
     return undefined;
   }
+}
+
+// The state of one asking unit. The evidence names the full command only when
+// the unit is a part of it. A variable that the command sets decides first.
+// The link denies a recursive delete of another variable. Any other unit goes
+// through the check of a temp delete and the check of its plain name.
+function askState(command: string, matchedPattern: string | undefined, details: Details, query: Query): string {
+  const { evidence, request } = details.payload ?? {};
+  const full = evidence?.find((item) => item.label === "full command")?.text ?? request?.value ?? "";
+  const assigned = assignedState(command, full, details, query);
+  if (assigned) return assigned;
+  if (VARIABLE_DELETE_RULES.includes(matchedPattern ?? "")) return "deny";
+  return removesTempOnly(command) ? "allow" : unitState(command, matchedPattern, details, query);
+}
+
+// The path ask of a bash command comes before its bash ask, and it has no
+// asking units. Decide the bash units now: a deny ends it, anything else
+// defers.
+function bashDeny(command: string, details: Details, query: Query): Verdict {
+  const askingUnits = query.checkPermission("bash", command, details.agentName ?? undefined).askingUnits;
+  if (!askingUnits) return { kind: "defer" };
+  const bash = { agentName: details.agentName, accessIntent: { askingUnits }, payload: { request: { value: command } } };
+  return decide(bash, query).kind === "deny" ? { kind: "deny" } : { kind: "defer" };
+}
+
+// The state of a unit that reads a variable which the command sets. The link
+// asks when it is unsure of a value. Otherwise it puts the values in and
+// decides the result. A value that climbs with `..` turns an allow into an
+// ask. It returns nothing for a unit that reads no such variable.
+function assignedState(command: string, full: string, details: Details, query: Query): string | undefined {
+  const names = readNames(command).filter((name) => bindings(full, name) > 0);
+  if (names.length === 0) return undefined;
+  const values = knownValues(full, command);
+  if (names.some((name) => !values.has(name) || bindings(full, name) > 1)) return "ask";
+  const text = putValues(command, values);
+  const state = removesTempOnly(text) ? "allow" : programUnitState(text, [], false, details.agentName ?? undefined, query);
+  const climbs = names.some((name) => /(^|\/)\.\.(\/|$)/.test(values.get(name) ?? ""));
+  return state !== "deny" && climbs ? "ask" : state;
 }
 
 // A unit whose name is not a plain word takes the decision of its plain name.
@@ -275,6 +327,87 @@ function enteredFolders(words: string[], folders: string[]): string[] | undefine
 // `builtin`, `command` or `exec`.
 function commandName(words: string[]): string {
   return words.find((word) => !ASSIGNMENT.test(word) && !/^(builtin|command|exec)$/.test(word)) ?? "";
+}
+
+// The names of the variables that the text reads.
+function readNames(text: string): string[] {
+  return [...text.matchAll(/\$\{?([A-Za-z_]\w*)/g)].map((match) => match[1]);
+}
+
+// How many words of the command can set the variable. Such a word is `x=1`,
+// `x+=1`, `x[0]=1` or the bare name, as in `read x` or `for x in`. A bare name
+// that sets nothing counts too, so the link errs toward the ask.
+function bindings(full: string, name: string): number {
+  return full
+    .split(/[\s;&|()]+/)
+    .map((word) => word.replace(/["']/g, ""))
+    .filter((word) => word === name || new RegExp(`^${name}(\\+?=|\\[)`).test(word)).length;
+}
+
+// The values of the variables that statements of plain assignments set before
+// the unit. A statement counts only with `;` or a new line on each side. Any
+// other join can skip it or run it in a subshell. A value counts only when it
+// has no quote and no `$`. A command with a loop, a condition, a function, a
+// subshell or a command substitution has no known value. The same holds for a
+// comment, `.`, `source` and a value for `IFS`.
+function knownValues(full: string, unit: string): Map<string, string> {
+  const values = new Map<string, string>();
+  const list = statements(full);
+  const at = list.findIndex((statement) => statement.text === unit.trim());
+  if (/[(){}`\\#]/.test(full.replace(/\$\{\w+(:\?)?\}/g, "")) || bindings(full, "IFS") > 0) return values;
+  const names = list.map((statement) => commandName(shellWords(statement.text)));
+  if (names.some((name) => RESERVED.test(name) || name === "." || name === "source")) return values;
+  for (const [i, statement] of list.slice(0, Math.max(at, 0)).entries()) {
+    const words = shellWords(statement.text);
+    const alone = ["", ";", "\n"].includes(statement.before) && [";", "\n"].includes(list[i + 1].before);
+    if (!alone || words.length === 0 || !words.every((word) => ASSIGNMENT.test(word))) continue;
+    for (const word of words) {
+      const value = word.slice(word.indexOf("=") + 1);
+      if (/^[\w.@%+=:,/-]*$/.test(value)) values.set(word.slice(0, word.indexOf("=")), value);
+    }
+  }
+  return values;
+}
+
+// The statements of the command, split at each `;`, `&&`, `||`, `|`, `&` or new
+// line outside quotes, each with the separator before it. A `&` or `|` in a
+// redirect, such as `2>&1`, `&>` or `>|`, splits nothing. A new line after
+// `&&`, `||` or `|` continues the statement.
+function statements(text: string): { text: string; before: string }[] {
+  const list = [{ text: "", before: "" }];
+  let quote = "";
+  for (let i = 0; i < text.length; i++) {
+    const char = text[i];
+    const last = list[list.length - 1];
+    const separator = quote ? "" : (text.slice(i).match(/^(&&|\|\||\|&?|;|\n|&(?!>))/)?.[0] ?? "");
+    const goesOn = separator === "\n" && !last.text.trim() && /^(&&|\|\||\|&?)$/.test(last.before);
+    if (separator && !goesOn && !/[<>]$/.test(last.text)) {
+      list.push({ text: "", before: separator });
+      i += separator.length - 1;
+      continue;
+    }
+    if (quote ? char === quote : `'"`.includes(char)) quote = quote ? "" : char;
+    last.text += char;
+  }
+  return list.map((statement) => ({ ...statement, text: statement.text.trim() }));
+}
+
+// The text with each known variable put in, as `$x`, `${x}` or `${x:?}`.
+// Single quotes keep their text.
+function putValues(text: string, values: Map<string, string>): string {
+  let quote = "";
+  let out = "";
+  for (let i = 0; i < text.length; i++) {
+    const char = text[i];
+    if (quote ? char === quote : `'"`.includes(char)) quote = quote ? "" : char;
+    const ref = quote !== "'" && char === "$" ? text.slice(i).match(/^\$(?:\{(\w+)(:\?)?\}|(\w+))/) : null;
+    const name = ref?.[1] ?? ref?.[3] ?? "";
+    if (ref && values.has(name)) {
+      out += values.get(name);
+      i += ref[0].length - 1;
+    } else out += char;
+  }
+  return out;
 }
 
 function strictest(states: string[]): string {
