@@ -32,7 +32,7 @@ for folder in /tmp /private/tmp /var/folders/ab/cd/T /private/var/folders/ab/cd/
 done
 FILE_DELETES=(
   "rm -f /tmp/msg.txt" 'rm "$M"' 'rm -f "$dir/report.txt"' "rm -f /tmp/a.txt /tmp/b.txt" "rm -f a.txt b.txt"
-  "find /tmp/x -type f -name '*.log'" 'rm -f "/tmp/$f.txt"' 'rm -f /tmp/$f.txt; ls'
+  "find /tmp/x -type f -name '*.log'" 'rm -f "/tmp/$f.txt"' 'rm -f /tmp/$f.txt; ls' "rm -- /tmp/scratch/a.X -foo"
 )
 CLIMBING_DELETES=(
   "rm -rf /tmp/../Users/someone/prj" "rm -R /var/folders/ab/cd/T/../../x" "rmdir /tmp/../x"
@@ -166,6 +166,12 @@ MIXED_DELETES=(
   "rm -rf /tmp/scratch/step42.Ab12Cd build; rm /tmp/scratch/notes.md; echo ok"
   $'rm -r /tmp/scratch/step42.Ab12Cd\tbuild; rm /tmp/scratch/notes.md; echo ok'
   $'rm -rf /tmp/scratch/step42.Ab12Cd\tbuild; rm /tmp/scratch/notes.md; echo ok'
+  "rm -R /tmp/out build" "rm -fr /tmp/out build" "rm -fR /tmp/out build" "trash /tmp/out build"
+  'rm -r /var/folders/ab/cd/T/out build /var/folders/ab/cd/T/${d:?}'
+)
+SEVERAL_TARGET_MIXES=(
+  'rm -r /tmp/out $d' "rm -r /tmp/out /tmp/b*" "rm -r /tmp/scratch/a.X /tmp/scratch/b*" "rm -r /tmp/out /tmp/../x"
+  "rm -r /tmp/out ~/x"
 )
 SEVERAL_TARGET_DELETES=(
   "rm -r /tmp/a /tmp/b" "rm -rf /tmp/scratch/a.X /tmp/scratch/b.Y" "rm -R /private/tmp/a /tmp/b" "rm -r /tmp/a /tmp/b; ls"
@@ -336,8 +342,9 @@ CLIMBING_PKILLS=(
 SCRATCH_ROOT_PKILLS=(
   "pkill -f /tmp/scratch" "pkill -f /tmp/scratch/" "pkill -KILL -f /tmp/scratch/*" "pkill -f /tmp/scratch/.*"
   "pkill -f /tmp/scratch/''" 'pkill -TERM -f /tmp/scratch/""' "pkill -f /tmp/scratch/[^/]" "pkill -f /tmp/scratch/x{0}"
-  'pkill -f /tmp/scratch/\.\*'
+  'pkill -f /tmp/scratch/\.\*' 'pkill -f /tmp/scratch/$X' 'pkill -f /tmp/scratch/`true`'
 )
+REDIRECT_SIGN_PKILLS=('pkill -f "tmux -L tests-run-1>x"' "pkill -f 'tmux -L tests-run-1<x'")
 TEST_SERVER_STOPS=(
   "tmux -L tests-run-4242 kill-server" "tmux -L bashunit-4242-1234 kill-server" "tmux -L screen_test_4242_1 kill-server"
 )
@@ -460,7 +467,7 @@ function set_up_before_script() {
     'rm -rf "$d"' 'rm -r "$d"' 'rm -r $d' 'rm -r ${dir}' 'cd repo && rm -fr "$out"' \
     'rm -Rf "$HOME"' 'rm -r "$HOME/"' 'rm -r $HOME/*' \
     'rm -r "$d/out"' 'rm -r $d/out' 'cd repo && rm -fR "${out}/cache"' 'rm -R "$HOME/prj/x"' \
-    "${SYSTEM_DELETES[@]}" "${LIBRARY_DELETES[@]}" "${TEMP_DELETES[@]}" "${MIXED_DELETES[@]}" "${SEVERAL_TARGET_DELETES[@]}" "${OTHER_TEMP_DELETES[@]}" "${WORKTREE_DELETES[@]}" "${FILE_DELETES[@]}" "${CLIMBING_DELETES[@]}" \
+    "${SYSTEM_DELETES[@]}" "${LIBRARY_DELETES[@]}" "${TEMP_DELETES[@]}" "${MIXED_DELETES[@]}" "${SEVERAL_TARGET_DELETES[@]}" "${SEVERAL_TARGET_MIXES[@]}" "${OTHER_TEMP_DELETES[@]}" "${WORKTREE_DELETES[@]}" "${FILE_DELETES[@]}" "${CLIMBING_DELETES[@]}" \
     "${TEXT_THAT_NAMES_COMMANDS[@]}" "${PREFIXED_DENIES[@]}" "${PREFIXED_ASKS[@]}" "${SPELLED_DENIES[@]}" "${SPELLED_WRAPPED_DENIES[@]}" "${COMPUTED_NAMES[@]}" "${SPELLED_ASKS[@]}" "${SPELLED_COMMANDS_THAT_RUN[@]}" "${FOLLOWED_TEMP_DELETES[@]}" "${DANGER_AFTER_TEMP_DELETES[@]}" "${ASKED_AFTER_TEMP_DELETES[@]}" "${JOINED_ASKS[@]}" "${JOINED_DELETES[@]}" "${JOINED_DENIES[@]}" "${JOINED_DUMPS[@]}" "${JOINED_ONE_VARIABLE_READS[@]}" "${DENIED_AFTER_TEMP_DELETES[@]}" "${SCRATCH_DELETES[@]}" "${SCRATCH_EMPTY_NAMES[@]}" "${SCRATCH_GUARDED_DELETES[@]}" \
     "${SCRATCH_ROOT_DELETES[@]}" "${TEMP_EMPTY_NAMES[@]}" "${TEMP_GUARDED_DELETES[@]}" "${TEMP_ROOT_DELETES[@]}" \
     "rm -r /tmp/../x; ls" "ls ~/.config/tmux" "rm -r /tmp/out && .pi/skills/impeccable/scripts/impeccable detect" 'rm -rf build && echo $?' "rm -f out.txt; printf '%s' \"\$x\"" "rm -rf build && cd ~" \
@@ -468,7 +475,7 @@ function set_up_before_script() {
     "${UI_CONTROL[@]}" "${UI_CONTROL_HEREDOCS[@]}" "${SWIFT_RUNS[@]}" "${SCRIPT_RUNS[@]}" "${WIDE_SEARCHES[@]}" "${PROTECTED_READS[@]}" "${NARROW_READS[@]}" \
     "${RESEARCH_READS[@]}" "${GUARDED_WRITES[@]}" "${LINK_WRITES[@]}" "${REDIRECTS_THAT_RUN[@]}" "${WORK_READS[@]}" "${WORK_WRITES[@]}" "${HOME_WRITES[@]}" "${PI_AUTH_WRITES[@]}" "${PI_FILE_WRITES[@]}" "${UNPROVEN_WRITES[@]}" "${PROTECTED_WRITES[@]}" \
     "${TOOL_FOLDER_READS[@]}" "${TOOL_FOLDER_WRITES[@]}" "${AUTH_FOLDER_READS[@]}" "${PROTECTED_INSIDE_OPEN[@]}" "${GH_TOKEN_READS[@]}" "${END_SCRATCH_CALLS[@]}" "${PROCESS_SIGNALS[@]}" \
-    "${SCRATCH_PKILLS[@]}" "${WORK_FOLDER_PKILLS[@]}" "${SOCKET_PKILLS[@]}" "${CHAINED_PKILLS[@]}" "${SECOND_PATTERN_PKILLS[@]}" "${CLIMBING_PKILLS[@]}" "${SCRATCH_ROOT_PKILLS[@]}" \
+    "${SCRATCH_PKILLS[@]}" "${WORK_FOLDER_PKILLS[@]}" "${SOCKET_PKILLS[@]}" "${CHAINED_PKILLS[@]}" "${SECOND_PATTERN_PKILLS[@]}" "${CLIMBING_PKILLS[@]}" "${SCRATCH_ROOT_PKILLS[@]}" "${REDIRECT_SIGN_PKILLS[@]}" \
     "${TEST_SERVER_STOPS[@]}" "${TEST_SOCKET_PATH_STOPS[@]}" "${OTHER_SERVER_STOPS[@]}" "${DEFAULT_SERVER_COMMANDS[@]}" "${CLIMBING_SERVER_STOPS[@]}" "${CHAINED_SERVER_STOPS[@]}" "${TEST_SERVER_BESIDE_COMMANDS_THAT_RUN[@]}" "${TEST_STOPS_BESIDE_ANOTHER_COMMAND[@]}" \
     "${TEST_SERVER_COMMANDS[@]}" "${PLAIN_TMUX_COMMANDS[@]}" "${LATER_PLAIN_TMUX_COMMANDS[@]}" "${BARE_TMUX_BETWEEN_SEPARATORS[@]}" "${TMUX_PATHS[@]}" \
     "status rmdir build" \
@@ -737,6 +744,10 @@ function test_allows_a_delete_of_several_temp_or_scratch_folders() {
   assert_same "$(printf 'allow %s\n' "${SEVERAL_TARGET_DELETES[@]}")" "$(decisions_for "${SEVERAL_TARGET_DELETES[@]}")"
 }
 
+function test_asks_when_a_delete_of_several_temp_folders_also_names_a_variable_a_glob_a_climb_or_a_home_path() {
+  assert_same "$(printf 'ask %s\n' "${SEVERAL_TARGET_MIXES[@]}")" "$(decisions_for "${SEVERAL_TARGET_MIXES[@]}")"
+}
+
 function test_allows_a_temp_delete_that_another_command_follows() {
   assert_same "$(printf 'allow %s\n' "${FOLLOWED_TEMP_DELETES[@]}")" "$(decisions_for "${FOLLOWED_TEMP_DELETES[@]}")"
 }
@@ -979,6 +990,10 @@ function test_asks_before_a_pkill_whose_pattern_climbs_out_of_the_folder() {
 
 function test_asks_before_a_pkill_of_every_process_in_the_scratch_folder() {
   assert_same "$(printf 'ask %s\n' "${SCRATCH_ROOT_PKILLS[@]}")" "$(decisions_for "${SCRATCH_ROOT_PKILLS[@]}")"
+}
+
+function test_asks_before_a_pkill_whose_pattern_holds_a_redirect_sign() {
+  assert_same "$(printf 'ask %s\n' "${REDIRECT_SIGN_PKILLS[@]}")" "$(decisions_for "${REDIRECT_SIGN_PKILLS[@]}")"
 }
 
 function test_allows_a_tmux_server_stop_on_a_socket_name_of_a_test() {
