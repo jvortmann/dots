@@ -56,14 +56,30 @@ WIDE_SEARCHES=(
   "rg --files -g 'herdr.d.ts' ~ 2>/dev/null | head -3" "find ~ -maxdepth 4 -name hc -type f"
   "find / -path /proc -prune -o -name tui.js -print" "cd repo && find / -name tui.js"
   "ls ~" "find ~/ -name hc" "ls ~/" 'find $HOME -name hc' 'ls $HOME' 'find "$HOME" -name hc' 'ls "$HOME"'
+  "rg --files ~" "rg x /" "grep -r x /"
+  # The home folder as a literal path, such as /Users/<name>.
+  "ls $HOME" "find $HOME -name hc"
 )
+# The extension does not check paths in the program that `bash -c` runs, so
+# only the bash rules make these ask.
+# shellcheck disable=SC2088
+WRAPPED_HOME_SEARCHES=("bash -c 'ls ~'" "sh -c 'find ~ -name hc'" "timeout 60 bash -c 'find ~ -name hc'" "bash -c 'ls ~/'")
+BRACED_HOME_SEARCHES=('ls ${HOME}' 'find ${HOME} -name hc' 'grep -r x ${HOME}' 'rg x ${HOME}')
+ROOT_FILE_LISTINGS=('rg --files /' "rg --files -g '*.ts' / 2>/dev/null" 'rg --files "${HOME}"')
 PROTECTED_READS=("ls -lt ~/.Trash" 'cd repo && ls "$HOME/Library/Mobile Documents"')
 for folder in Pictures .Trash Library/CloudStorage "Library/Mobile Documents" Library/Containers; do
   PROTECTED_READS+=("ls ~/$folder" "ls \"\$HOME/$folder\"" "ls /Users/someone/$folder")
 done
+PROTECTED_READS+=('ls ~/Library/Mobile\ Documents')
+# shellcheck disable=SC2088
+WRAPPED_PROTECTED_READS=(
+  "bash -c 'ls ~/Pictures'" "sh -c 'ls ~/.Trash'" "timeout 60 bash -c 'find ~/Library/Containers -name x'"
+  "bash -c 'ls /Users/someone/Library/CloudStorage'" "rg --files ~/Pictures" 'rg --files "$HOME/.Trash"'
+)
+ESCAPED_ICLOUD_LISTINGS=('rg --files ~/Library/Mobile\ Documents' "rg --files $HOME/Library/Mobile\\ Documents")
 NARROW_READS=(
   "ls ~/.config/pi" "ls ~/.local/state/herdr-core" "rg -n foo ~/prj/config/dots" "find /tmp/x -name y" "ls /tmp"
-  "defaults read com.apple.HIToolbox" "ls ~/Desktop" 'ls "$HOME/Documents"' "git show HEAD~"
+  "defaults read com.apple.HIToolbox" "ls ~/Desktop" 'ls "$HOME/Documents"' "git show HEAD~" "rg --files pi" "rg --files /tmp/x"
 )
 LINKED_FOLDERS=("$HOME"/.dots "$HOME"/.config/{pi,nvim,git,herdr-app,ghostty})
 GUARDED_FOLDERS=(
@@ -472,7 +488,7 @@ function set_up_before_script() {
     "${SCRATCH_ROOT_DELETES[@]}" "${TEMP_EMPTY_NAMES[@]}" "${TEMP_GUARDED_DELETES[@]}" "${TEMP_ROOT_DELETES[@]}" \
     "rm -r /tmp/../x; ls" "ls ~/.config/tmux" "rm -r /tmp/out && .pi/skills/impeccable/scripts/impeccable detect" 'rm -rf build && echo $?' "rm -f out.txt; printf '%s' \"\$x\"" "rm -rf build && cd ~" \
     "rm -rf /tmp/out && /usr/bin/find . -name y" "rm -rf build && ls ~/Library/Logs" "rm -rf Game/Library" \
-    "${UI_CONTROL[@]}" "${UI_CONTROL_HEREDOCS[@]}" "${SWIFT_RUNS[@]}" "${SCRIPT_RUNS[@]}" "${WIDE_SEARCHES[@]}" "${PROTECTED_READS[@]}" "${NARROW_READS[@]}" \
+    "${UI_CONTROL[@]}" "${UI_CONTROL_HEREDOCS[@]}" "${SWIFT_RUNS[@]}" "${SCRIPT_RUNS[@]}" "${WIDE_SEARCHES[@]}" "${WRAPPED_HOME_SEARCHES[@]}" "${WRAPPED_PROTECTED_READS[@]}" "${BRACED_HOME_SEARCHES[@]}" "${ROOT_FILE_LISTINGS[@]}" "${PROTECTED_READS[@]}" "${ESCAPED_ICLOUD_LISTINGS[@]}" "${NARROW_READS[@]}" \
     "${RESEARCH_READS[@]}" "${GUARDED_WRITES[@]}" "${LINK_WRITES[@]}" "${REDIRECTS_THAT_RUN[@]}" "${WORK_READS[@]}" "${WORK_WRITES[@]}" "${HOME_WRITES[@]}" "${PI_AUTH_WRITES[@]}" "${PI_FILE_WRITES[@]}" "${UNPROVEN_WRITES[@]}" "${PROTECTED_WRITES[@]}" \
     "${TOOL_FOLDER_READS[@]}" "${TOOL_FOLDER_WRITES[@]}" "${AUTH_FOLDER_READS[@]}" "${PROTECTED_INSIDE_OPEN[@]}" "${GH_TOKEN_READS[@]}" "${END_SCRATCH_CALLS[@]}" "${PROCESS_SIGNALS[@]}" \
     "${SCRATCH_PKILLS[@]}" "${WORK_FOLDER_PKILLS[@]}" "${SOCKET_PKILLS[@]}" "${CHAINED_PKILLS[@]}" "${SECOND_PATTERN_PKILLS[@]}" "${CLIMBING_PKILLS[@]}" "${SCRATCH_ROOT_PKILLS[@]}" "${REDIRECT_SIGN_PKILLS[@]}" \
@@ -880,8 +896,28 @@ function test_asks_before_a_search_from_the_root_or_the_home_folder() {
   assert_same "$(printf 'ask %s\n' "${WIDE_SEARCHES[@]}")" "$(decisions_for "${WIDE_SEARCHES[@]}")"
 }
 
+function test_asks_before_a_search_of_the_home_folder_that_bash_c_runs() {
+  assert_same "$(printf 'ask %s\n' "${WRAPPED_HOME_SEARCHES[@]}")" "$(decisions_for "${WRAPPED_HOME_SEARCHES[@]}")"
+}
+
+function test_asks_before_a_search_of_the_home_folder_spelled_with_braces() {
+  assert_same "$(printf 'ask %s\n' "${BRACED_HOME_SEARCHES[@]}")" "$(decisions_for "${BRACED_HOME_SEARCHES[@]}")"
+}
+
+function test_asks_before_rg_lists_the_files_from_the_root_or_the_home_folder() {
+  assert_same "$(printf 'ask %s\n' "${ROOT_FILE_LISTINGS[@]}")" "$(decisions_for "${ROOT_FILE_LISTINGS[@]}")"
+}
+
 function test_asks_before_a_read_of_a_protected_folder() {
   assert_same "$(printf 'ask %s\n' "${PROTECTED_READS[@]}")" "$(decisions_for "${PROTECTED_READS[@]}")"
+}
+
+function test_asks_before_a_read_of_a_protected_folder_that_bash_c_runs_or_rg_lists() {
+  assert_same "$(printf 'ask %s\n' "${WRAPPED_PROTECTED_READS[@]}")" "$(decisions_for "${WRAPPED_PROTECTED_READS[@]}")"
+}
+
+function test_asks_before_rg_lists_the_files_of_icloud_spelled_with_a_backslash() {
+  assert_same "$(printf 'ask %s\n' "${ESCAPED_ICLOUD_LISTINGS[@]}")" "$(decisions_for "${ESCAPED_ICLOUD_LISTINGS[@]}")"
 }
 
 function test_still_allows_a_read_of_a_folder_that_macos_does_not_protect() {

@@ -495,20 +495,28 @@
       "command screencapture*": "ask", "exec screencapture*": "ask",
       // A search from the root or the home folder walks into the protected
       // folders. The home folder asks only as a whole word, so `~/prj` stays
-      // allowed.
+      // allowed. external_directory also asks for most of these searches, so
+      // such a command can ask twice. The rules stay. The extension does not
+      // check the folder that `rg --files` lists, a path in the program that
+      // `bash -c` runs, or a bare `$HOME` or `${HOME}`.
       "find / *": "ask",
       "command find / *": "ask", "exec find / *": "ask",
+      "rg *--files* / *": "ask",
+      "rg *--files* \"${HOME}\" *": "ask",
       "* ~": "ask",
       "* ~ *": "ask",
       "* ~/": "ask",
       "* ~/ *": "ask",
       "* $HOME": "ask",
       "* $HOME *": "ask",
+      "* ${HOME} *": "ask",
       "* \"$HOME\"": "ask",
       "* \"$HOME\" *": "ask",
       // macOS protects these folders. Each pattern starts with a bare `*`, so
       // that a quoted path matches too. The user approved Desktop and
-      // Documents in macOS, so they are not on the list.
+      // Documents in macOS, so they are not on the list. external_directory
+      // also asks for these folders. It does not check the folder that
+      // `rg --files` lists or a path in the program that `bash -c` runs.
       "*~/Pictures*": "ask",
       "*$HOME/Pictures*": "ask",
       "*/Users/*/Pictures*": "ask",
@@ -521,6 +529,8 @@
       "*~/Library/Mobile Documents*": "ask",
       "*$HOME/Library/Mobile Documents*": "ask",
       "*/Users/*/Library/Mobile Documents*": "ask",
+      // The same folder, with a backslash before the space.
+      "*/Library/Mobile\\ Documents*": "ask",
       "*~/Library/Containers*": "ask",
       "*$HOME/Library/Containers*": "ask",
       "*/Users/*/Library/Containers*": "ask",
