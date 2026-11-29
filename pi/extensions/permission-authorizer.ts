@@ -31,6 +31,11 @@ const SPELLING_RULES = ["", "command ", "exec "].flatMap((prefix) =>
 // It stands for a character of the name that the shell computes.
 const COMPUTED = "\0";
 const ASSIGNMENT = /^[A-Za-z_]\w*=/;
+// The words that start a construct of the shell, and `eval`, which runs its
+// words as a program.
+const RESERVED = /^(!|case|coproc|do|done|elif|else|esac|eval|fi|for|function|if|select|then|time|until|while)$/;
+// A redirect that only joins two output streams, or reads or writes /dev/null.
+const HARMLESS_REDIRECT = /^(\d*(>>?|&>>?|<) *\/dev\/null|\d*>&\d)(?=$|[\s;&|])/;
 const LITERAL_PATH = /^\/[\w.@%+=:,/-]+$/;
 const OUTSIDE_PATH = /^[~/]|(^|\/)\.\.(\/|$)/;
 const SCRATCH_BY_NAME = /^"\/tmp\/scratch\/\$\{[A-Za-z_]\w*:\?\}"$/;
@@ -86,12 +91,12 @@ function unitState(command: string, matchedPattern: string | undefined, details:
 
 // The policy state of a command. A wrapper takes the state of the command
 // that it runs. Each wrapper runs a shorter text, so the walk ends.
-function commandState(command: string, agent: string | undefined, query: Query): string {
+function commandState(command: string, agent: string | undefined, query: Query, folders: string[] = []): string {
   const plain = plainSpelling(command);
   if (plain === undefined) return "ask";
   const check = query.checkPermission("bash", plain, agent);
   const floored = WRAPPER_FLOORS.includes(check.matchedPattern ?? "") && check.executedUnit;
-  return floored ? innerState(plain, check.executedUnit ?? "", agent, query) : check.state;
+  return floored ? innerState(plain, check.executedUnit ?? "", agent, query, folders) : check.state;
 }
 
 // The state of a plain name, for the name as typed. A deny decides. An allow
@@ -138,17 +143,41 @@ function wrappedState(command: string, details: Details, query: Query): string {
   return innerState(command, check.executedUnit, agent, query);
 }
 
-// A deny of the plain name of the command decides, whatever the spelling.
-function innerState(command: string, executed: string, agent: string | undefined, query: Query): string {
-  const plain = plainSpelling(executed);
-  const state = commandState(executed, agent, query);
-  const words = shellWords(executed);
-  const paths = !words ? "ask" : command.endsWith(` ${executed}`) ? "allow" : pathState(words, agent, query);
+// A deny of the plain name of the command decides, whatever the spelling. So
+// does a deny of the whole program, which gotgenes splits as the shell does.
+function innerState(command: string, executed: string, agent: string | undefined, query: Query, folders: string[] = []): string {
+  const gated = command.endsWith(` ${executed}`);
+  const units = gated ? [executed] : shellUnits(executed);
+  const states = units ? programStates(units, folders, gated, agent, query) : ["ask"];
   const layers = layerState(command, executed, agent, query);
-  if ([state, paths, layers].includes("deny")) return "deny";
-  if (HIDDEN_COMMAND.test(command) || paths !== "allow" || layers !== "allow") return "ask";
-  if (plain === executed) return state;
-  return respelledState(state, query.checkPermission("bash", executed, agent).matchedPattern);
+  const whole = query.checkPermission("bash", executed, agent).state;
+  if ([whole, layers, ...states].includes("deny")) return "deny";
+  if (HIDDEN_COMMAND.test(command.replace(executed, "")) || layers !== "allow") return "ask";
+  return strictest(states);
+}
+
+// A path in a command after a `cd` counts from each folder that the shell can
+// be in. A `cd` can fail, or run in a pipe or in the background, and then the
+// folder stays as it was.
+function programStates(units: string[], start: string[], gated: boolean, agent: string | undefined, query: Query): string[] {
+  let folders: string[] | undefined = start;
+  return units.map((unit) => {
+    if (folders === undefined) return "ask";
+    const state = programUnitState(unit, folders, gated, agent, query);
+    folders = enteredFolders(shellWords(unit), folders);
+    return state;
+  });
+}
+
+// The state of one command of the program, as if typed alone, paths included.
+// gotgenes already split and gated the command of a wrapper such as `env`.
+function programUnitState(unit: string, folders: string[], gated: boolean, agent: string | undefined, query: Query): string {
+  const state = commandState(unit, agent, query, folders);
+  const paths = gated ? "allow" : pathState(shellWords(unit), folders, agent, query);
+  if (state === "deny" || paths === "deny") return "deny";
+  if (paths !== "allow" || HIDDEN_COMMAND.test(unit)) return "ask";
+  if (plainSpelling(unit) === unit) return state;
+  return respelledState(state, query.checkPermission("bash", unit, agent).matchedPattern);
 }
 
 // Each wrapper between the outer wrapper and the command keeps its own rule.
@@ -179,15 +208,34 @@ function laterWords(command: string): string[] {
 
 // A wrapper such as `bash -c '...'` runs a shell program. The policy sees that
 // program as one text, and a rule matches it as one command. So `ls *` would
-// allow `ls; rm -rf build`. A `;`, `&`, `|` or new line outside quotes makes
-// this return nothing, which keeps the ask.
-function shellWords(text: string): string[] | undefined {
+// allow `ls; rm -rf build`. This splits the program at each `;`, `&`, `|` or
+// new line outside quotes, and drops each harmless redirect. It returns nothing
+// for a program that it cannot split as the shell does, which keeps the ask.
+function shellUnits(text: string): string[] | undefined {
+  const units = [""];
+  let quote = "";
+  for (let i = 0; i < text.length; i++) {
+    const char = text[i];
+    const redirect = !quote && /(^|\s)$/.test(units[units.length - 1]) && text.slice(i).match(HARMLESS_REDIRECT);
+    if (redirect) {
+      i += redirect[0].length - 1;
+      continue;
+    }
+    if (quote ? char === quote : `'"`.includes(char)) quote = quote ? "" : char;
+    else if (!quote && /[(){}#]/.test(char)) return undefined;
+    if (!quote && ";&|\n".includes(char)) units.push("");
+    else units[units.length - 1] += char;
+  }
+  const commands = units.map((unit) => unit.trim()).filter(Boolean);
+  return quote || commands.some((unit) => RESERVED.test(commandName(shellWords(unit)))) ? undefined : commands;
+}
+
+function shellWords(text: string): string[] {
   const words = [""];
   let quote = "";
   for (const char of text) {
     if (quote && char === quote) quote = "";
     else if (!quote && (char === "'" || char === '"')) quote = char;
-    else if (!quote && ";&|\n".includes(char)) return undefined;
     else if (!quote && /\s/.test(char)) words.push("");
     else words[words.length - 1] += char;
   }
@@ -198,14 +246,32 @@ function shellWords(text: string): string[] | undefined {
 // word as a path. A word that starts with `~` or `/`, or climbs with `..`, is
 // also an external path. The text after the first `=` counts, as in
 // `--file=/x`, and so does the text after a short option, as in `-f/x`.
-function pathState(words: string[], agent: string | undefined, query: Query): string {
+function pathState(words: string[], folders: string[], agent: string | undefined, query: Query): string {
   const states = words
     .flatMap((word) => [word, word.slice(word.indexOf("=") + 1), word.replace(/^-\w/, "")])
+    .flatMap((path) => (/^[~/]/.test(path) ? [path] : [path, ...folders.map((folder) => `${folder}/${path}`)]))
     .flatMap((path) => [
       query.checkPermission("path", path, agent).state,
       ...(OUTSIDE_PATH.test(path) ? [query.checkPermission("external_directory", path, agent).state] : []),
     ]);
   return strictest(states);
+}
+
+// The folders that the shell can be in after the command, besides the start
+// folder. It gives nothing for a change of folder that the link does not follow.
+function enteredFolders(words: string[], folders: string[]): string[] | undefined {
+  if (words.some((word) => word.startsWith("CDPATH="))) return undefined;
+  if (!/^(cd|pushd|popd)$/.test(commandName(words))) return folders;
+  const [first, target, ...rest] = words;
+  if (first !== "cd" || !target || /^-|^~[^/]|[*?[]/.test(target) || rest.length) return undefined;
+  if (/^[~/]/.test(target)) return [...folders, target];
+  return [...folders, target, ...folders.map((folder) => `${folder}/${target}`)];
+}
+
+// The name of the program that the shell runs, after any assignments and after
+// `builtin`, `command` or `exec`.
+function commandName(words: string[]): string {
+  return words.find((word) => !ASSIGNMENT.test(word) && !/^(builtin|command|exec)$/.test(word)) ?? "";
 }
 
 function strictest(states: string[]): string {
