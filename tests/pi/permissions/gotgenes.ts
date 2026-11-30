@@ -22,9 +22,6 @@ const CWD = "/permissions-test/project";
 const agentDir = process.env.SCRATCH + "/agent";
 mkdirSync(agentDir + "/extensions/pi-permission-system", { recursive: true });
 symlinkSync(process.env.POLICY!, agentDir + "/extensions/pi-permission-system/config.json");
-// The link imports the package from the npm folder of the agent folder.
-mkdirSync(agentDir + "/npm/node_modules/@gotgenes", { recursive: true });
-symlinkSync(process.env.EXTENSION!, agentDir + "/npm/node_modules/@gotgenes/pi-permission-system");
 process.env.PI_CODING_AGENT_DIR = agentDir;
 // A test that runs inside a subagent must not forward its asks.
 for (const key of Object.keys(process.env)) {
@@ -57,9 +54,6 @@ const pi = {
   appendEntry: () => {},
 };
 factory(pi);
-// The link registers after an import. Its handlers return that work, so the
-// adapter waits for it before the first check.
-const registrations: unknown[] = [];
 let linked = true;
 link({
   ...pi,
@@ -68,7 +62,7 @@ link({
     on: (channel: string, handler: (data: unknown) => unknown) =>
       events.on(channel, (data: unknown) => {
         unlinkable(data);
-        registrations.push(handler(data));
+        handler(data);
       }),
   },
 });
@@ -112,7 +106,6 @@ async function fire(event: string, input: unknown) {
   return result;
 }
 await fire("session_start", { type: "session_start", reason: "startup" });
-await Promise.all(registrations);
 // pi warms the bash parser before the first tool call. Without it, a bash
 // query of the link matches the whole command, and sees no wrapper.
 await (await import(process.env.EXTENSION + "/src/access-intent/bash/parser.ts")).warmBashParser();

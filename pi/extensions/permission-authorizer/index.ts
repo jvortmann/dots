@@ -1,20 +1,18 @@
-import { createRequire } from "node:module";
-import { join } from "node:path";
-import { pathToFileURL } from "node:url";
-import { type ExtensionAPI, getAgentDir } from "@earendil-works/pi-coding-agent";
+import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import type { PermissionsReadyEvent, PermissionsService } from "@gotgenes/pi-permission-system";
 import type { Details, Query, Verdict } from "./policy.ts";
 import { withoutData } from "./quoted-data.ts";
-import { plainSpelling, respelledState } from "./spelling.ts";
 import { removesTempOnly } from "./temp-deletes.ts";
 import { assignedState, VARIABLE_DELETE, VARIABLE_DELETE_RULES } from "./variables.ts";
-import { commandState, wrappedState } from "./wrappers.ts";
+import { unitState } from "./wrappers.ts";
 
 const LINK = "permission-authorizer";
+// gotgenes keeps the service of each session in this map on globalThis.
+const SERVICES = Symbol.for("@gotgenes/pi-permission-system:session-services");
 
 export function decide(details: Details, query: Query): Verdict {
-  const command = details.command ?? "";
-  if (!details.accessIntent?.askingUnits && VARIABLE_DELETE.test(command)) return bashDeny(command, details, query);
-  const units = details.accessIntent?.askingUnits ?? [];
+  const units = details.accessIntent?.askingUnits;
+  if (!units) return VARIABLE_DELETE.test(details.command ?? "") ? bashDeny(details.command ?? "", details, query) : { kind: "defer" };
   const allowed: string[] = [];
   for (const { command, matchedPattern } of units) {
     const state = askState(command, matchedPattern, details, query);
@@ -26,35 +24,27 @@ export function decide(details: Details, query: Query): Verdict {
 }
 
 export default function (pi: ExtensionAPI) {
-  const links = new Map<string, Promise<(() => void) | undefined>>();
+  const links = new Map<string, (() => void) | undefined>();
   pi.events.on("permissions:ready", (data) => {
-    const sessionId = (data as { sessionId?: string | null } | undefined)?.sessionId;
-    if (!sessionId) return;
-    if (!links.has(sessionId)) links.set(sessionId, register(sessionId));
-    return links.get(sessionId);
+    const sessionId = (data as PermissionsReadyEvent | undefined)?.sessionId;
+    if (sessionId && !links.has(sessionId)) links.set(sessionId, register(sessionId));
   });
-  pi.on("session_shutdown", async () => {
-    for (const link of links.values()) (await link)?.();
+  pi.on("session_shutdown", () => {
+    for (const dispose of links.values()) dispose?.();
     links.clear();
   });
 }
 
-// pi installs gotgenes in its npm folder, which an extension in this folder
-// cannot import by name.
-async function register(sessionId: string): Promise<(() => void) | undefined> {
+function register(sessionId: string): (() => void) | undefined {
+  const services = (globalThis as Record<symbol, Map<string, PermissionsService> | undefined>)[SERVICES];
   try {
-    const file = createRequire(join(getAgentDir(), "npm", "package.json")).resolve("@gotgenes/pi-permission-system");
-    const { getPermissionsService } = await import(pathToFileURL(file).href);
-    return getPermissionsService(sessionId)?.registerAuthorizer(LINK, decide);
+    return services?.get(sessionId)?.registerAuthorizer(LINK, decide);
   } catch {
     return undefined;
   }
 }
 
-// The state of one asking unit. The evidence names the full command only when
-// the unit is a part of it. A variable that the command sets decides first.
-// The link denies a recursive delete of another variable. Any other unit goes
-// through the check of a temp delete and the check of its plain name.
+// The evidence names the full command only when the unit is a part of it.
 function askState(command: string, matchedPattern: string | undefined, details: Details, query: Query): string {
   const { evidence, request } = details.payload ?? {};
   const full = evidence?.find((item) => item.label === "full command")?.text ?? request?.value ?? "";
@@ -70,20 +60,9 @@ function askState(command: string, matchedPattern: string | undefined, details: 
 }
 
 // The path ask of a bash command comes before its bash ask, and it has no
-// asking units. Decide the bash units now: a deny ends it, anything else
-// defers.
+// asking units. So decide the bash units here: a deny ends it, else defer.
 function bashDeny(command: string, details: Details, query: Query): Verdict {
   const askingUnits = query.checkPermission("bash", command, details.agentName ?? undefined).askingUnits;
-  if (!askingUnits) return { kind: "defer" };
-  const bash = { agentName: details.agentName, accessIntent: { askingUnits }, payload: { request: { value: command } } };
+  const bash = { agentName: details.agentName, accessIntent: { askingUnits }, payload: { request: { value: command } } } as Details;
   return decide(bash, query).kind === "deny" ? { kind: "deny" } : { kind: "defer" };
-}
-
-// A unit whose name is not a plain word takes the decision of its plain name.
-// A wrapper by its plain name takes the decision of the command that it runs.
-function unitState(command: string, matchedPattern: string | undefined, details: Details, query: Query): string {
-  const plain = plainSpelling(command);
-  if (plain === command) return wrappedState(command, details, query);
-  if (plain === undefined) return "ask";
-  return respelledState(commandState(plain, details.agentName ?? undefined, query), matchedPattern);
 }

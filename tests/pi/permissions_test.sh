@@ -345,10 +345,14 @@ TEXT_THAT_NAMES_COMMANDS=(
   "rg -n 'git commit' pi" "rg 'git stash' pi" "rg -w env pi" "rg kill pi" "rg -n 'rm -r' pi" "rg trash pi"
   "rg -n 'find . -delete' pi" "rg -n 'tmux kill-server' tests" $'ls\ttmux ls'
 )
-PREFIXED_DENIES=("command git commit -m x" "exec git stash" "command git -C repo reset --hard")
+PREFIXED_DENIES=(
+  "command git commit -m x" "exec git stash" "command git -C repo reset --hard" "exec security find-generic-password -s x"
+  "command env" "command env | sort" "exec env"
+)
+SUBAGENT_PREFIXED_DENIES=("subagent command git commit -m x" "subagent exec security find-generic-password -s x")
 PREFIXED_ASKS=(
   "command kill 1" "exec pkill x" "command sudo ls" "command rm -rf build" "exec trash x" "command find . -delete"
-  "command tmux ls"
+  "command tmux ls" "command osascript -e beep" "exec git push origin"
 )
 SPELLED_DENIES=(
   "\\git commit -m x" "'git' commit -m x" '"git" stash' "g'it' commit" 'g"it" reset --hard' "/usr/bin/git commit -m x"
@@ -362,13 +366,12 @@ SPELLED_COMMANDS_THAT_RUN=(
   "env FOO=1 'ls' x" "cwd=/bin nohup /bin/ls x" "/usr/bin/timeout 5 ls" "/bin/ls x" "\\ls x" "'ls' x" "l's' x"
   '"echo" hi' "/usr/bin/git status" "/opt/homebrew/bin/rg -n x pi" "/usr/bin/env FOO=1 make" "command \\ls"
   'FOO="a b" make' "ls && /usr/bin/git diff"
-  "/bin/ls x && /usr/bin/git status" "rm -r /tmp/scratch/a.X && \\ls"
+  "/bin/ls x && /usr/bin/git status" "rm -r /tmp/scratch/a.X && \\ls" "/bin/rm -rf /tmp/scratch/a.X"
 )
 # shellcheck disable=SC1003
 SPELLED_ASKS=(
   "/bin/kill 1" "\\kill 1" "'kill' 1" '"kill" 1' "k'ill' 1" 'k\ill 1' "/opt/homebrew/bin/brew install x" "\\rm -rf build"
   '"rm" -rf build' "cwd=/bin command /bin/kill 1" "exec \\kill 1" "/usr/bin/sudo ls" "cd repo && /bin/kill 1"
-  "/bin/rm -rf /tmp/scratch/a.X"
 )
 JOINED_ASKS=()
 JOINED_DELETES=()
@@ -615,7 +618,7 @@ PLAIN_TMUX_COMMANDS=(
 )
 LATER_PLAIN_TMUX_COMMANDS=(
   "cd repo && tmux send-keys -t main q" "cd repo && tmux" "TMUX=/tmp/x tmux attach" "env tmux attach" "timeout 5 tmux attach"
-  "/opt/homebrew/bin/tmux ls" "ls;tmux attach" "ls;tmux" "ls&&tmux attach" "ls|tmux attach" $'ls\ntmux attach'
+  "ls;tmux attach" "ls;tmux" "ls&&tmux attach" "ls|tmux attach" $'ls\ntmux attach'
   'echo $(tmux attach)' 'echo $(tmux)' 'echo `tmux attach`' "sh -c 'tmux attach'" 'sh -c "tmux attach"' "cd repo && tmux;ls"
   "rm -r /tmp/out; tmux send-keys -t main q" "tmux -L tests-run-1 ls; tmux send-keys -t main q" "tmux -L tests-run-1 ls;tmux attach"
 )
@@ -624,7 +627,7 @@ READ_ONLY_TMUX_COMMANDS=(
   "tmux list-commands" "tmux has-session -t main" "tmux show -g" "tmux show-options -g" "tmux show-hooks -g"
   "tmux display -p '#{pane_pid}'" "tmux display-message -p '#S'" "TMUX=/tmp/x tmux ls" "env tmux ls" "timeout 5 tmux ls"
   "ls;tmux ls" "ls&&tmux ls" "ls|tmux ls" $'ls\ntmux ls' 'echo $(tmux ls)' 'echo `tmux ls`' "sh -c 'tmux ls'"
-  'sh -c "tmux ls"' "tmux -L tests-run-1 ls;tmux ls"
+  'sh -c "tmux ls"' "tmux -L tests-run-1 ls;tmux ls" "/opt/homebrew/bin/tmux ls"
 )
 # A `#(` runs a shell command, and a quoted or escaped `;` starts a second
 # tmux command.
@@ -698,7 +701,7 @@ function set_up_before_script() {
     'rm -Rf "$HOME"' 'rm -r "$HOME/"' 'rm -r $HOME/*' \
     'rm -r "$d/out"' 'rm -r $d/out' 'cd repo && rm -fR "${out}/cache"' 'rm -R "$HOME/prj/x"' \
     "${SYSTEM_DELETES[@]}" "${LIBRARY_DELETES[@]}" "${TEMP_DELETES[@]}" "${MIXED_DELETES[@]}" "${SEVERAL_TARGET_DELETES[@]}" "${SEVERAL_TARGET_MIXES[@]}" "${OTHER_TEMP_DELETES[@]}" "${WORKTREE_DELETES[@]}" "${FILE_DELETES[@]}" "${CLIMBING_DELETES[@]}" \
-    "${TEXT_THAT_NAMES_COMMANDS[@]}" "${PREFIXED_DENIES[@]}" "${PREFIXED_ASKS[@]}" "${SPELLED_DENIES[@]}" "${SPELLED_WRAPPED_DENIES[@]}" "${COMPUTED_NAMES[@]}" "${SPELLED_ASKS[@]}" "${SPELLED_COMMANDS_THAT_RUN[@]}" "${FOLLOWED_TEMP_DELETES[@]}" "${DANGER_AFTER_TEMP_DELETES[@]}" "${ASKED_AFTER_TEMP_DELETES[@]}" "${JOINED_ASKS[@]}" "${JOINED_DELETES[@]}" "${JOINED_DENIES[@]}" "${JOINED_DUMPS[@]}" "${JOINED_ONE_VARIABLE_READS[@]}" "${DENIED_AFTER_TEMP_DELETES[@]}" "${SCRATCH_DELETES[@]}" "${SCRATCH_VARIABLE_DELETES[@]}" "${SCRATCH_ASSIGNED_DELETES[@]}" "${SCRATCH_ASSIGNED_CLIMBS[@]}" "${SUBAGENT_SCRATCH_DELETES[@]}" "${SCRATCH_COMPUTED_NAMES[@]}" "${SCRATCH_GUARDED_DELETES[@]}" "${SCRATCH_PATTERN_DELETES[@]}" \
+    "${TEXT_THAT_NAMES_COMMANDS[@]}" "${PREFIXED_DENIES[@]}" "${SUBAGENT_PREFIXED_DENIES[@]}" "${PREFIXED_ASKS[@]}" "${SPELLED_DENIES[@]}" "${SPELLED_WRAPPED_DENIES[@]}" "${COMPUTED_NAMES[@]}" "${SPELLED_ASKS[@]}" "${SPELLED_COMMANDS_THAT_RUN[@]}" "${FOLLOWED_TEMP_DELETES[@]}" "${DANGER_AFTER_TEMP_DELETES[@]}" "${ASKED_AFTER_TEMP_DELETES[@]}" "${JOINED_ASKS[@]}" "${JOINED_DELETES[@]}" "${JOINED_DENIES[@]}" "${JOINED_DUMPS[@]}" "${JOINED_ONE_VARIABLE_READS[@]}" "${DENIED_AFTER_TEMP_DELETES[@]}" "${SCRATCH_DELETES[@]}" "${SCRATCH_VARIABLE_DELETES[@]}" "${SCRATCH_ASSIGNED_DELETES[@]}" "${SCRATCH_ASSIGNED_CLIMBS[@]}" "${SUBAGENT_SCRATCH_DELETES[@]}" "${SCRATCH_COMPUTED_NAMES[@]}" "${SCRATCH_GUARDED_DELETES[@]}" "${SCRATCH_PATTERN_DELETES[@]}" \
     "${SCRATCH_ROOT_DELETES[@]}" "${TEMP_EMPTY_NAMES[@]}" "${TEMP_GUARDED_DELETES[@]}" "${TEMP_ROOT_DELETES[@]}" \
     "rm -r /tmp/../x; ls" "ls ~/.cargo/registry" "rm -r /tmp/out && .pi/skills/impeccable/scripts/impeccable detect" 'rm -rf build && echo $?' "rm -f out.txt; printf '%s' \"\$x\"" "rm -rf build && cd ~" \
     "rm -rf /tmp/out && /usr/bin/find . -name y" "rm -rf build && ls ~/Library/Logs" "rm -rf Game/Library" \
@@ -1062,6 +1065,10 @@ function test_allows_a_heredoc_a_quoted_string_or_a_search_that_only_names_a_gua
 
 function test_denies_a_denied_command_that_command_or_exec_runs() {
   assert_same "$(printf 'deny %s\n' "${PREFIXED_DENIES[@]}")" "$(decisions_for "${PREFIXED_DENIES[@]}")"
+}
+
+function test_asks_the_main_session_before_a_subagent_runs_a_denied_command_by_command_or_exec() {
+  assert_same "$(printf 'ask %s\n' "${SUBAGENT_PREFIXED_DENIES[@]}")" "$(decisions_for "${SUBAGENT_PREFIXED_DENIES[@]}")"
 }
 
 function test_asks_before_a_command_that_asks_when_command_or_exec_runs_it() {

@@ -3,37 +3,31 @@ import { ASSIGNMENT, rawWords } from "./shell-words.ts";
 // The words of the rules that catch control of the user interface, or the
 // impeccable script, in any text.
 const PROTECTED_TEXT = /System Events|CGEvent|postToPid|AXUIElement|skills\/impeccable/;
-// A word that can come before the program: a wrapper such as `timeout`, an
-// option, or a number.
 const PREFIX_WORD = /^(timeout|time|nice|nohup|stdbuf|env|command|exec|builtin|-.*|\d+(\.\d+)?[smhd]?)$/;
 const INTERPRETER = /^(node|bun|deno|python3?|ruby|perl|bash|sh|zsh)$/;
 const SHELL = /^(bash|sh|zsh)$/;
 // Quoted text that the shell passes as it stands: single quotes, or double
 // quotes with no `$`, backtick or backslash.
 export const DATA_QUOTE = /'[^']*'|"[^"$`\\]*"/g;
-// The option before the code that an interpreter runs, as in `node -e` or
-// `python3 -c`. That code can act on what its text names. So the ask stays
-// for a protected folder or a PROTECTED_TEXT word.
+// The option before the code that an interpreter runs, as in `node -e`. That
+// code can act on what its text names. So the ask stays for a protected folder
+// or a PROTECTED_TEXT word.
 const INLINE_CODE = /^-(c|e|p|-eval|-print)$/;
 // Code that starts a process runs its text as a command, so it is no data.
 const STARTS_PROCESS = /child_process|exec(Sync|File)?\(|spawn|subprocess|os\.(system|popen)|system\(/;
 const PROTECTED_CODE = new RegExp(`Pictures|\\.Trash|Library/(CloudStorage|Mobile|Containers)|${PROTECTED_TEXT.source}`);
 const SCRIPT_FILE = /\.(sh|bash|zsh|m?js|cjs|ts|py|rb|pl)$/;
-// The options of rg and grep that take the next word as their value. The `-E`
-// of grep takes none.
+// Options of rg and grep that take a value. The `-E` of grep takes none.
 const SEARCH_VALUE_OPTION =
   /^(-[gtTmABCMjEf]|--(glob|iglob|type|type-not|type-add|max-count|max-depth|context|after-context|before-context|encoding|max-columns|include|exclude|exclude-dir|file))$/;
 
-// The command with each text that it takes as data replaced by ''. A rule that
-// matched only that text, such as a privacy word in a printed line, then
-// matches no more. Such a text is a quoted part of an argument. The program is
-// printf, echo, a search, a script file or a function that the full command
-// defines. The text is also the value of an assignment, or the code of
-// `node -e`. A script or a function runs code that the policy does not see
-// anyway. Double quotes with a `$`, a backtick or a backslash stay, because the
-// shell changes their text. A word that controls the user interface stays too,
-// except in printed text and in a search pattern. Inline code also keeps the
-// name of a protected folder. The paths of the words keep their own check.
+// Replaces each quoted text that the command takes as data by '', so a privacy
+// word in it matches no rule. Data is a quoted argument of printf,
+// echo, a search, a script file or a defined function. It is also the value of
+// an assignment, or the code of `node -e`. A script or a function runs code that
+// the policy does not see anyway. Double quotes with a `$`, a backtick or a
+// backslash stay, because the shell changes their text. A word that controls
+// the user interface stays too, except in printed text and in a search pattern.
 export function withoutData(command: string, full = command): string {
   const words = rawWords(command);
   const bare = words.map((word) => word.replace(/["']/g, ""));
@@ -51,8 +45,7 @@ export function withoutData(command: string, full = command): string {
   return words.map((word, i) => (data.includes(i) ? blankQuotes(word, kept(i)) : word)).join(" ");
 }
 
-// The indexes of the words that the program at `at` takes as data. An
-// interpreter with `-e` or `-c` takes its code as data, except a shell, whose
+// An interpreter with `-e` or `-c` takes its code as data, except a shell, whose
 // code the link checks. A script file takes the words after it.
 function dataWords(bare: string[], at: number, full: string): number[] {
   const name = bare[at];
@@ -70,9 +63,8 @@ function dataWords(bare: string[], at: number, full: string): number[] {
   return script < 0 || !SCRIPT_FILE.test(bare[script]) ? [] : after(script + 1);
 }
 
-// The indexes of the patterns of a search: each value of `-e`, or else the
-// first word that is no option. With `-f` the file holds the patterns, so no
-// word is one.
+// The patterns of a search are each value of `-e`, or else the first word that
+// is no option. With `-f` the file holds the patterns, so no word is one.
 function searchPatterns(bare: string[], at: number): number[] {
   if (bare.some((word) => /^--(files|type-list)$/.test(word))) return [];
   const patterns: number[] = [];

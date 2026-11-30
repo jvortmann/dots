@@ -9,8 +9,8 @@ const WRAPPER_FLOORS = ["<indirection-bash-wrapper>", "<opaque-bash-wrapper>"];
 // redirect, or a wrapper that runs a shell.
 const HIDDEN_COMMAND = /[$`\\<>]|(^|\s)(watch|parallel|rush|rust-parallel)(\s|$)/;
 
-// The policy state of a command. A wrapper takes the state of the command
-// that it runs. Each wrapper runs a shorter text, so the walk ends.
+// A wrapper takes the state of the command that it runs. Each wrapper runs a
+// shorter text, so the walk ends.
 export function commandState(command: string, agent: string | undefined, query: Query, folders: string[] = []): string {
   const plain = plainSpelling(command);
   if (plain === undefined) return "ask";
@@ -20,29 +20,29 @@ export function commandState(command: string, agent: string | undefined, query: 
   return floored ? innerState(plain, check.executedUnit ?? "", agent, query, folders) : check.state;
 }
 
-// The policy state of the command that a wrapper unit runs. gotgenes names
-// that command only for the unit that its ask is about. For each other unit,
-// the link queries the policy.
-export function wrappedState(command: string, details: Details, query: Query): string {
-  const request = details.payload?.request;
+// gotgenes names the command that a wrapper runs only for the unit that its
+// ask is about. For each other unit, the link queries the policy.
+export function unitState(command: string, matchedPattern: string | undefined, details: Details, query: Query): string {
   const agent = details.agentName ?? undefined;
+  const plain = plainSpelling(command);
+  if (plain === undefined) return "ask";
+  if (plain !== command) return respelledState(commandState(plain, agent, query), matchedPattern);
+  const request = details.payload?.request;
   const check = command === request?.value ? request : query.checkPermission("bash", command, agent);
-  if (!check?.executedUnit) return "ask";
-  if (![...WRAPPER_FLOORS, ...SPELLING_RULES].includes(check.matchedPattern ?? "")) return "ask";
-  return innerState(command, check.executedUnit, agent, query);
+  const known = [...WRAPPER_FLOORS, ...SPELLING_RULES].includes(check?.matchedPattern ?? "");
+  return known && check?.executedUnit ? innerState(command, check.executedUnit, agent, query) : "ask";
 }
 
-// A deny of the plain name of the command decides, whatever the spelling. So
-// does a deny of the whole program, which gotgenes splits as the shell does.
+// A deny of the plain name or of the whole program decides. gotgenes splits the
+// program as the shell does.
 function innerState(command: string, executed: string, agent: string | undefined, query: Query, folders: string[] = []): string {
   const gated = command.endsWith(` ${executed}`);
   const units = gated ? [executed] : shellUnits(executed);
   // The wrapper is bash or sh, because gotgenes parses bash. zsh can run code
   // from a glob, for example.
   const shell = /(^|[\s/])(bash|sh)(\s+-\w+)*\s+-\w*c\s+['"]$/.test(command.slice(0, Math.max(command.indexOf(executed), 0)));
-  // The link cannot split every program, and it cannot judge a command with a
-  // `$` or a redirect alone. When the split asks, gotgenes judges the whole
-  // program.
+  // The link cannot split every program or judge a command with a `$` or a
+  // redirect alone. When the split asks, gotgenes judges the whole program.
   const split = units ? programStates(units, folders, (unit, from) => programUnitState(unit, from, gated, agent, query)) : ["ask"];
   const unsure = !units || units.some((unit) => HIDDEN_COMMAND.test(withoutData(unit)));
   const states = shell && unsure && strictest(split) === "ask" ? [wholeProgramState(executed, folders, agent, query)] : split;
@@ -53,7 +53,6 @@ function innerState(command: string, executed: string, agent: string | undefined
   return strictest(states);
 }
 
-// The state of one command of the program, as if typed alone, paths included.
 // gotgenes already split and gated the command of a wrapper such as `env`.
 export function programUnitState(unit: string, folders: string[], gated: boolean, agent: string | undefined, query: Query): string {
   const raw = commandState(unit, agent, query, folders);
@@ -66,9 +65,8 @@ export function programUnitState(unit: string, folders: string[], gated: boolean
   return respelledState(state, query.checkPermission("bash", visible, agent).matchedPattern);
 }
 
-// Each wrapper between the outer wrapper and the command keeps its own rule.
-// The link queries the plain spelling of the text from each later word. That
-// text is such a wrapper when it runs the same command.
+// Each wrapper between the outer wrapper and the command keeps its own rule. A
+// text from a later word is such a wrapper when it runs the same command.
 function layerState(command: string, executed: string, agent: string | undefined, query: Query): string {
   const states = laterWords(command)
     .flatMap((text) => plainSpelling(text) ?? [])
@@ -78,8 +76,7 @@ function layerState(command: string, executed: string, agent: string | undefined
   return strictest(states);
 }
 
-// The text that starts at each later word of the command. A space inside
-// quotes does not start a word.
+// The text from each later word to the end of the command.
 function laterWords(command: string): string[] {
   const texts: string[] = [];
   let quote = "";

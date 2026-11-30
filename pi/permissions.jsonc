@@ -7,12 +7,17 @@
   "permissionReviewLog": true,
   "debugLog": false,
   // pi/extensions/permission-authorizer/ decides some asks. A wrapper such
-  // as `env FOO=bar make` takes the decision of the command that it runs.
+  // as `env FOO=bar make` or `bash -c '...'` takes the decision of the
+  // commands that it runs, and their paths. A name with a backslash, a quote
+  // or a full path takes the decision of the plain name. So does a name after
+  // `command` or `exec` with no option.
+  //
   // An `rm` whose every target is a literal path below a temp folder runs. A
-  // target in /tmp/scratch can also hold a variable or a glob. An ask that only
-  // quoted data causes, such as printed text or a search pattern, does not
-  // count. A subagent does not use the link, and sends its asks to the main
-  // session.
+  // target in /tmp/scratch can also hold a variable or a glob. The link denies
+  // a recursive delete of a variable, except when the command sets the
+  // variable. Then the value decides. An ask that only quoted data causes,
+  // such as printed text or a search pattern, does not count. A subagent does
+  // not use the link, and sends its asks to the main session.
   "authorizerChain": ["permission-authorizer"],
   // A command that only reads checks its paths against the read rules alone.
   // The words after printf are no paths, so it checks none. An option that can
@@ -110,16 +115,18 @@
       // its own ask or deny here.
       //
       // `command X` and `exec X` run X, and the extension does not look inside
-      // them. So the asks and denies for a command also have those two forms,
-      // except the env dump rules. A form such as `/*/rm` covers a full path
-      // such as /bin/rm.
+      // them. So `command *` and `exec *` ask, and the link gives X its own
+      // decision. An option before X, as in `command -p X`, hides X from the
+      // link, so such a form runs. A command with allows of its own, such as
+      // brew, keeps its own `command` and `exec` asks. So its allows hold only
+      // for the plain form.
       "*": "allow",
       // A name with a backslash, a quote or a full path matches no rule for
       // its command. Examples are `\git`, `'git'`, `g'it'` and /usr/bin/git.
-      // So these rules ask for such a name, also after `command` or `exec`.
-      // The link gives the command the decision of its plain name. A later
-      // rule that names the path, such as `/*/rm -r*`, keeps its decision.
-      // The link knows these patterns, so change them in both places.
+      // So these rules ask for such a name, and for a command after `command`
+      // or `exec`. The link gives the command the decision of its plain name.
+      // A later rule that names the form, such as `command brew*`, keeps its
+      // ask. The link knows these patterns, so change them in both places.
       "\\*": "ask",
       "'*": "ask",
       "\"*": "ask",
@@ -127,13 +134,8 @@
       "?'*": "ask",
       "?\"*": "ask",
       "/*": "ask",
-      "command \\*": "ask", "exec \\*": "ask",
-      "command '*": "ask", "exec '*": "ask",
-      "command \"*": "ask", "exec \"*": "ask",
-      "command ?\\*": "ask", "exec ?\\*": "ask",
-      "command ?'*": "ask", "exec ?'*": "ask",
-      "command ?\"*": "ask", "exec ?\"*": "ask",
-      "command /*": "ask", "exec /*": "ask",
+      "command *": "ask",
+      "exec *": "ask",
       // A git hook runs by its path, also in a subagent. The link also
       // matches a `~` or `$HOME` path as the full path. A path that climbs
       // with `..` asks. A hooks folder deeper in the home folder asks too,
@@ -159,7 +161,7 @@
       // runs a shell command, and a quoted or escaped `;` starts a second
       // tmux command, so each asks again.
       "tmux -V": "allow",
-      "tmux ls": "allow", "tmux ls *": "allow",
+      "tmux ls *": "allow",
       "tmux list-sessions*": "allow", "tmux list-windows*": "allow", "tmux list-panes*": "allow",
       "tmux list-keys*": "allow", "tmux list-commands*": "allow", "tmux has*": "allow",
       "tmux show -*": "allow", "tmux show-options*": "allow", "tmux show-hooks*": "allow",
@@ -170,18 +172,10 @@
       "tmux -S ?*": "allow",
       "tmux -S /tmp/tmux-*": "ask",
       "tmux -S /private/tmp/tmux-*": "ask",
-      "/*/tmux": "ask",
-      "/*/tmux *": "ask",
-      "/*/tmux -L ?*": "allow",
-      "/*/tmux -S ?*": "allow",
-      "/*/tmux -S /tmp/tmux-*": "ask",
-      "/*/tmux -S /private/tmp/tmux-*": "ask",
       "command tmux*": "ask",
       "exec tmux*": "ask",
       "tmux * kill-server*": "ask",
       "tmux * kill-session*": "ask",
-      "/*/tmux * kill-server*": "ask",
-      "/*/tmux * kill-session*": "ask",
       // Shutdown stops the jobs of every folder, so it asks. The other gob
       // commands run.
       "gob shutdown*": "ask",
@@ -213,9 +207,10 @@
       "*/skills/impeccable/scripts/impeccable doctor*--fix*": "ask",
 
       // A delete of a folder asks, in every spelling: rm, trash, find -delete
-      // and git clean. The forms by `command`, `exec` or a full path come
-      // further down, after the temp allows. rmdir runs, because it deletes
-      // only an empty folder.
+      // and git clean. The forms by `command` or `exec` come further down,
+      // after the temp allows. A full path such as /bin/rm takes the decision
+      // of the plain name. rmdir runs, because it deletes only an empty
+      // folder.
       "rm -r*": "ask",
       "rm -R*": "ask",
       "rm -fr*": "ask",
@@ -228,8 +223,7 @@
       "git -* clean*": "ask",
 
       // A delete under a temp folder runs. A second space after the flag asks
-      // again, because it starts a second target. A quoted name in
-      // /tmp/scratch runs after a flag of one or two characters.
+      // again, because it starts a second target.
       "rm -r* /tmp/*": "allow",
       "rm -R* /tmp/*": "allow",
       "rm -fr* /tmp/*": "allow",
@@ -254,8 +248,6 @@
       "find /var/folders/*/T/* -delete": "allow",
       "trash /private/var/folders/*/T/*": "allow",
       "find /private/var/folders/*/T/* -delete": "allow",
-      "rm -? \"/tmp/scratch/?*": "allow",
-      "rm -?? \"/tmp/scratch/?*": "allow",
       "rm -r* * ?*": "ask",
       "rm -R* * ?*": "ask",
       "rm -fr* * ?*": "ask",
@@ -343,13 +335,7 @@
       // the whole folder by its path ask. A subagent sends the ask to the main
       // session.
       "rm -*/tmp/scratch/*$*": "ask",
-      "rm -*/tmp/scratch/${*:-*": "ask",
-      "rm -*/tmp/scratch/${*:+*": "ask",
-      "rm -*/tmp/scratch/${*:=*": "ask",
-      "rm -*/tmp/scratch/${*#*": "ask",
-      "rm -*/tmp/scratch/${*%*": "ask",
       "rm -*/tmp/scratch/`*": "ask",
-      "rm -*/tmp/scratch/$(*": "ask",
       "rm -? /tmp/scratch *": "ask",
       "rm -?? /tmp/scratch *": "ask",
       "rm -? /tmp/scratch/ *": "ask",
@@ -361,27 +347,23 @@
 
       // These commands change state outside the repository, so they ask.
       "sudo*": "ask",
-      "command sudo*": "ask", "exec sudo*": "ask",
       "brew*": "ask",
       "command brew*": "ask", "exec brew*": "ask",
       // A brew command that only reads runs with no ask.
       "brew --version": "allow",
-      "brew list": "allow", "brew list *": "allow",
+      "brew list *": "allow",
       "brew info *": "allow",
       "brew search *": "allow",
       "brew deps *": "allow",
-      "brew outdated": "allow", "brew outdated *": "allow",
+      "brew outdated *": "allow",
       // These flags open a browser or fetch from the network, so they ask.
       "brew info *--github*": "ask",
       "brew deps *--graph*": "ask",
       "brew outdated *--fetch-HEAD*": "ask",
       "mise install*": "ask",
-      "command mise install*": "ask", "exec mise install*": "ask",
       "mise use*": "ask",
-      "command mise use*": "ask", "exec mise use*": "ask",
       // A kill or a pkill asks, because it can stop the work of the user.
       "kill*": "ask",
-      "command kill*": "ask", "exec kill*": "ask",
       "pkill*": "ask",
       "command pkill*": "ask", "exec pkill*": "ask",
       // A pkill of the leftover processes of agents and of tests/run runs with
@@ -433,7 +415,6 @@
       "pkill -*/scratch//*": "ask",
       "pkill -* /*'*": "ask",
       "pkill -* /*\"*": "ask",
-      "pkill -*/scratch/\\.*": "ask",
       "pkill -*/scratch/\\**": "ask",
       // A test runs a private tmux server and stops it at its end. An agent
       // must stop a server that a hung test left, so that stop runs with no ask.
@@ -467,34 +448,19 @@
       "tmux -L default\t*": "ask",
       "tmux * -L default*": "ask",
       "tmux * -Ldefault*": "ask",
-      "/*/tmux -L default*": "ask",
-      "/*/tmux * -L default*": "ask",
-      "/*/tmux * -Ldefault*": "ask",
       "tmux * -L \"default\"*": "ask",
       "tmux * -L 'default'*": "ask",
-      "/*/tmux -L \"default\"*": "ask",
-      "/*/tmux -L 'default'*": "ask",
       // Like sudo above, these commands change state outside the repository.
       "git push*": "ask",
-      "command git push*": "ask", "exec git push*": "ask",
       "docker run*": "ask",
-      "command docker run*": "ask", "exec docker run*": "ask",
       "docker exec*": "ask",
-      "command docker exec*": "ask", "exec docker exec*": "ask",
       "aws*": "ask",
-      "command aws*": "ask", "exec aws*": "ask",
       "gh pr create*": "ask",
-      "command gh pr create*": "ask", "exec gh pr create*": "ask",
       "gh pr merge*": "ask",
-      "command gh pr merge*": "ask", "exec gh pr merge*": "ask",
       "curl -o*": "ask",
-      "command curl -o*": "ask", "exec curl -o*": "ask",
       "curl -X*": "ask",
-      "command curl -X*": "ask", "exec curl -X*": "ask",
       "curl -d*": "ask",
-      "command curl -d*": "ask", "exec curl -d*": "ask",
       "defaults write*": "ask",
-      "command defaults write*": "ask", "exec defaults write*": "ask",
       // A `..` can climb out of the temp folder, so it asks again.
       "rm -r*..*": "ask",
       "rm -R*..*": "ask",
@@ -503,8 +469,8 @@
       "trash *..*": "ask",
       "find *..* -delete": "ask",
 
-      // A delete of a folder by `command`, `exec` or a full path asks, also
-      // under a temp folder. The deny rules come later still, so they deny a
+      // A delete of a folder by `command` or `exec` asks, also under a temp
+      // folder. The deny rules come later still, so they deny a
       // dangerous delete in these forms too.
       "command rm -r*": "ask", "exec rm -r*": "ask",
       "command rm -R*": "ask", "exec rm -R*": "ask",
@@ -512,20 +478,12 @@
       "command rm -fR*": "ask", "exec rm -fR*": "ask",
       "command rm -f -r*": "ask", "exec rm -f -r*": "ask",
       "command rm --recursive*": "ask", "exec rm --recursive*": "ask",
-      "/*/rm -r*": "ask",
-      "/*/rm -R*": "ask",
-      "/*/rm -fr*": "ask",
-      "/*/rm -fR*": "ask",
       "command trash*": "ask", "exec trash*": "ask",
       "command find * -delete*": "ask", "exec find * -delete*": "ask",
-      "/*/find * -delete*": "ask",
-      "command git clean*": "ask", "exec git clean*": "ask",
-      "command git -* clean*": "ask", "exec git -* clean*": "ask",
 
       // The terminal app that runs pi gets a privacy prompt from macOS when a
       // command controls the user interface. So such a command asks.
       "osascript*": "ask",
-      "command osascript*": "ask", "exec osascript*": "ask",
       "*System Events*": "ask",
       "*CGEvent*": "ask",
       "*postToPid*": "ask",
@@ -533,9 +491,7 @@
       // A swift script can control the user interface, so swift asks.
       "swift *": "ask",
       "cliclick*": "ask",
-      "command cliclick*": "ask", "exec cliclick*": "ask",
       "screencapture*": "ask",
-      "command screencapture*": "ask", "exec screencapture*": "ask",
       // A search from the root or the home folder walks into the protected
       // folders. The home folder asks only as a whole word, so `~/prj` stays
       // allowed. external_directory also asks for most of these searches, so
@@ -544,19 +500,14 @@
       // `${HOME}`. It checks a bare `~`, so only `rg --files` needs a `~`
       // rule, and the `~` operator of awk runs.
       "find / *": "ask",
-      "command find / *": "ask", "exec find / *": "ask",
       "rg *--files* / *": "ask",
       "rg *--files* \"${HOME}\" *": "ask",
-      "rg *--files* ~": "ask",
       "rg *--files* ~ *": "ask",
       "rg ~ *--files*": "ask",
       "rg * ~ *--files*": "ask",
-      "* ~/": "ask",
       "* ~/ *": "ask",
-      "* $HOME": "ask",
       "* $HOME *": "ask",
       "* ${HOME} *": "ask",
-      "* \"$HOME\"": "ask",
       "* \"$HOME\" *": "ask",
       // macOS protects these folders. Each pattern starts with a bare `*`, so
       // that a quoted path matches too. The user approved Desktop and
@@ -588,8 +539,6 @@
       "rm -R*/pi-agent-*": "ask",
       "rm -fr*/pi-agent-*": "ask",
       "rm -fR*/pi-agent-*": "ask",
-      "rm -f -r*/pi-agent-*": "ask",
-      "rm --recursive*/pi-agent-*": "ask",
       "rmdir */pi-agent-*": "ask",
       "trash */pi-agent-*": "ask",
       "find */pi-agent-* -delete*": "ask",
@@ -705,37 +654,21 @@
       // `git -C repo commit`. A command that only names a denied command, as
       // in quoted text or a heredoc, runs.
       "git commit*": "deny",
-      "command git commit*": "deny", "exec git commit*": "deny",
       "git -* commit*": "deny",
-      "command git -* commit*": "deny", "exec git -* commit*": "deny",
       "git reset*": "deny",
-      "command git reset*": "deny", "exec git reset*": "deny",
       "git -* reset*": "deny",
-      "command git -* reset*": "deny", "exec git -* reset*": "deny",
       "git rebase*": "deny",
-      "command git rebase*": "deny", "exec git rebase*": "deny",
       "git -* rebase*": "deny",
-      "command git -* rebase*": "deny", "exec git -* rebase*": "deny",
       "git push --force*": "deny",
-      "command git push --force*": "deny", "exec git push --force*": "deny",
       "git -* push --force*": "deny",
-      "command git -* push --force*": "deny", "exec git -* push --force*": "deny",
       "git push -f*": "deny",
-      "command git push -f*": "deny", "exec git push -f*": "deny",
       "git -* push -f*": "deny",
-      "command git -* push -f*": "deny", "exec git -* push -f*": "deny",
       "git stash*": "deny",
-      "command git stash*": "deny", "exec git stash*": "deny",
       "git -* stash*": "deny",
-      "command git -* stash*": "deny", "exec git -* stash*": "deny",
       "git checkout*": "deny",
-      "command git checkout*": "deny", "exec git checkout*": "deny",
       "git -* checkout*": "deny",
-      "command git -* checkout*": "deny", "exec git -* checkout*": "deny",
       "security dump-keychain*": "deny",
-      "command security dump-keychain*": "deny", "exec security dump-keychain*": "deny",
       "security find-*": "deny",
-      "command security find-*": "deny", "exec security find-*": "deny",
       // A full dump of the environment prints every secret in it, such as an API
       // key, into the transcript. These rules deny the common forms of a dump,
       // also inside a wrapper such as `bash -c env`. A command that reads or
@@ -846,7 +779,6 @@
       // Agents read the tools, their state, logs and caches. This map opens
       // a read only, so a write there takes the other rules. ~/.pi stays
       // closed, because it holds auth.json.
-      "~/.local/share/nvim": "allow",
       "~/.local/share/nvim/*": "allow",
       "~/.local/share/mise": "allow",
       "~/.local/share/mise/*": "allow",

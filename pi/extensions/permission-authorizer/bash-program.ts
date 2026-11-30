@@ -3,8 +3,7 @@ import { commandName, HARMLESS_REDIRECT, nextQuote, RESERVED, shellWords } from 
 
 const OUTSIDE_PATH = /^[~/]|(^|\/)\.\.(\/|$)/;
 
-// The state of a shell program that the link cannot judge command by command.
-// Such a program has a loop, a condition, a function, a `$` or a redirect.
+// For a program with a loop, a condition, a function, a `$` or a redirect.
 // gotgenes decides each command of the whole program. The link then checks each
 // word as a path, also a word after `;`, `|`, `>` or `(`. A program that
 // changes its folder asks.
@@ -18,8 +17,7 @@ export function wholeProgramState(program: string, folders: string[], agent: str
 
 // A path in a command after a `cd` counts from each folder that the shell can
 // be in. A `cd` can fail, or run in a pipe or in the background, and then the
-// folder stays as it was. The callback gives the state of a unit in those
-// folders.
+// folder stays as it was.
 export function programStates(units: string[], start: string[], unitState: (unit: string, folders: string[]) => string): string[] {
   let folders: string[] | undefined = start;
   return units.map((unit) => {
@@ -30,11 +28,10 @@ export function programStates(units: string[], start: string[], unitState: (unit
   });
 }
 
-// A wrapper such as `bash -c '...'` runs a shell program. The policy sees that
-// program as one text, and a rule matches it as one command. So `ls *` would
-// allow `ls; rm -rf build`. This splits the program at each `;`, `&`, `|` or
-// new line outside quotes, and drops each harmless redirect. It returns nothing
-// for a program that it cannot split as the shell does, which keeps the ask.
+// The policy sees the program of `bash -c '...'` as one text, so `ls *` would
+// allow `ls; rm -rf build`. This splits it at each `;`, `&`, `|` or new line
+// outside quotes. It returns nothing for a program that it cannot split as the
+// shell does, so the ask stays.
 export function shellUnits(text: string): string[] | undefined {
   const units = [""];
   let quote = "";
@@ -54,10 +51,9 @@ export function shellUnits(text: string): string[] | undefined {
   return quote || commands.some((unit) => RESERVED.test(commandName(shellWords(unit)))) ? undefined : commands;
 }
 
-// gotgenes checks no path in the program of `bash -c`. So the link checks each
-// word as a path. A word that starts with `~` or `/`, or climbs with `..`, is
-// also an external path. The text after the first `=` counts, as in
-// `--file=/x`, and so does the text after a short option, as in `-f/x`.
+// gotgenes checks no path in the program of `bash -c`, so the link checks each
+// word. The text after the first `=` counts, as in `--file=/x`, and so does the
+// text after a short option, as in `-f/x`.
 export function pathState(words: string[], folders: string[], agent: string | undefined, query: Query): string {
   const variants = words.flatMap((word) => [word, word.slice(word.indexOf("=") + 1), word.replace(/^-\w/, "")]);
   const states = [...new Set(variants)]
@@ -69,8 +65,7 @@ export function pathState(words: string[], folders: string[], agent: string | un
   return strictest(states);
 }
 
-// The folders that the shell can be in after the command, besides the start
-// folder. It gives nothing for a change of folder that the link does not follow.
+// Undefined for a change of folder that the link does not follow.
 function enteredFolders(words: string[], folders: string[]): string[] | undefined {
   if (words.some((word) => word.startsWith("CDPATH="))) return undefined;
   if (!/^(cd|pushd|popd)$/.test(commandName(words))) return folders;
