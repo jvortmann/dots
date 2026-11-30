@@ -38,12 +38,13 @@ vim.api.nvim_create_autocmd("TextYankPost", {
 
 -- The mod calls it through the server of this nvim. The mod shows this
 -- terminal when it returns. The selection and the chip take the colors fg and
--- bg of `selection`, which the mod takes from the theme of the app.
-function _G.copy_mode_open(source, selection)
+-- bg of `selection`, which the mod takes from the theme of the app. It waits
+-- `size_timeout` milliseconds for the size of the terminal, 2000 by default.
+function _G.copy_mode_open(source, selection, size_timeout)
   standby("")
   set_colors(selection)
   vim.api.nvim_create_autocmd("OptionSet", { pattern = "background", callback = function() set_colors(selection) end })
-  local size = vim.system({ "hc", "get", "--json", source }, { timeout = 2000 })
+  local size = vim.system({ "hc", "get", "--json", source }, { timeout = size_timeout or 2000 })
   local paint = capture_first_paint(source)
   if paint == "" then vim.cmd("qa!") end
   fit_to(size:wait())

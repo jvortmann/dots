@@ -266,16 +266,16 @@ function test_fits_the_window_to_the_rows_of_the_terminal_when_hc_gives_them_lat
   assert_same "prompt>" "$(cat "$SCRATCH/clipboard")"
 }
 
-function test_stops_hc_get_when_it_gives_no_size_within_2_seconds() {
+function test_stops_hc_get_when_it_gives_no_size_within_the_size_timeout() {
   fake hc 'case $1 in
-    get) exec perl -e '\''$SIG{TERM} = sub { open my $f, ">", $ARGV[0]; exit }; alarm 3; select(undef, undef, undef, undef)'\'' "$SCRATCH/get.stopped" ;;
+    get) exec perl -e '\''select(undef, undef, undef, 1.5); open my $f, ">", $ARGV[0]'\'' "$SCRATCH/get.ended" ;;
     label) ;;
     *) cat "$SCRATCH/paint" ;;
   esac'
 
-  press "q"
+  SIZE_TIMEOUT=200 press "q"
 
-  assert_file_exists "$SCRATCH/get.stopped"
+  assert_file_not_exists "$SCRATCH/get.ended"
 }
 
 function test_shows_the_screen_of_the_terminal_at_the_top_of_the_window() {
@@ -440,7 +440,7 @@ function test_a_modeline_in_the_text_changes_no_option() {
 press() {
   SCRATCH="$SCRATCH" PATH="$SCRATCH/bin:$PATH" \
     nvim --clean --headless -u "$CONFIG" --noplugin -n \
-    -c "lua copy_mode_open('t7', {})" \
+    -c "lua copy_mode_open('t7', {}, ${SIZE_TIMEOUT:-nil})" \
     -c "lua function _G.copy_mode_test_screen() vim.api.nvim_create_autocmd('SafeState', { once = true, callback = function() vim.schedule(function()
       if vim.v.exiting ~= vim.NIL then return end
       vim.cmd('redraw')
