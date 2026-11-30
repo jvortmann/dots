@@ -2,7 +2,7 @@
 // "<decision> <argument>" for each argument, as the extension decides under the
 // policy file. It loads the real src/index.ts with a fake pi and a fake UI, and
 // it never runs a command. It also loads our authorizer link,
-// pi/extensions/permission-authorizer.ts, on the same fake pi. An opened
+// pi/extensions/permission-authorizer/, on the same fake pi. An opened
 // prompt is "ask", a block with no prompt is "deny", and no block is "allow".
 //
 // An argument such as `write:/path` checks that path for that tool (write,
@@ -33,7 +33,7 @@ for (const key of Object.keys(process.env)) {
 
 const factory = (await import(process.env.EXTENSION + "/src/index.ts")).default;
 const { getPermissionsService } = await import(process.env.EXTENSION + "/src/service.ts");
-const link = (await import("../../../pi/extensions/permission-authorizer.ts")).default;
+const link = (await import("../../../pi/extensions/permission-authorizer/index.ts")).default;
 const { createEventBus } = await import("@earendil-works/pi-coding-agent");
 
 const tools = ["read", "write", "edit", "bash", "ls", "grep", "find"];

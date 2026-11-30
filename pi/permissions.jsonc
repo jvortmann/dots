@@ -6,7 +6,7 @@
   "$schema": "./npm/node_modules/@gotgenes/pi-permission-system/schemas/permissions.schema.json",
   "permissionReviewLog": true,
   "debugLog": false,
-  // pi/extensions/permission-authorizer.ts decides some asks. A wrapper such
+  // pi/extensions/permission-authorizer/ decides some asks. A wrapper such
   // as `env FOO=bar make` takes the decision of the command that it runs.
   // An `rm` whose every target is a literal path below a temp folder runs. A
   // target in /tmp/scratch can also hold a variable or a glob. An ask that only
