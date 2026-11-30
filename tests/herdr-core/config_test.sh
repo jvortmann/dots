@@ -16,6 +16,7 @@ function set_up() {
   SESSION="bashunit-$$-$RANDOM"
   # The bashunit temp path gives a socket path of 203 bytes. The limit is 103.
   SOCKET="/tmp/$SESSION.sock"
+  mkfifo "$SCRATCH/home/signal"
 }
 
 function tear_down() {
@@ -26,16 +27,16 @@ function tear_down() {
 
 function test_a_new_terminal_runs_the_homebrew_zsh() {
   start_core
-  open_terminal "print -r -- \$ZSH_VERSION > \$HOME/version"
+  open_terminal "print -r -- \$ZSH_VERSION > \$HOME/signal"
 
-  assert_same "$("$HOMEBREW_ZSH" -f -c 'echo $ZSH_VERSION')" "$(wait_for "$SCRATCH/home/version")"
+  assert_same "$("$HOMEBREW_ZSH" -f -c 'echo $ZSH_VERSION')" "$(wait_for_signal)"
 }
 
 function test_a_new_terminal_runs_a_login_shell() {
   start_core
-  open_terminal "[[ -o login ]] && print login > \$HOME/login || print other > \$HOME/login"
+  open_terminal "[[ -o login ]] && print login > \$HOME/signal || print other > \$HOME/signal"
 
-  assert_same "login" "$(wait_for "$SCRATCH/home/login")"
+  assert_same "login" "$(wait_for_signal)"
 }
 
 function test_a_lost_terminal_shows_its_last_screen_above_the_new_shell() {
@@ -64,27 +65,34 @@ open_terminal() {
 
 # Print the lines in a terminal that the core keeps, then wait until its
 # screen shows them. A stop of the core loses a kept program, and the next
-# start replaces it with the configured shell. The probe in .zshenv marks the
-# start of that shell.
+# start replaces it with the configured shell. The probe in .zshenv signals
+# when that shell shows its prompt.
+#
+# The core answers a cursor position query (ESC [6n) after it reads all the
+# output before the query. So the answer proves that the screen shows that
+# output.
 run_kept_terminal() {
-  printf '%s\n' 'print started > $HOME/started' > "$SCRATCH/home/.zshenv"
-  hc run --bg --keep --name lost -- /bin/sh -c 'printf "%s\n" "$@"; exec sleep 60' sh "$@" > /dev/null
-  for _ in {1..50}; do
-    [[ $(hc read --lines 0 lost) == *"${!#}"* ]] && break
-    sleep 0.1
-  done
+  cat > "$SCRATCH/home/.zshenv" << 'EOF'
+zle-line-init() {
+  print -n '\e[6n' > /dev/tty
+  read -rs -d R < /dev/tty
+  : > $HOME/signal
+}
+zle -N zle-line-init
+EOF
+  hc run --bg --keep --name lost -- /bin/sh -c '
+    printf "%s\n" "$@"
+    stty -echo -icanon min 1
+    printf "\033[6n"
+    until [ "$c" = R ]; do c=$(dd bs=1 count=1 2> /dev/null); [ -n "$c" ] || break; done
+    : > "$HOME/signal"
+    exec sleep 60' sh "$@" > /dev/null
+  wait_for_signal || bashunit::fail "the kept program got no answer to its cursor query"
 }
 
-# Wait for the shell that replaced the lost program, then for its prompt.
 screen_of_new_shell() {
-  local screen
-  wait_for "$SCRATCH/home/started" > /dev/null
-  for _ in {1..50}; do
-    screen=$(hc read --lines 0 lost)
-    [[ $screen =~ %\ *$ ]] && break
-    sleep 0.1
-  done
-  printf '%s\n' "$screen"
+  wait_for_signal
+  hc read --lines 0 lost
 }
 
 hc() {
@@ -97,11 +105,8 @@ in_scratch() {
     HC_SESSION="$SESSION" HC_SOCKET="$SOCKET" "$@" < /dev/null
 }
 
-wait_for() {
-  local file=$1
-  for _ in {1..50}; do
-    [[ -s $file ]] && break
-    sleep 0.1
-  done
-  cat "$file" 2> /dev/null
+# Print what a probe writes to the FIFO. A probe that never writes fails the
+# test after 5 seconds.
+wait_for_signal() {
+  timeout 5 cat "$SCRATCH/home/signal"
 }
