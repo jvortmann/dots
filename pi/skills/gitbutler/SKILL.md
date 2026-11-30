@@ -1,11 +1,15 @@
 ---
 name: but
 version: 0.23.5
-description: "Commit, push, branch, and manage version control with GitButler. Use for commits, selective dirty-file or hunk commits, branches, diffs, PRs, history edits, squashes, amends, undo, merge, fetching, pulling and syncing a branch with its remote, apply, unapply, and linked worktrees. For selected dirty files or hunks, inspect with `but diff`; use compact `but status` for commit order, branch/stack placement, or conflict overview; use `but status -fv` when file IDs or per-commit file details matter. Replaces git write commands, including fetch and pull. Applies in every checkout of the repository, even when a plain branch is checked out, including linked worktrees such as `.claude/worktrees/*`, and to git writes made while testing or cleaning up (stash, checkout -- <file>, restore, reset)."
+description: "Commit, push, branch, and manage version control with GitButler. Use for commits, selective dirty-file or hunk commits, branches, diffs, PRs, history edits, squashes, amends, undo, merge, fetching, pulling and syncing a branch with its remote, apply, unapply, and linked worktrees. For selected dirty files or hunks, inspect with `but diff`; use compact `but status` for commit order, branch/stack placement, or conflict overview; use `but status -fv` when file IDs or per-commit file details matter. In a GitButler repository, replaces git write commands, including fetch and pull. Applies only in a repository where `git config gitbutler.project.targetRef` gives a value. There it covers every checkout, even when a plain branch is checked out, including linked worktrees such as `.claude/worktrees/*`, and git writes made while testing or cleaning up (stash, checkout -- <file>, restore, reset). In any other repository, use plain git and the rules of AGENTS.md, and never run `but`."
 author: GitButler Team
 ---
 
 # GitButler CLI Skill
+
+## Check the Repository First
+
+Run `git config gitbutler.project.targetRef` before any `but` command. When it prints nothing, the repository is not a GitButler repository. Use plain git and the rules of AGENTS.md, never run `but`, and ignore the rest of this skill. A `but` write command there turns the repository into a GitButler workspace.
 
 Use GitButler CLI (`but`) as the default version-control interface.
 
