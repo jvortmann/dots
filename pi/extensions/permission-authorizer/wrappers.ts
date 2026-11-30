@@ -1,7 +1,7 @@
-import { pathState, programStates, shellUnits, wholeProgramState } from "./bash-program.ts";
+import { pathState, pathWords, programStates, shellUnits, wholeProgramState } from "./bash-program.ts";
 import { type Details, type Query, strictest } from "./policy.ts";
 import { withoutData } from "./quoted-data.ts";
-import { nextQuote, shellWords } from "./shell-words.ts";
+import { nextQuote } from "./shell-words.ts";
 import { plainSpelling, respelledState, SPELLING_RULES } from "./spelling.ts";
 
 const WRAPPER_FLOORS = ["<indirection-bash-wrapper>", "<opaque-bash-wrapper>"];
@@ -61,9 +61,9 @@ export function programUnitState(unit: string, folders: string[], gated: boolean
   const raw = commandState(unit, agent, query, folders);
   const visible = raw === "ask" ? withoutData(unit) : unit;
   const state = visible === unit ? raw : commandState(visible, agent, query, folders);
-  const paths = gated ? "allow" : pathState(shellWords(unit), folders, agent, query);
+  const paths = gated ? "allow" : pathState(pathWords(unit), folders, agent, query);
   if (state === "deny" || paths === "deny") return "deny";
-  if (paths !== "allow" || HIDDEN_COMMAND.test(visible)) return "ask";
+  if (paths !== "allow" || HIDDEN_COMMAND.test(withoutData(visible))) return "ask";
   if (plainSpelling(visible) === visible) return state;
   const typed = query.checkPermission("bash", visible, agent);
   // A rule other than `*` that allows the typed path, such as a git hook,

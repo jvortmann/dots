@@ -2,6 +2,14 @@ import { type Query, strictest } from "./policy.ts";
 import { commandName, HARMLESS_REDIRECT, nextQuote, RESERVED, shellWords } from "./shell-words.ts";
 
 const OUTSIDE_PATH = /^[~/]|(^|\/)\.\.(\/|$)/;
+// A regex address of sed, as in `/^a/`.
+const SED_ADDRESS = /\/(?:[^/\\\n]|\\.)*\//g;
+// What is left of a sed script that only prints, deletes or quits lines, once
+// its regex addresses are gone. A script with a `$` or a backtick does not
+// count, also in an address. The shell can put a variable or the output of a
+// command there.
+const READ_ONLY_SED = /^[\d\s,!;{}]*[pPdDnNqQl=][\d\s,!;{}pPdDnNqQl=]*$/;
+const SED_OPTION = /^(-[nEsu]+|-e|--expression|--quiet|--silent|--regexp-extended)$/;
 
 // For a program with a loop, a condition, a function, a `$` or a redirect.
 // gotgenes decides each command of the whole program. The link then checks each
@@ -11,7 +19,7 @@ export function wholeProgramState(program: string, folders: string[], agent: str
   const whole = query.checkPermission("bash", program, agent).state;
   if (whole !== "allow") return whole === "deny" ? "deny" : "ask";
   if (/(^|[\s;&|({])(cd|pushd|popd)(\s|$)|CDPATH/.test(program)) return "ask";
-  const words = shellWords(program).flatMap((word) => word.split(/[;&|<>()]+/)).filter(Boolean);
+  const words = pathWords(program).flatMap((word) => word.split(/[;&|<>()]+/)).filter(Boolean);
   return pathState(words, [".", ...folders], agent, query);
 }
 
@@ -65,6 +73,14 @@ export function pathState(words: string[], folders: string[], agent: string | un
   return strictest(states);
 }
 
+// The words of a command that can be paths. A read-only sed script names no
+// path, though its regex address can look like one.
+export function pathWords(text: string): string[] {
+  const words = shellWords(text);
+  const readOnly = (word: string) => !/[$`]/.test(word) && READ_ONLY_SED.test(word.replace(SED_ADDRESS, ""));
+  return words.filter((word, i) => !readOnly(word) || !runsSed(words, i));
+}
+
 // Undefined for a change of folder that the link does not follow.
 function enteredFolders(words: string[], folders: string[]): string[] | undefined {
   if (words.some((word) => word.startsWith("CDPATH="))) return undefined;
@@ -73,4 +89,11 @@ function enteredFolders(words: string[], folders: string[]): string[] | undefine
   if (first !== "cd" || !target || /^-|^~[^/]|[*?[]/.test(target) || rest.length) return undefined;
   if (/^[~/]/.test(target)) return [...folders, target];
   return [...folders, target, ...folders.map((folder) => `${folder}/${target}`)];
+}
+
+// True when the word at `at` is the script of a `sed` command, after its options.
+function runsSed(words: string[], at: number): boolean {
+  let i = at - 1;
+  while (i >= 0 && SED_OPTION.test(words[i])) i--;
+  return /(^|[(`])sed$/.test(words[i] ?? "");
 }

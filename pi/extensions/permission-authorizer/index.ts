@@ -1,5 +1,6 @@
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import type { PermissionsReadyEvent, PermissionsService } from "@gotgenes/pi-permission-system";
+import { inlineHeredocs } from "./heredocs.ts";
 import type { Details, Query, Verdict } from "./policy.ts";
 import { withoutData } from "./quoted-data.ts";
 import { removesTempOnly } from "./temp-deletes.ts";
@@ -9,6 +10,8 @@ import { unitState } from "./wrappers.ts";
 const LINK = "permission-authorizer";
 // gotgenes keeps the service of each session in this map on globalThis.
 const SERVICES = Symbol.for("@gotgenes/pi-permission-system:session-services");
+// gotgenes asks with this rule for a command that it could not parse in full.
+const UNPARSED = "<unparsed-bash-subtree>";
 
 export function decide(details: Details, query: Query): Verdict {
   const units = details.accessIntent?.askingUnits;
@@ -47,6 +50,8 @@ function register(sessionId: string): (() => void) | undefined {
 // The evidence names the full command only when the unit is a part of it.
 function askState(command: string, matchedPattern: string | undefined, details: Details, query: Query): string {
   const { evidence, request } = details.payload ?? {};
+  const inline = matchedPattern === UNPARSED ? inlineHeredocs(command) : undefined;
+  if (inline) return inlineState(inline, details, query);
   const full = evidence?.find((item) => item.label === "full command")?.text ?? request?.value ?? "";
   const assigned = assignedState(command, full, details, query);
   if (assigned) return assigned;
@@ -57,6 +62,19 @@ function askState(command: string, matchedPattern: string | undefined, details: 
   }
   if (VARIABLE_DELETE_RULES.includes(matchedPattern ?? "")) return "deny";
   return removesTempOnly(command) ? "allow" : unitState(command, matchedPattern, details, query);
+}
+
+// gotgenes cannot parse a heredoc with a redirect and a pipe after its marker,
+// and asks for the whole command. The link decides the command with each quoted
+// heredoc that feeds an interpreter rewritten as inline code. A body that asks
+// or denies keeps that decision.
+function inlineState(inline: string, details: Details, query: Query): string {
+  const check = query.checkPermission("bash", inline, details.agentName ?? undefined);
+  if (check.state !== "ask") return check.state;
+  const evidence = [{ label: "full command", text: inline }];
+  const asked = { agentName: details.agentName, accessIntent: { askingUnits: check.askingUnits }, payload: { evidence } } as Details;
+  const { kind } = decide(asked, query);
+  return kind === "allow" || kind === "deny" ? kind : "ask";
 }
 
 // The path ask of a bash command comes before its bash ask, and it has no

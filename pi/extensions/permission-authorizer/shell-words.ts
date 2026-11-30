@@ -26,7 +26,14 @@ export function commandName(words: string[]): string {
 function splitWords(text: string, withQuotes: boolean): string[] {
   const words = [""];
   let quote = "";
-  for (const char of text) {
+  for (let i = 0; i < text.length; i++) {
+    const char = text[i];
+    // Inside double quotes, a backslash and the next character stay in the
+    // word. That character cannot end the quote, as in "a\"b".
+    if (quote === '"' && char === "\\" && i + 1 < text.length) {
+      words[words.length - 1] += char + text[++i];
+      continue;
+    }
     const next = nextQuote(quote, char);
     if (!quote && /\s/.test(char)) words.push("");
     else if (withQuotes || next === quote) words[words.length - 1] += char;

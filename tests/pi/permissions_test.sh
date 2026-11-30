@@ -496,6 +496,9 @@ ASSIGNED_TEXT=(
 SEARCHED_TEXT=(
   "rg -n '/Users/\\*/Library/Containers\\*\": \"ask\"' x.jsonc" "rg -n 'AXUIElement|ls ~/Pictures' x.jsonc" "printf '%s\\n' 'swift -e CGEvent'" "grep -n -e 'ls ~/Pictures' notes.md" "rg -g '*.md' 'rm -r \$d/xx' pi"
 )
+ESCAPED_SEARCHES=(
+  'rg -n "CGEvent|Pictures|python|node |\"node|bun|ruby|perl|\"bash|\"sh |<<|heredoc|System Events|opaque|unparsed|\"\\*\"" pi/permissions.jsonc | head -60'
+)
 SEARCHED_PROTECTED_FOLDERS=(
   "rg x '/Users/someone/Pictures'" "grep -f '/Users/someone/Pictures/x' ." "rg --files '/Users/someone/Pictures'"
 )
@@ -507,6 +510,40 @@ INLINE_CODE=(
 INLINE_CODE_THAT_ASKS=(
   "python3 -c 'import os; os.listdir(os.path.expanduser(\"~/Pictures\"))'" "python3 -c 'import Quartz; Quartz.CGEventPost(0, e)'"
   "node -e 'require(\"child_process\").execSync(\"rg --files ~/ \")'"
+)
+# gotgenes cannot parse a heredoc with both a redirect and a pipe after its
+# marker. The link decides each quoted heredoc as if its body were inline code.
+# shellcheck disable=SC2016
+QUOTED_HEREDOC_RUNS=(
+  $'cd repo; python3 - <<\'EOF\' 2>&1 | head -3\nEOF\necho skip' $'python3 - <<\'EOF\' 2>&1 | head -3\nprint("rm -r $d/xx")\nEOF'
+  $'python3 <<"EOF" 2>&1 | head\nprint(\'x\')\nEOF' $'node - <<\\EOF 2>&1 | tail -3\nconsole.log(1)\nEOF'
+  $'node <<\'EOF\' 2>&1 | head\nconsole.log(1)\nEOF' $'bun - <<\'EOF\' 2>&1 | head\nconsole.log(1)\nEOF'
+  $'ruby - <<\'EOF\' 2>&1 | head\nputs 1\nEOF' $'perl - <<\'EOF\' 2>&1 | head\nprint 1\nEOF'
+  $'bash <<\'EOF\' 2>&1 | head\nls\nEOF' $'sh <<\'EOF\' 2>&1 | head\nls\nEOF' $'bash -s <<\'EOF\' 2>&1 | head\nls; echo ok\nEOF'
+)
+# A regex address of sed, as in `/^a/`, looks like a path.
+# shellcheck disable=SC2016
+SED_SCRIPT_PROGRAMS=(
+  $'bash -c \'source <(sed -n "/^QUOTED_HEREDOC_RUNS=(/,/^)/p" tests/pi/permissions_test.sh); for c in "${QUOTED_HEREDOC_RUNS[@]}"; do printf "%q\\n" "$c"; done\''
+  "bash -c 'sed -n \"/^a/,/^b/p\" tests/x.sh; echo ok'"
+  $'bash -c \'source <(sed -n "/^SED_SCRIPT_PROGRAMS=(/,/^)/p" tests/pi/permissions_test.sh); source <(sed -n "/^SED_SCRIPT_OUTSIDE_READS=(/,/^)/p" tests/pi/permissions_test.sh); printf "%s\\n" "${SED_SCRIPT_PROGRAMS[@]}" "${SED_SCRIPT_OUTSIDE_READS[@]}"\''
+)
+SED_SCRIPT_OUTSIDE_READS=(
+  "bash -c 'source <(sed -n \"/^a/p\" /Users/someone/.ssh/x); echo ok'" "bash -c 'sed -n \"/^a/r /Users/someone/.ssh/x\" tests/x.sh; echo ok'"
+  "bash -c 'sed -n \"/\$(cat //Users//someone//.ssh//x)/p\" tests/x.sh; echo ok'"
+)
+# The test adapter gives a subagent no link. So the ask of the `subagent` row
+# goes to the main session, where the main link judges it. The adapter does not
+# model that.
+QUOTED_HEREDOC_ASKS=(
+  $'python3 - <<\'EOF\' 2>&1 | head\nimport os; os.listdir(os.path.expanduser("~/Pictures"))\nEOF'
+  $'node - <<\'EOF\' 2>&1 | head\nrequire("child_process").execSync("rg --files ~/ ")\nEOF' $'bash <<\'EOF\' 2>&1 | head\nrm -rf build\nEOF'
+  $'python3 - <<\'EOF\' 2>&1 | head\nprint(1)\nEOF\nrm -rf build' $'python3 - <<EOF 2>&1 | head\nprint(1)\nEOF'
+  $'python3 - <<\'EOF\' < x.py 2>&1 | head\nprint(1)\nEOF' $'subagent python3 - <<\'EOF\' 2>&1 | head\nprint(1)\nEOF'
+  $'python3 - <<\'EOF\' > /Users/someone/.ssh/x | head\nprint(1)\nEOF'
+)
+QUOTED_HEREDOC_DENIES=(
+  $'bash -s <<\'EOF\' 2>&1 | head\ngit stash\nEOF' $'python3 - <<\'EOF\' 2>&1 | head\nprint(1)\nEOF\ngit stash'
 )
 # shellcheck disable=SC2016
 SHELL_PROGRAMS_WITH_CONSTRUCTS=(
@@ -729,7 +766,7 @@ function set_up_before_script() {
     "rm -rf /tmp/out && /usr/bin/find . -name y" "rm -rf build && ls ~/Library/Logs" "rm -rf Game/Library" \
     "${UI_CONTROL[@]}" "${UI_CONTROL_HEREDOCS[@]}" "${SWIFT_RUNS[@]}" "${SCRIPT_RUNS[@]}" "${WIDE_SEARCHES[@]}" "${TILDE_OPERATORS[@]}" "${WRAPPED_HOME_SEARCHES[@]}" "${WRAPPED_OUTSIDE_READS[@]}" "${WRAPPED_GUARDED_WRITES[@]}" "${WRAPPED_OPEN_PATHS[@]}" "${WRAPPED_PROTECTED_READS[@]}" "${BRACED_HOME_SEARCHES[@]}" "${ROOT_FILE_LISTINGS[@]}" "${PROTECTED_READS[@]}" "${ESCAPED_ICLOUD_LISTINGS[@]}" "${NARROW_READS[@]}" \
     "${RESEARCH_READS[@]}" "${GUARDED_WRITES[@]}" "${LINK_WRITES[@]}" "${REDIRECTS_THAT_RUN[@]}" "${WORK_READS[@]}" "${WORK_WRITES[@]}" "${HOME_WRITES[@]}" "${PI_AUTH_WRITES[@]}" "${PI_FILE_WRITES[@]}" "${UNPROVEN_WRITES[@]}" "${PROTECTED_WRITES[@]}" \
-    "${TOOL_FOLDER_READS[@]}" "${TOOL_FOLDER_WRITES[@]}" "${SYSTEM_PROGRAMS[@]}" "${HC_RUNS_BY_FULL_PATH[@]}" "${HC_RUN_DELETES[@]}" "${HC_RUN_PROTECTED[@]}" "${AUTH_FOLDER_READS[@]}" "${PROTECTED_INSIDE_OPEN[@]}" "${GH_TOKEN_READS[@]}" "${END_SCRATCH_CALLS[@]}" "${GIT_HOOK_RUNS[@]}" "${TIMED_GIT_HOOK_RUNS[@]}" "${TIMED_RESPELLED_ASKS[@]}" "${GIT_HOOK_CLIMBS[@]}" "${SCRATCH_PROGRAM_RUNS[@]}" "${TIMED_SCRATCH_PROGRAMS[@]}" "${TIME_KEYWORD_SCRATCH_PROGRAMS[@]}" "${NESTED_TIMED_SCRATCH_PROGRAMS[@]}" "${NESTED_TIMED_ASKS[@]}" "${NESTED_TIMED_DENIES[@]}" "${TIME_KEYWORD_ASSIGNED_DENIES[@]}" "${ASSIGNED_DENIES_BEFORE_A_REDIRECT[@]}" "${PRINTED_PATHS[@]}" "${PRINTED_REDIRECTS[@]}" "${READ_ONLY_TOOLS[@]}" "${READ_ONLY_TOOLS_THAT_WRITE[@]}" "${CONFIG_READS[@]}" "${CONFIG_WRITES[@]}" "${SENSITIVE_READS[@]}" "${SENSITIVE_BARE_READS[@]}" "${PUBLIC_READS[@]}" "${PRINTED_COMMANDS[@]}" "${PRINTED_DENIES[@]}" "${SCRIPT_ARGUMENTS[@]}" "${SCRIPT_ARGUMENTS_THAT_ASK[@]}" "${ASSIGNED_TEXT[@]}" "${SEARCHED_TEXT[@]}" "${SEARCHED_PROTECTED_FOLDERS[@]}" "${INLINE_CODE[@]}" "${INLINE_CODE_THAT_ASKS[@]}" "${SHELL_PROGRAMS_WITH_CONSTRUCTS[@]}" "${SHELL_PROGRAMS_WITH_CONSTRUCTS_THAT_ASK[@]}" "${SCRATCH_PROGRAMS_NAMED_AS_DENIES[@]}" "${SCRATCH_PROGRAMS_NAMED_AS_ASKS[@]}" "${SCRATCH_PROGRAM_CLIMBS[@]}" "${PROCESS_SIGNALS[@]}" \
+    "${TOOL_FOLDER_READS[@]}" "${TOOL_FOLDER_WRITES[@]}" "${SYSTEM_PROGRAMS[@]}" "${HC_RUNS_BY_FULL_PATH[@]}" "${HC_RUN_DELETES[@]}" "${HC_RUN_PROTECTED[@]}" "${AUTH_FOLDER_READS[@]}" "${PROTECTED_INSIDE_OPEN[@]}" "${GH_TOKEN_READS[@]}" "${END_SCRATCH_CALLS[@]}" "${GIT_HOOK_RUNS[@]}" "${TIMED_GIT_HOOK_RUNS[@]}" "${TIMED_RESPELLED_ASKS[@]}" "${GIT_HOOK_CLIMBS[@]}" "${SCRATCH_PROGRAM_RUNS[@]}" "${TIMED_SCRATCH_PROGRAMS[@]}" "${TIME_KEYWORD_SCRATCH_PROGRAMS[@]}" "${NESTED_TIMED_SCRATCH_PROGRAMS[@]}" "${NESTED_TIMED_ASKS[@]}" "${NESTED_TIMED_DENIES[@]}" "${TIME_KEYWORD_ASSIGNED_DENIES[@]}" "${ASSIGNED_DENIES_BEFORE_A_REDIRECT[@]}" "${PRINTED_PATHS[@]}" "${PRINTED_REDIRECTS[@]}" "${READ_ONLY_TOOLS[@]}" "${READ_ONLY_TOOLS_THAT_WRITE[@]}" "${CONFIG_READS[@]}" "${CONFIG_WRITES[@]}" "${SENSITIVE_READS[@]}" "${SENSITIVE_BARE_READS[@]}" "${PUBLIC_READS[@]}" "${PRINTED_COMMANDS[@]}" "${PRINTED_DENIES[@]}" "${SCRIPT_ARGUMENTS[@]}" "${SCRIPT_ARGUMENTS_THAT_ASK[@]}" "${ASSIGNED_TEXT[@]}" "${SEARCHED_TEXT[@]}" "${ESCAPED_SEARCHES[@]}" "${SEARCHED_PROTECTED_FOLDERS[@]}" "${INLINE_CODE[@]}" "${INLINE_CODE_THAT_ASKS[@]}" "${QUOTED_HEREDOC_RUNS[@]}" "${QUOTED_HEREDOC_DENIES[@]}" "${QUOTED_HEREDOC_ASKS[@]}" "${SED_SCRIPT_PROGRAMS[@]}" "${SED_SCRIPT_OUTSIDE_READS[@]}" "${SHELL_PROGRAMS_WITH_CONSTRUCTS[@]}" "${SHELL_PROGRAMS_WITH_CONSTRUCTS_THAT_ASK[@]}" "${SCRATCH_PROGRAMS_NAMED_AS_DENIES[@]}" "${SCRATCH_PROGRAMS_NAMED_AS_ASKS[@]}" "${SCRATCH_PROGRAM_CLIMBS[@]}" "${PROCESS_SIGNALS[@]}" \
     "${SCRATCH_PKILLS[@]}" "${WORK_FOLDER_PKILLS[@]}" "${SOCKET_PKILLS[@]}" "${CHAINED_PKILLS[@]}" "${SECOND_PATTERN_PKILLS[@]}" "${CLIMBING_PKILLS[@]}" "${SCRATCH_ROOT_PKILLS[@]}" "${REDIRECT_SIGN_PKILLS[@]}" \
     "${TEST_SERVER_STOPS[@]}" "${TEST_SOCKET_PATH_STOPS[@]}" "${OTHER_SERVER_STOPS[@]}" "${DEFAULT_SERVER_COMMANDS[@]}" "${CLIMBING_SERVER_STOPS[@]}" "${CHAINED_SERVER_STOPS[@]}" "${TEST_SERVER_BESIDE_COMMANDS_THAT_RUN[@]}" "${TEST_STOPS_BESIDE_ANOTHER_COMMAND[@]}" \
     "${TEST_SERVER_COMMANDS[@]}" "${PLAIN_TMUX_COMMANDS[@]}" "${LATER_PLAIN_TMUX_COMMANDS[@]}" "${READ_ONLY_TMUX_COMMANDS[@]}" "${TMUX_READS_THAT_RUN_MORE[@]}" "${BARE_TMUX_BETWEEN_SEPARATORS[@]}" "${TMUX_PATHS[@]}" \
@@ -1392,6 +1429,10 @@ function test_allows_a_search_whose_pattern_names_a_command_or_a_protected_folde
   assert_same "$(printf 'allow %s\n' "${SEARCHED_TEXT[@]}")" "$(decisions_for "${SEARCHED_TEXT[@]}")"
 }
 
+function test_allows_a_search_whose_double_quoted_pattern_holds_backslash_escapes() {
+  assert_same "$(printf 'allow %s\n' "${ESCAPED_SEARCHES[@]}")" "$(decisions_for "${ESCAPED_SEARCHES[@]}")"
+}
+
 function test_still_asks_before_a_search_in_a_protected_folder() {
   assert_same "$(printf 'ask %s\n' "${SEARCHED_PROTECTED_FOLDERS[@]}")" "$(decisions_for "${SEARCHED_PROTECTED_FOLDERS[@]}")"
 }
@@ -1402,6 +1443,26 @@ function test_allows_inline_code_whose_text_names_a_delete_or_the_home_folder() 
 
 function test_still_asks_before_inline_code_that_names_a_protected_folder_or_controls_the_user_interface() {
   assert_same "$(printf 'ask %s\n' "${INLINE_CODE_THAT_ASKS[@]}")" "$(decisions_for "${INLINE_CODE_THAT_ASKS[@]}")"
+}
+
+function test_allows_a_quoted_heredoc_that_feeds_an_interpreter_when_its_body_runs_as_inline_code() {
+  assert_same "$(printf 'allow %s\n' "${QUOTED_HEREDOC_RUNS[@]}")" "$(decisions_for "${QUOTED_HEREDOC_RUNS[@]}")"
+}
+
+function test_still_asks_before_a_heredoc_whose_body_or_line_asks_or_that_is_not_quoted() {
+  assert_same "$(printf 'ask %s\n' "${QUOTED_HEREDOC_ASKS[@]}")" "$(decisions_for "${QUOTED_HEREDOC_ASKS[@]}")"
+}
+
+function test_denies_a_quoted_heredoc_whose_body_or_line_holds_a_denied_command() {
+  assert_same "$(printf 'deny %s\n' "${QUOTED_HEREDOC_DENIES[@]}")" "$(decisions_for "${QUOTED_HEREDOC_DENIES[@]}")"
+}
+
+function test_allows_a_shell_program_whose_sed_script_only_prints_lines() {
+  assert_same "$(printf 'allow %s\n' "${SED_SCRIPT_PROGRAMS[@]}")" "$(decisions_for "${SED_SCRIPT_PROGRAMS[@]}")"
+}
+
+function test_still_asks_when_sed_in_a_shell_program_reads_a_file_outside_the_open_folders() {
+  assert_same "$(printf 'ask %s\n' "${SED_SCRIPT_OUTSIDE_READS[@]}")" "$(decisions_for "${SED_SCRIPT_OUTSIDE_READS[@]}")"
 }
 
 function test_allows_a_shell_program_with_a_loop_a_condition_or_a_function_when_each_command_and_path_runs() {

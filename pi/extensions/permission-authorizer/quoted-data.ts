@@ -6,9 +6,10 @@ const PROTECTED_TEXT = /System Events|CGEvent|postToPid|AXUIElement|skills\/impe
 const PREFIX_WORD = /^(timeout|time|nice|nohup|stdbuf|env|command|exec|builtin|-.*|\d+(\.\d+)?[smhd]?)$/;
 const INTERPRETER = /^(node|bun|deno|python3?|ruby|perl|bash|sh|zsh)$/;
 const SHELL = /^(bash|sh|zsh)$/;
-// Quoted text that the shell passes as it stands: single quotes, or double
-// quotes with no `$`, backtick or backslash.
-export const DATA_QUOTE = /'[^']*'|"[^"$`\\]*"/g;
+// Quoted text that runs nothing in the shell: single quotes, or double quotes
+// with no `$` or backtick. A backslash pair in double quotes, as in `\"`, is
+// text.
+export const DATA_QUOTE = /'[^']*'|"(?:[^"$`\\]|\\[\s\S])*"/g;
 // The option before the code that an interpreter runs, as in `node -e`. That
 // code can act on what its text names. So the ask stays for a protected folder
 // or a PROTECTED_TEXT word.
@@ -25,9 +26,10 @@ const SEARCH_VALUE_OPTION =
 // word in it matches no rule. Data is a quoted argument of printf,
 // echo, a search, a script file or a defined function. It is also the value of
 // an assignment, or the code of `node -e`. A script or a function runs code that
-// the policy does not see anyway. Double quotes with a `$`, a backtick or a
-// backslash stay, because the shell changes their text. A word that controls
-// the user interface stays too, except in printed text and in a search pattern.
+// the policy does not see anyway. Double quotes with a `$` or a backtick stay.
+// The shell puts a value or the output of a command there. A word that
+// controls the user interface stays too, except in printed text and in a
+// search pattern.
 export function withoutData(command: string, full = command): string {
   const words = rawWords(command);
   const bare = words.map((word) => word.replace(/["']/g, ""));
