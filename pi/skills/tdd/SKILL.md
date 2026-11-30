@@ -49,8 +49,9 @@ When every scenario passes:
    never as "should work".
 8. **Name the removal candidates** — before the message, list each test of
    the task that is low-value by the `testing` skill, with why. The user
-   decides whether to cut it before the commit.
-9. **Load the `git-commit` skill, and draft the message** — the user commits.
+   decides whether to cut it at the review of the commits, before the land.
+9. **Load the `git-commit` skill, and draft the message** — AGENTS.md,
+   "Who commits", says who runs the commit.
 
 ## One slice at a time
 
@@ -146,8 +147,8 @@ Baby step 3:
      Run tests after the move -> still GREEN, no test changed
 
 After every scenario passes:
-  6. Draft the commit message with the right Change-type, and copy it
-  7. The user commits. Never run `git commit` yourself
+  6. Draft the commit message with the right Change-type
+  7. Commit, or hand the message over, as AGENTS.md "Who commits" says
 ```
 
 ## The test itself

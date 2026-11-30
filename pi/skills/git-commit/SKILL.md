@@ -1,21 +1,22 @@
 ---
 name: git-commit
-description: Load whenever there is a commit message to work on, every time. Who runs the commit makes no difference, and neither do the words of the request. Writing one, revising one, or handing one over all count, as does a finished task that needs its message and a draft that ste-lint or the commit-msg hook rejected. It carries the rule that the user runs every commit, the two checks a draft must pass, and the handover.
+description: Load whenever there is a commit message to work on, every time. Who runs the commit makes no difference, and neither do the words of the request. Writing one, revising one, or handing one over all count, as does a finished task that needs its message and a draft that ste-lint or the commit-msg hook rejected. It carries the two checks a draft must pass, and the handover. It points to AGENTS.md, "Who commits", for who runs the commit.
 ---
 
 # Git commit
 
-The user runs every commit. Never run `git commit` or `git commit --amend`
-unless the user says the exact phrase "you can commit". Every other mention
-of committing means one thing: draft the message, check it, show it, copy it,
-and stop.
+`~/.config/pi/AGENTS.md`, "Who commits", says who runs a commit. A `dev`
+commits its task when its work ends, by step 12 of
+`~/.config/pi/agents/dev.md`. When you do not run the commit, draft the
+message, check it, show it, copy it, and stop.
 
 ## Read the change first
 
 - `git status --short` and `git diff --cached` for what the commit carries.
   Read them right before you draft, and write from that diff. Never write from
   memory of your edits, because the user can commit or stage part of them in
-  the meantime.
+  the meantime. A dev reads `git diff -- <the files of the task>`, because
+  its commit holds only those files.
 - `git log -5 --format='%B'` for the voice of the recent history.
 - Never prepare a commit that holds unrelated changes, or one with a failing
   test.
@@ -114,14 +115,19 @@ draft with no file of its own, such as a pull request body.
 For a message with no body, drop the `Body here.` line and the blank line
 after it. Read what they report, revise the text, and run them again.
 Neither tool rewrites prose, because only the author knows the intent. The
-user reads a corrected message, never a warning.
+user reads a corrected message, never a warning. The commit takes this file
+with `-F`, as "Who commits" says.
 
 ## Hand it over
 
-Sometimes more than one commit waits for the user. Then the session the user
-reads follows "Several commits waiting" in `~/.config/pi/AGENTS.md`, and not
-this section. A subagent puts each message in its report and copies nothing.
-Each message stands alone and does not mention the others.
+A dev that committed hands no message over. Its report gives the hash and
+the title, and the lane in a GitButler repository. The session the user
+reads then runs no check again and copies nothing, as "After the report" in
+`~/.config/pi/AGENTS.md` says. "Lanes waiting to land" there says how the
+lanes land.
+
+The rest of this section is for a message that the user asks for, to commit
+by hand. A subagent puts that message in its report and copies nothing.
 
 Print the final text in a fenced block one time, at the handover. Print it
 again only after a revision, or when the user asks for it. Print it again
@@ -137,9 +143,8 @@ ready or on the clipboard, and does not show it, delivered nothing.
   in the session the user reads directly. A subagent leaves the clipboard
   alone and puts the message in its report, because the clipboard belongs to
   the user.
-- When a subagent reports a message, the session the user reads does the
-  handover. Print it, run both checks again on that exact text, and copy it.
-  A report cannot prove its checks ran, and a hand-off can drop a newline.
+- When a subagent reports such a message, the session the user reads prints
+  it and copies it.
 - Name the files the commit touches, and stop there.
 - When a file carries unrelated work as well, say so, and name `git add -p`.
 - When the spelling check rejects a tool name, a flag or an identifier, keep
