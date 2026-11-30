@@ -17,6 +17,8 @@
 // Env: EXTENSION is the package folder, POLICY the policy file, and SCRATCH
 // an empty folder.
 import { mkdirSync, symlinkSync } from "node:fs";
+// The plugin only changes modules that load after it.
+import "./wildcard-cache.ts";
 
 const CWD = "/permissions-test/project";
 const agentDir = process.env.SCRATCH + "/agent";
