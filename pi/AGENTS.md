@@ -24,25 +24,16 @@ and any request outside the learning, follows every rule in this file.
 
 **ABSOLUTE RULES — NEVER VIOLATE UNDER ANY CIRCUMSTANCE. Violations damage user trust.**
 
-### Git (never without explicit user permission)
+### Git and deletes
 
 - **NO commits** — never `git commit`, `git commit --amend`, or any commit operation, **unless the user says the exact phrase "you can commit"** (see Commits → Who commits). Every other mention of "commit" means prepare + copy the message only — never run git.
-- **NO resets** — never `git reset` (`--hard`, `--soft`, or mixed)
-- **NO rebases** — never `git rebase` or any interactive git operation
-- **NO force** — never `git push --force` / `git push -f`
-- **NO stash** — never `git stash`, in any form, `list` included. No task needs it.
-- **NO history/ref destruction** — never delete branches or tags, or change history
-- **NO delete that can lose data for good** — files with no backup, system files, or what cannot come back. A delete under `/tmp`, `/private/tmp` or the expanded `$TMPDIR` path is free. So is a scratch folder that you delete as the next rule says. Any other delete goes through the approval prompt of the policy. Never work around a deny or an ask with another command.
-- **Scratch folders go under `/tmp/scratch`** — make one with `mkdir -p /tmp/scratch && mktemp -d /tmp/scratch/<task>.XXXXXX`, not a plain `mktemp -d`, which uses `$TMPDIR`. Delete it by the literal path that `mktemp` printed, or by `"/tmp/scratch/${name:?}"`, which stops when `name` is empty. Keep only the name in the variable, not the whole path. The policy reads only the command text, so a plain `$name` asks, and the user must answer it. Find a leftover process with `pgrep -fl /tmp/scratch/`, and end it with `~/.config/pi/end-scratch-processes.sh <pid>...`, never with `kill`.
-
-Allowed (read-only, anytime): `git status`, `git diff`, `git log`, `git show`, `git branch` (list only), `git reflog`.
+- **History** — the permission policy denies the commands that rewrite git history or drop work.
+- **Deletes** — the permission policy asks before a delete outside the project and the temp folders.
+- **Scratch folders go under `/tmp/scratch`** — make one with `mkdir -p /tmp/scratch && mktemp -d /tmp/scratch/<task>.XXXXXX`, not a plain `mktemp -d`, which uses `$TMPDIR`. Delete it by the literal path that `mktemp` printed, or by `"/tmp/scratch/${name:?}"`, which stops when `name` is empty. Keep only the name in the variable, not the whole path. Find a leftover process with `pgrep -fl /tmp/scratch/`, and end it with `~/.config/pi/end-scratch-processes.sh <pid>...`, never with `kill`.
 
 ### Keychain (privacy)
 
-- **NEVER run broad Keychain scans** — no `security dump-keychain`, broad `security find-*`, or any command that enumerates unrelated items or metadata
-- **ONLY query exact, user-justified entries** — access Keychain only when the user asks or a task needs one specific known item by exact name
-- **MINIMIZE scope** — retrieve only the minimum metadata/secret needed. Never expand an exact lookup into discovery or enumeration
-- **STOP if the exact lookup fails** — report it and ask before any alternate query or broader inspection
+The permission policy denies every Keychain query. When a task needs a value that lives in the Keychain, ask the user for it.
 
 ### Installs
 
@@ -50,15 +41,14 @@ Allowed (read-only, anytime): `git status`, `git diff`, `git log`, `git show`, `
 
 ### Password prompts
 
-- **Allowed with a warning** — an agent may run `sudo`, `sfltool dumpbtm`, or any command that opens a macOS authorization dialog
+- **Allowed with a warning** — an agent may run `sfltool dumpbtm`, or any command that opens a macOS authorization dialog
 - **Tell the user first** — give the command and what it does. Say why the task needs it, and that a password prompt will appear
 
 ### macOS privacy
 
-pi runs inside a terminal app, Herdr today. macOS charges that app for each access below, and shows the user a prompt.
+pi runs inside a terminal app, Herdr today. macOS charges that app for each access below, and shows the user a prompt. The permission policy denies the tools that control the UI. It also denies any access to the protected folders of macOS, even at a path that the user gives.
 
-- **NO UI control** — never run `osascript`, System Events, `cliclick` or `screencapture`. Never run code that posts key or mouse events, such as `CGEvent`, `postToPid` or `AXUIElement`. When a check needs a key press or a click, stop and give the user the steps.
-- **NO protected folders** — never list or read `~/Pictures`, `~/.Trash`, `~/Library/CloudStorage`, `~/Library/Mobile Documents` or `~/Library/Containers`. Read a file there only at the exact path that the user gives.
+- **NO UI control** — never run code that posts key or mouse events, such as `CGEvent`, `postToPid` or `AXUIElement`. When a check needs a key press or a click, stop and give the user the steps.
 - **NO search of the whole disk** — never search from `~`, `$HOME` or `/`, with a tool or with `find`, `fd`, `rg` or `grep -r`. Search the repository, or the exact folder that the task names. When a file is not where the brief says, report it.
 
 ### Directory (never fabricate a `cd`)
@@ -286,7 +276,7 @@ no person reads your steps. The rules above expect one, so for this run:
 - Where a rule or a skill tells you to ask, stop, and end with the question in
   your report. Never guess an answer, and never decide alone.
 - Never run a command that asks for a password or admin rights, such as
-  `sudo` or `sfltool dumpbtm`. You cannot warn the user. Stop, and put the
+  `sfltool dumpbtm`. You cannot warn the user. Stop, and put the
   command, what it does and why in your report. The main session then tells
   the user first.
 - The prohibitions above still hold, every one, without exception.
