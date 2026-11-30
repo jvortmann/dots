@@ -52,8 +52,7 @@ The docs and the types are `herdr-app/AGENTS.md`, `herdr-app/herdr.d.ts` and
 Call each program by its name, as in `hc server stop`. Never give its full
 path, such as `~/.local/bin/hc`. This holds after `env` or `timeout` too.
 Write the name of a program in the command itself, and never take it from a
-shell variable, as in `timeout 30 $P`. The permission policy asks about a full
-path or a variable, and it lets a literal name run.
+shell variable, as in `timeout 30 $P`.
 An example is `env HC_SESSION=s HC_SOCKET=/tmp/s.sock hc server stop`.
 
 Check a change in a scratch core and a scratch window:

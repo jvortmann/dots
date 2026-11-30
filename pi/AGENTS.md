@@ -369,7 +369,6 @@ the commit-msg hook on a message.
 ### Tools
 
 - **Search with `rg`** (ripgrep), never `grep`, for content search in bash
-- **Keep a blocked command out of a bash line**. The policy parses the line and checks each command that the shell runs. It skips a comment, a quoted heredoc, a single-quoted string and a search argument, so `rg kill x` runs. It checks a command inside `$( )` or backticks, also in a double-quoted string. In an unquoted heredoc it checks `$( )` only. Put text that holds `$( )` or a backtick in a file with the write or edit tool
 - **Never `cd` to the current working directory** — see Directory (never fabricate a `cd`) under Prohibited Operations. This is an absolute rule, checked before every tool call, not just a style preference
 
 ### Documentation and comments
