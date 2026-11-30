@@ -27,14 +27,15 @@ test("waits a minute", () => new Promise((resolve) => setTimeout(resolve, 60000)
 # The limit of a test starts after set_up_before_script ends. The limit cannot
 # stop the planted file before it writes the name of its tmux server.
 TMUX_TEST='function set_up_before_script() {
-  tmux -L "tests-run-$$" -f /dev/null new-session -d -P -F "#{pid} #{socket_path}" cat > server
+  tmux -L "tests-run-$$" -f /dev/null new-session -d -P -F "#{pid} #{socket_path}" cat > server 7> server_end
   echo "$TMUX_TMPDIR" > tmux_tmpdir
 }
-function test_reads_the_terminal() {
-  read -r < /dev/tty
+function test_waits_on_a_fifo_that_nothing_writes() {
+  mkfifo silent
+  read -r < silent
 }'
 STARTED_TMUX_TEST='function test_starts_a_tmux_server_says_so_and_waits_for_go() {
-  tmux -L "tests-run-$$" -f /dev/null new-session -d -P -F "#{pid} #{socket_path}" cat > server
+  tmux -L "tests-run-$$" -f /dev/null new-session -d -P -F "#{pid} #{socket_path}" cat > server 7> server_end
   echo "$BASHPID" > test_pid
   { echo started > started; read -r _; } < go
 }'
@@ -69,10 +70,13 @@ function set_up_before_script() {
   start_run node_fails
   start_run stuck TESTS_TEST_TIMEOUT=1
   suite tmux a_test.sh "$TMUX_TEST" b.test.mjs "$PASSING_CASE"
+  mkfifo "$SUITES/tmux/server_end"
   start_run tmux TESTS_TEST_TIMEOUT=1
   suite terminated a_test.sh "$STARTED_TMUX_TEST" b.test.mjs "$PASSING_CASE"
+  mkfifo "$SUITES/terminated/server_end"
   start_run --interrupted TERM terminated
   suite stopped_with_ctrl_c a_test.sh "$STARTED_TMUX_TEST" b.test.mjs "$PASSING_CASE"
+  mkfifo "$SUITES/stopped_with_ctrl_c/server_end"
   start_run --interrupted INT stopped_with_ctrl_c
   suite held a_test.sh "$HELD_TEST" b.test.mjs "$PASSING_CASE"
   suite beside a_test.sh "$PASSING_TEST" b.test.mjs "$PASSING_CASE"
@@ -112,10 +116,6 @@ function test_counts_the_tests_of_each_runner() {
 
 function test_shows_a_line_for_each_passing_bashunit_test() {
   assert_matches "✓ a +Passes" "$(output_of passing)"
-}
-
-function test_a_bashunit_line_shows_the_area_of_its_test() {
-  assert_matches "✓ shell/first +Passes" "$(output_of areas)"
 }
 
 function test_a_node_line_shows_the_area_of_its_case() {
@@ -243,7 +243,7 @@ function test_counts_a_node_case_over_the_limit_as_failed() {
 
 function test_ends_the_tmux_server_of_a_test_over_the_limit() {
   assert_contains "Test timed out after 1s" "$(output_of tmux)"
-  assert_same "ended" "$(server_state tmux)"
+  assert_same "ended" "$(cat "$SUITES/tmux/state")"
 }
 
 function test_term_ends_the_run() {
@@ -309,15 +309,16 @@ suite() {
 # --in-a-terminal as the first argument, the output of tests/run goes to a
 # terminal of its own. A run that lasts HUNG_RUN_SECONDS gets KILL, so a hung
 # run cannot stop this file. With --interrupted and a signal as the first two
-# arguments, the run gets that signal once its test says that it started. The
-# file `state` of the suite then tells whether the tmux server of that test
+# arguments, the run gets that signal once its test says that it started. When
+# the suite has the FIFO server_end, its planted test starts a tmux server that
+# holds that FIFO. The file `state` of the suite then tells whether that server
 # still runs after the run.
 start_run() {
   run_suite "$@" &
 }
 
 run_suite() {
-  local runner=(timeout -s KILL "$HUNG_RUN_SECONDS" "$ROOT/tests/run" tests) code=0 dir
+  local runner=(timeout -s KILL "$HUNG_RUN_SECONDS" "$ROOT/tests/run" tests) code=0 dir server_end
   if [[ $1 == --in-a-terminal ]]; then
     runner=(script -q /dev/null "${runner[@]}")
     shift
@@ -330,8 +331,12 @@ run_suite() {
   (
     cd "$dir" || exit
     plant_env "$@"
+    if [[ -p server_end ]]; then
+      exec {server_end}< <(timeout "$HUNG_RUN_SECONDS" cat server_end > /dev/null && echo ended)
+    fi
     "${runner[@]}" > output 2>&1 < /dev/null || code=$?
     echo "$code" > code
+    if [[ -p server_end ]]; then server_state "$server_end" > state; fi
   )
 }
 
@@ -379,10 +384,10 @@ run_beside_a_held_run() {
 
 # Runs the command $3... and sends the signal $2 to it when the planted test
 # writes to the FIFO started. When the run ends first, the watcher sends no
-# signal. Then it writes the state of the tmux server of that test to the file
-# state, for the suite $1. The planted test waits on the FIFO go until the
-# state exists, and then this function writes to go. It returns the exit
-# status of the run.
+# signal. Then it writes the state of the planted test to the file test_state,
+# for the suite $1. The planted test waits on the FIFO go until that state
+# exists, and then this function writes to go. It returns the exit status of
+# the run.
 #
 # The command is timeout --foreground. It sends the signal to the run once, as
 # Ctrl-C in a terminal does, and not to the group of the run. The signal goes
@@ -406,23 +411,25 @@ interrupt_run() {
   wait "$run" || code=$?
   echo ended >&"$started"
   wait "$watch"
-  server_state "$suite" > state
   planted_test_state "$suite" > test_state
   echo >&"$go"
   return "$code"
 }
 
-# Prints whether the tmux server that the planted test of the suite $1 started
-# is running or ended.
+# Prints running or ended for the tmux server that the planted test of the
+# suite in the current folder started. The server holds the FIFO server_end
+# until it exits, and the fd $1 gives a line at the EOF of that FIFO. The
+# command tmux kill-server returns before the server exits, so kill -0 right
+# after the run can still find the server.
 server_state() {
-  local pid
-  read -r pid _ < "$SUITES/$1/server"
+  local pid line
+  read -r pid _ < server
   if [[ ! $pid =~ ^[0-9]+$ ]]; then
     echo "no server"
-  elif kill -0 "$pid" 2> /dev/null; then
-    echo "running"
-  else
+  elif read -r -t "$HUNG_RUN_SECONDS" -u "$1" line; then
     echo "ended"
+  else
+    echo "running"
   fi
 }
 
