@@ -54,7 +54,7 @@ function knownValues(full: string, unit: string): Map<string, string> {
   const at = list.findIndex((statement) => [statement.text, bare(statement.text)].includes(unit.trim()));
   // Quoted data cannot hold one of these constructs.
   if (/[(){}`\\#]/.test(full.replace(DATA_QUOTE, "''").replace(PLAIN_VARIABLE, "")) || bindings(full, "IFS") > 0) return values;
-  const names = list.map((statement) => commandName(shellWords(statement.text)));
+  const names = list.map((statement) => commandName(untimed(shellWords(statement.text))));
   if (names.some((name) => RESERVED.test(name) || name === "." || name === "source")) return values;
   for (const [i, statement] of list.slice(0, Math.max(at, 0)).entries()) {
     const words = shellWords(statement.text);
@@ -87,6 +87,14 @@ function statements(text: string): { text: string; before: string }[] {
     last.text += char;
   }
   return list.map((statement) => ({ ...statement, text: statement.text.trim() }));
+}
+
+// `time` is a reserved word, but it only times the command after it. So the
+// name check skips it and its `-p`.
+function untimed(words: string[]): string[] {
+  let at = 0;
+  while (words[at] === "time") at += words[at + 1] === "-p" ? 2 : 1;
+  return words.slice(at);
 }
 
 // Puts in `$x`, `${x}` and `${x:?}`. Single quotes keep their text.

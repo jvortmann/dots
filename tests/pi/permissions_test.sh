@@ -405,6 +405,14 @@ GIT_HOOK_RUNS=(
   'subagent "$HOME/.config/git/hooks/commit-msg" /tmp/x.txt' 'subagent ${HOME}/.config/git/hooks/commit-msg /tmp/x.txt'
   "subagent /Users/someone/.config/git/hooks/commit-msg /tmp/x.txt"
 )
+# shellcheck disable=SC2016,SC2088
+TIMED_GIT_HOOK_RUNS=(
+  "timeout 30 ~/.config/git/hooks/commit-msg /tmp/x.txt" "time ~/.config/git/hooks/commit-msg /tmp/x.txt"
+  "/usr/bin/time -p timeout -v -k 5 30 ~/.config/git/hooks/commit-msg /tmp/x.txt"
+  'W=/tmp/scratch/a.X; timeout 30 ~/.config/git/hooks/commit-msg $W/commit-msg.txt </dev/null; echo "hook exit $?"'
+)
+# shellcheck disable=SC2088
+TIMED_RESPELLED_ASKS=("timeout 5 ki'll' 1" "time -p ki'll' 1" "timeout 5 ~/.config/git/hooks/../../../bin/kill 1")
 # The last command is a dev run of a mutation test, with a plain argument.
 # shellcheck disable=SC2016
 SCRATCH_PROGRAM_RUNS=(
@@ -418,6 +426,20 @@ TIMED_SCRATCH_PROGRAMS=(
 )
 # shellcheck disable=SC2016
 ASSIGNED_DENIES_BEFORE_A_REDIRECT=('D=/; rm -rf $D </dev/null' 'G=git; timeout 9 $G commit -m x </dev/null')
+# shellcheck disable=SC2016
+TIME_KEYWORD_SCRATCH_PROGRAMS=('W=/tmp/scratch/a.X; time $W/run.sh x' 'W=/tmp/scratch/a.X; chmod +x $W/run.sh; time -p $W/run.sh x 2>&1 | tail -3')
+NESTED_TIMED_SCRATCH_PROGRAMS=(
+  "time timeout -v -k 5 30 /tmp/scratch/a.X/run.sh x" "/usr/bin/time -p timeout -v -k 5 30 /tmp/scratch/a.X/run.sh x"
+  "timeout 30 /usr/bin/time -l /tmp/scratch/a.X/run.sh x"
+)
+# shellcheck disable=SC1003
+NESTED_TIMED_ASKS=("time timeout 5 \\kill 1" "/usr/bin/time -p timeout 5 /bin/kill 1" "/usr/bin/time -p timeout 30 rm -rf build")
+NESTED_TIMED_DENIES=(
+  "/usr/bin/time -p git commit -m x" "timeout -k 5 30 sudo rm -rf /" "time -p security find-generic-password -s x"
+  "time timeout 5 /usr/bin/git stash" "/usr/bin/time -l timeout -s KILL 30 git stash"
+)
+# shellcheck disable=SC2016
+TIME_KEYWORD_ASSIGNED_DENIES=('G=git; time $G commit -m x' 'G=git; time -p $G stash' 'D=/; time rm -rf $D')
 # shellcheck disable=SC2088
 PRINTED_PATHS=(
   "printf '%s\\n' '/Users/someone/x/run.sh a'" "printf '%s\\n' '// a comment' > /tmp/scratch/x/c.txt" "printf '%s\\n' ~/.ssh/x"
@@ -707,7 +729,7 @@ function set_up_before_script() {
     "rm -rf /tmp/out && /usr/bin/find . -name y" "rm -rf build && ls ~/Library/Logs" "rm -rf Game/Library" \
     "${UI_CONTROL[@]}" "${UI_CONTROL_HEREDOCS[@]}" "${SWIFT_RUNS[@]}" "${SCRIPT_RUNS[@]}" "${WIDE_SEARCHES[@]}" "${TILDE_OPERATORS[@]}" "${WRAPPED_HOME_SEARCHES[@]}" "${WRAPPED_OUTSIDE_READS[@]}" "${WRAPPED_GUARDED_WRITES[@]}" "${WRAPPED_OPEN_PATHS[@]}" "${WRAPPED_PROTECTED_READS[@]}" "${BRACED_HOME_SEARCHES[@]}" "${ROOT_FILE_LISTINGS[@]}" "${PROTECTED_READS[@]}" "${ESCAPED_ICLOUD_LISTINGS[@]}" "${NARROW_READS[@]}" \
     "${RESEARCH_READS[@]}" "${GUARDED_WRITES[@]}" "${LINK_WRITES[@]}" "${REDIRECTS_THAT_RUN[@]}" "${WORK_READS[@]}" "${WORK_WRITES[@]}" "${HOME_WRITES[@]}" "${PI_AUTH_WRITES[@]}" "${PI_FILE_WRITES[@]}" "${UNPROVEN_WRITES[@]}" "${PROTECTED_WRITES[@]}" \
-    "${TOOL_FOLDER_READS[@]}" "${TOOL_FOLDER_WRITES[@]}" "${SYSTEM_PROGRAMS[@]}" "${HC_RUNS_BY_FULL_PATH[@]}" "${HC_RUN_DELETES[@]}" "${HC_RUN_PROTECTED[@]}" "${AUTH_FOLDER_READS[@]}" "${PROTECTED_INSIDE_OPEN[@]}" "${GH_TOKEN_READS[@]}" "${END_SCRATCH_CALLS[@]}" "${GIT_HOOK_RUNS[@]}" "${GIT_HOOK_CLIMBS[@]}" "${SCRATCH_PROGRAM_RUNS[@]}" "${TIMED_SCRATCH_PROGRAMS[@]}" "${ASSIGNED_DENIES_BEFORE_A_REDIRECT[@]}" "${PRINTED_PATHS[@]}" "${PRINTED_REDIRECTS[@]}" "${READ_ONLY_TOOLS[@]}" "${READ_ONLY_TOOLS_THAT_WRITE[@]}" "${CONFIG_READS[@]}" "${CONFIG_WRITES[@]}" "${SENSITIVE_READS[@]}" "${SENSITIVE_BARE_READS[@]}" "${PUBLIC_READS[@]}" "${PRINTED_COMMANDS[@]}" "${PRINTED_DENIES[@]}" "${SCRIPT_ARGUMENTS[@]}" "${SCRIPT_ARGUMENTS_THAT_ASK[@]}" "${ASSIGNED_TEXT[@]}" "${SEARCHED_TEXT[@]}" "${SEARCHED_PROTECTED_FOLDERS[@]}" "${INLINE_CODE[@]}" "${INLINE_CODE_THAT_ASKS[@]}" "${SHELL_PROGRAMS_WITH_CONSTRUCTS[@]}" "${SHELL_PROGRAMS_WITH_CONSTRUCTS_THAT_ASK[@]}" "${SCRATCH_PROGRAMS_NAMED_AS_DENIES[@]}" "${SCRATCH_PROGRAMS_NAMED_AS_ASKS[@]}" "${SCRATCH_PROGRAM_CLIMBS[@]}" "${PROCESS_SIGNALS[@]}" \
+    "${TOOL_FOLDER_READS[@]}" "${TOOL_FOLDER_WRITES[@]}" "${SYSTEM_PROGRAMS[@]}" "${HC_RUNS_BY_FULL_PATH[@]}" "${HC_RUN_DELETES[@]}" "${HC_RUN_PROTECTED[@]}" "${AUTH_FOLDER_READS[@]}" "${PROTECTED_INSIDE_OPEN[@]}" "${GH_TOKEN_READS[@]}" "${END_SCRATCH_CALLS[@]}" "${GIT_HOOK_RUNS[@]}" "${TIMED_GIT_HOOK_RUNS[@]}" "${TIMED_RESPELLED_ASKS[@]}" "${GIT_HOOK_CLIMBS[@]}" "${SCRATCH_PROGRAM_RUNS[@]}" "${TIMED_SCRATCH_PROGRAMS[@]}" "${TIME_KEYWORD_SCRATCH_PROGRAMS[@]}" "${NESTED_TIMED_SCRATCH_PROGRAMS[@]}" "${NESTED_TIMED_ASKS[@]}" "${NESTED_TIMED_DENIES[@]}" "${TIME_KEYWORD_ASSIGNED_DENIES[@]}" "${ASSIGNED_DENIES_BEFORE_A_REDIRECT[@]}" "${PRINTED_PATHS[@]}" "${PRINTED_REDIRECTS[@]}" "${READ_ONLY_TOOLS[@]}" "${READ_ONLY_TOOLS_THAT_WRITE[@]}" "${CONFIG_READS[@]}" "${CONFIG_WRITES[@]}" "${SENSITIVE_READS[@]}" "${SENSITIVE_BARE_READS[@]}" "${PUBLIC_READS[@]}" "${PRINTED_COMMANDS[@]}" "${PRINTED_DENIES[@]}" "${SCRIPT_ARGUMENTS[@]}" "${SCRIPT_ARGUMENTS_THAT_ASK[@]}" "${ASSIGNED_TEXT[@]}" "${SEARCHED_TEXT[@]}" "${SEARCHED_PROTECTED_FOLDERS[@]}" "${INLINE_CODE[@]}" "${INLINE_CODE_THAT_ASKS[@]}" "${SHELL_PROGRAMS_WITH_CONSTRUCTS[@]}" "${SHELL_PROGRAMS_WITH_CONSTRUCTS_THAT_ASK[@]}" "${SCRATCH_PROGRAMS_NAMED_AS_DENIES[@]}" "${SCRATCH_PROGRAMS_NAMED_AS_ASKS[@]}" "${SCRATCH_PROGRAM_CLIMBS[@]}" "${PROCESS_SIGNALS[@]}" \
     "${SCRATCH_PKILLS[@]}" "${WORK_FOLDER_PKILLS[@]}" "${SOCKET_PKILLS[@]}" "${CHAINED_PKILLS[@]}" "${SECOND_PATTERN_PKILLS[@]}" "${CLIMBING_PKILLS[@]}" "${SCRATCH_ROOT_PKILLS[@]}" "${REDIRECT_SIGN_PKILLS[@]}" \
     "${TEST_SERVER_STOPS[@]}" "${TEST_SOCKET_PATH_STOPS[@]}" "${OTHER_SERVER_STOPS[@]}" "${DEFAULT_SERVER_COMMANDS[@]}" "${CLIMBING_SERVER_STOPS[@]}" "${CHAINED_SERVER_STOPS[@]}" "${TEST_SERVER_BESIDE_COMMANDS_THAT_RUN[@]}" "${TEST_STOPS_BESIDE_ANOTHER_COMMAND[@]}" \
     "${TEST_SERVER_COMMANDS[@]}" "${PLAIN_TMUX_COMMANDS[@]}" "${LATER_PLAIN_TMUX_COMMANDS[@]}" "${READ_ONLY_TMUX_COMMANDS[@]}" "${TMUX_READS_THAT_RUN_MORE[@]}" "${BARE_TMUX_BETWEEN_SEPARATORS[@]}" "${TMUX_PATHS[@]}" \
@@ -1274,12 +1296,40 @@ function test_allows_a_git_hook_by_its_path_in_any_spelling_also_in_a_subagent()
   assert_same "$(printf 'allow %s\n' "${GIT_HOOK_RUNS[@]}")" "$(decisions_for "${GIT_HOOK_RUNS[@]}")"
 }
 
+function test_allows_a_git_hook_by_its_home_path_under_timeout_or_time() {
+  assert_same "$(printf 'allow %s\n' "${TIMED_GIT_HOOK_RUNS[@]}")" "$(decisions_for "${TIMED_GIT_HOOK_RUNS[@]}")"
+}
+
+function test_still_asks_under_timeout_or_time_for_a_respelled_name_that_only_the_catch_all_rule_allows() {
+  assert_same "$(printf 'ask %s\n' "${TIMED_RESPELLED_ASKS[@]}")" "$(decisions_for "${TIMED_RESPELLED_ASKS[@]}")"
+}
+
 function test_allows_a_program_in_the_scratch_folder_by_its_path_a_variable_or_a_function_also_in_a_subagent() {
   assert_same "$(printf 'allow %s\n' "${SCRATCH_PROGRAM_RUNS[@]}")" "$(decisions_for "${SCRATCH_PROGRAM_RUNS[@]}")"
 }
 
 function test_allows_a_scratch_program_that_timeout_runs_by_a_variable_that_the_command_sets() {
   assert_same "$(printf 'allow %s\n' "${TIMED_SCRATCH_PROGRAMS[@]}")" "$(decisions_for "${TIMED_SCRATCH_PROGRAMS[@]}")"
+}
+
+function test_allows_a_scratch_program_that_the_time_keyword_runs_by_a_variable_that_the_command_sets() {
+  assert_same "$(printf 'allow %s\n' "${TIME_KEYWORD_SCRATCH_PROGRAMS[@]}")" "$(decisions_for "${TIME_KEYWORD_SCRATCH_PROGRAMS[@]}")"
+}
+
+function test_allows_a_scratch_program_under_two_layers_of_time_and_timeout() {
+  assert_same "$(printf 'allow %s\n' "${NESTED_TIMED_SCRATCH_PROGRAMS[@]}")" "$(decisions_for "${NESTED_TIMED_SCRATCH_PROGRAMS[@]}")"
+}
+
+function test_still_asks_under_two_layers_of_time_and_timeout_when_the_command_asks() {
+  assert_same "$(printf 'ask %s\n' "${NESTED_TIMED_ASKS[@]}")" "$(decisions_for "${NESTED_TIMED_ASKS[@]}")"
+}
+
+function test_denies_time_or_timeout_in_any_spelling_or_nesting_when_the_command_is_denied() {
+  assert_same "$(printf 'deny %s\n' "${NESTED_TIMED_DENIES[@]}")" "$(decisions_for "${NESTED_TIMED_DENIES[@]}")"
+}
+
+function test_denies_a_command_that_the_time_keyword_runs_by_a_variable_that_the_command_sets() {
+  assert_same "$(printf 'deny %s\n' "${TIME_KEYWORD_ASSIGNED_DENIES[@]}")" "$(decisions_for "${TIME_KEYWORD_ASSIGNED_DENIES[@]}")"
 }
 
 function test_denies_a_command_whose_variable_the_command_sets_also_before_a_redirect_to_dev_null() {

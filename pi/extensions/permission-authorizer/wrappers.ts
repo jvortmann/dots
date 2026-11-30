@@ -5,6 +5,9 @@ import { nextQuote, shellWords } from "./shell-words.ts";
 import { plainSpelling, respelledState, SPELLING_RULES } from "./spelling.ts";
 
 const WRAPPER_FLOORS = ["<indirection-bash-wrapper>", "<opaque-bash-wrapper>"];
+// When an ask matches one of these rules, the link decides it from the command
+// that the wrapper runs.
+const LINK_RULES = [...WRAPPER_FLOORS, ...SPELLING_RULES];
 // These spellings keep the wrapper floor in gotgenes: a computed word, a
 // redirect, or a wrapper that runs a shell.
 const HIDDEN_COMMAND = /[$`\\<>]|(^|\s)(watch|parallel|rush|rust-parallel)(\s|$)/;
@@ -29,7 +32,7 @@ export function unitState(command: string, matchedPattern: string | undefined, d
   if (plain !== command) return respelledState(commandState(plain, agent, query), matchedPattern);
   const request = details.payload?.request;
   const check = command === request?.value ? request : query.checkPermission("bash", command, agent);
-  const known = [...WRAPPER_FLOORS, ...SPELLING_RULES].includes(check?.matchedPattern ?? "");
+  const known = LINK_RULES.includes(check?.matchedPattern ?? "");
   return known && check?.executedUnit ? innerState(command, check.executedUnit, agent, query) : "ask";
 }
 
@@ -62,17 +65,23 @@ export function programUnitState(unit: string, folders: string[], gated: boolean
   if (state === "deny" || paths === "deny") return "deny";
   if (paths !== "allow" || HIDDEN_COMMAND.test(visible)) return "ask";
   if (plainSpelling(visible) === visible) return state;
-  return respelledState(state, query.checkPermission("bash", visible, agent).matchedPattern);
+  const typed = query.checkPermission("bash", visible, agent);
+  // A rule other than `*` that allows the typed path, such as a git hook,
+  // decides it.
+  if (typed.state === "allow" && typed.matchedPattern !== "*") return "allow";
+  return respelledState(state, typed.matchedPattern);
 }
 
 // Each wrapper between the outer wrapper and the command keeps its own rule. A
-// text from a later word is such a wrapper when it runs the same command.
+// text from a later word is such a wrapper when it runs the same command. A
+// layer that only matches a spelling rule, as `timeout 5 /tmp/scratch/a.X/run`
+// does, adds no rule of its own.
 function layerState(command: string, executed: string, agent: string | undefined, query: Query): string {
   const states = laterWords(command)
     .flatMap((text) => plainSpelling(text) ?? [])
     .map((text) => query.checkPermission("bash", text, agent))
     .filter((check) => check.executedUnit === executed)
-    .map((check) => (WRAPPER_FLOORS.includes(check.matchedPattern ?? "") ? "allow" : check.state));
+    .map((check) => (LINK_RULES.includes(check.matchedPattern ?? "") ? "allow" : check.state));
   return strictest(states);
 }
 
