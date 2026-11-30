@@ -2,7 +2,7 @@
 
 This file applies to ALL sessions in ALL projects.
 
-**Precedence.** These personal rules take precedence over any project or repository instructions (`AGENTS.md`, `CLAUDE.md`, command prompts, skills). Where a project file is looser — for example it lets the agent create commits — **this file wins**. The commit-authorization rule below ("you can commit") always applies, in every repo, whatever the project files say.
+**Precedence.** These personal rules take precedence over any project or repository instructions (`AGENTS.md`, `CLAUDE.md`, command prompts, skills). Where a project file is looser, **this file wins**. The rule of Commits → Who commits holds in every repo, whatever the project files say.
 
 **Teach sessions.** A session that the user starts with `/skill:teach` is one
 task about learning, not about code. For the work in `~/learn/<topic>`,
@@ -26,7 +26,8 @@ and any request outside the learning, follows every rule in this file.
 
 ### Git and deletes
 
-- **NO commits** — never `git commit`, `git commit --amend`, or any commit operation, **unless the user says the exact phrase "you can commit"** (see Commits → Who commits). Every other mention of "commit" means prepare + copy the message only — never run git.
+- **Commits** — only as Commits → Who commits says. It owns who commits and with which command.
+- **NO push** — never push to a remote. The user pushes.
 - **History** — the permission policy denies the commands that rewrite git history or drop work.
 - **Deletes** — the permission policy asks before a delete outside the project and the temp folders.
 - **Scratch folders go under `/tmp/scratch`** — make one with `mkdir -p /tmp/scratch && mktemp -d /tmp/scratch/<task>.XXXXXX`, not a plain `mktemp -d`, which uses `$TMPDIR`. Delete it by the literal path that `mktemp` printed, or by `"/tmp/scratch/${name:?}"`, which stops when `name` is empty. Keep only the name in the variable, not the whole path. Find a leftover process with `pgrep -fl /tmp/scratch/`, and end it with `~/.config/pi/end-scratch-processes.sh <pid>...`, never with `kill`.
@@ -58,12 +59,12 @@ pi runs inside a terminal app, Herdr today. macOS charges that app for each acce
 
 ### Workflow discipline (never violate)
 
-- **One task at a time.** Exactly ONE task in progress. Do it, show the result, and STOP. Do not start, prep, or edit files for the next task — not even "just finishing the next step" — until the user explicitly approves. Batching tasks is a violation, even when two tasks touch the same file: each gets its own commit message and its own stop. The exception is parallel work that the user approved: see "One task at a time" under "Task Execution & Permissions".
-- **Commits.** Run `git commit` ONLY on the exact phrase "you can commit". Every other mention of committing = draft + copy the message, never run git (see Commits → Who commits).
+- **One task at a time.** Exactly ONE task in progress. Do it, show the result, and STOP. Do not start, prep, or edit files for the next task — not even "just finishing the next step" — until the user explicitly approves. Batching tasks is a violation, even when two tasks touch the same file: each gets its own commit and its own stop. The exception is parallel work that the user approved: see "One task at a time" under "Task Execution & Permissions".
+- **Commits.** Who commits, and with which command, is in Commits → Who commits.
 - **Test first (TDD).** For any behavior change, the FIRST file you create or edit is the test. NEVER write or edit implementation (non-test) code before a test for the current scenario exists AND you have run the whole test file and seen it FAIL (RED). Show/state the failing result before implementing. Starting with the code is a violation (see the `tdd` skill). A throwaway that the user starts with the `prototype` skill needs no test and never merges.
 - **STOP gate — before EVERY tool call, self-check:**
     1. **Task scope** — is this action part of the single, already-approved task in progress? If it starts the next task, or was not explicitly approved, STOP and ask first. When the user approves parallel work for a set of tasks, start each task of that set with no question.
-    2. **Commit** — is this a `git commit` / `git commit --amend`? Run it ONLY if the user said the exact phrase "you can commit". Otherwise prepare + copy the message and never run git.
+    2. **Commit** — is this call a commit (`git commit`, `but commit`)? Run it only as Commits → Who commits says.
     3. **Test first** — is this call about to create or edit implementation (non-test) code? Proceed ONLY if a test for this exact scenario ran in this session and FAILED on its own assertion (RED). A failure from setup, a missing file or a typo is not RED. Otherwise STOP and write + run the test first, unless the user started a throwaway with the `prototype` skill. In the main session, the answer is to hand the task to `dev`, not to write the code.
     4. **Directory** — does this bash command start with `cd`? If it is a bare leading `cd` (not wrapped as `(cd dir && cmd)` for that one command), STOP and delete it — the tool already runs in the correct directory. Never type a remembered absolute path. If you are unsure where you are, check with `pwd` instead of assuming.
     5. **Prose** — does this call write a comment, a doc or a message? Hand the text to the `editor` agent first.
@@ -94,23 +95,22 @@ Every piece of work gets a task before its first edit. That includes a request m
 
 1. **Complete only the current task** and make it committable
 2. **Validate** — it works independently and does not break existing code
-3. **Update the plan or the local work record** after every task, whenever one exists for the work. It can live anywhere, so look for it. Record the items that "Record progress" in the `plan` skill gives. When `dev` ran the task, `dev` writes that record, and the main agent checks its Record line. Do it before the commit message, so the record and the commit describe the same state
-4. **Prepare the commit** — draft the message and copy it to the clipboard (see Commits), then stop. **Never run `git commit` yourself** — the user commits. The only exception is the exact phrase "you can commit"
+3. **Update the plan or the local work record** after every task, whenever one exists for the work. It can live anywhere, so look for it. Record the items that "Record progress" in the `plan` skill gives. When `dev` ran the task, `dev` writes that record, and the main agent checks its Record line. Do it before the commit, so the record and the commit describe the same state
+4. **Commit** — the `dev` commits the task, as Commits → Who commits says. The main session commits only a change that no dev made
 5. **Mark the task completed** (`TaskUpdate`), present results, and **STOP**
 6. **Ask permission** — "May I proceed with the next task: [description]?" — then wait
 
 When the user approves parallel work for a set of tasks, that approval
 covers the whole set. Start each task as soon as the tasks it depends on
-finish, as the `addBlockedBy` edges say. Do not ask again for each one. A
-task on the same file as an earlier task waits for its commit, so the diffs
-do not mix. A task that depends on a task in another file starts once that
-task reports. Run `/reload` only when no subagent runs, because a reload
-stops every subagent.
+finish, as the `addBlockedBy` edges say, with no new question. In a
+GitButler repository, tasks on one file run in parallel, each in its own
+lane. Elsewhere, a task on the same file waits for the earlier commit, so the
+diffs do not mix. A task that depends on a task in another file starts once
+that task reports. Run `/reload` only when no subagent runs, because a
+reload stops every subagent.
 
-Each task still gets its own report and its own commit message. Each task
-also stops for its own commit, because the user runs every commit. That
-stop holds only that task, and the other tasks go on. "Several commits
-waiting" says how to give the user the commits.
+Each task still gets its own report and its own commit. The other tasks go
+on. "Lanes waiting to land" says how the user reviews and lands the lanes.
 
 ### Code goes to the dev agent
 
@@ -119,34 +119,39 @@ agent. The main session writes no code. This rule is for the main session
 only. A subagent, which has a `<sub_agent_context>` block, never hands work
 to `dev`.
 
-- **The brief** gives the task in the words of the user, the path of the plan
-  or work record, and the decisions and constraints from the conversation,
-  with the confirmed testing seams. It also carries the research facts: what
-  exists, where it is, and how the tests run. It tells `dev` to update the
-  plan or work record, or for parallel devs to write its file of plan updates.
-  It does not list the test scenarios, because `dev` derives them by the rule
-  of the tdd skill. `dev` trusts these facts and does not search
-  again, so give each file, tool and document by its absolute path. Add no
-  delete rule of your own: the rule under Prohibited Operations holds for
-  every agent.
+- **The brief** gives the task in the words of the user and the path of the
+  plan or work record. It adds the decisions and constraints from the
+  conversation, with the confirmed testing seams. It carries the research
+  facts: what exists, where it is, and how the tests run. Give each file,
+  tool and document by its absolute path, because `dev` trusts these facts
+  and does not search again. In a GitButler repository, it names the lane:
+  `<plan>-<step>`, or a short slug of the task when no plan exists. For
+  parallel devs, it follows the Parallel devs bullet.
+- **What the brief leaves out** — `dev.md` and this file hold these, so the
+  brief never repeats them:
+  - the TDD cycle and the test scenarios
+  - the time limits, and the delete and scratch rules
+  - the report shape, the update of the plan, and the parallel rules
 - **A prototype** goes to `dev` too. The brief names the `prototype` skill
   and the one folder that `dev` may write. That folder is under `/tmp/scratch`.
   It is the repo only when the user already checked out the `prototype/<name>`
   branch. `dev` reports questions and decisions, not a commit message.
-- **One dev for each task** — keep the same `dev` until the task is
-  committed. For any follow-up, resume that `dev` with its id, the
+- **One dev for each task** — keep the same `dev` until its commit
+  lands on main. For any follow-up, resume that `dev` with its id, the
   "Agent ID:" line of the Agent result. Never use a name you make up. A
-  follow-up can be an answer, a change from the user, or a new commit
-  message. Never start a second `dev` for the task, except when the first
+  follow-up is an answer or a change from the user. After the commit, a
+  change is a new commit by the same `dev`, in its lane in a GitButler
+  repository. Never start a second `dev` for the task, except when the first
   is gone.
 - **A dev that is gone** — when a resume says that the `dev` is gone, start
-  a new `dev` at once, and tell the user. Do not ask first. A `/reload` or a
+  a new `dev` at once, with no question, and tell the user. A `/reload` or a
   suspended session can end a `dev`. The new brief holds the first brief,
   the `git diff` of the task files and the path of the old transcript:
   `$TMPDIR/pi-subagents-<uid>/<cwd>/<root-session-id>/tasks/<agentId>.output`.
   In `<cwd>`, each `/` of the working directory becomes `-`, with no
   leading `-`. A RED in that transcript counts when the new `dev` runs the
-  test again and sees the same failure.
+  test again and sees the same failure. In a GitButler repository, the new
+  brief names the same lane.
 - **Background** — at the top level, an Agent call runs in the background by
   default, and its result comes back when the agent ends. Keep that default
   for every agent. Set `run_in_background: false` only when the next step
@@ -156,21 +161,17 @@ to `dev`.
   Send the stop with `steer_subagent`. When the agent goes on, ask the user
   to stop it with `x` in `/agents`.
 - **Parallel devs** — when several `dev` agents work in one tree, the brief
-  of each lists the files that it may change. It tells `dev` to use
-  `git diff -- <its files>` in place of a bare `git diff`, to stage
-  nothing, and to leave the plan alone. The brief also names a plan
-  updates folder. Each `dev` writes its record there as a file of its own,
-  such as `/tmp/scratch/<plan>-updates/<task>.md`. The record holds the
-  items that "Record progress" in the `plan` skill gives. A `dev` never
-  edits another file in that folder.
+  of each lists the files that it may change and names the plan updates
+  folder, such as `/tmp/scratch/<plan>-updates/`. "Parallel work" in
+  `dev.md` holds the rest.
 - **Plan updates after a round** — after parallel devs, the main session
   does not edit the plan itself, so that its context stays small. Make the
   plan updates folder before the first parallel `dev` of a plan starts.
-  When the user says that a round of commits is in, add a file with their
-  hashes there. Then start one background `editor`, which applies each file
-  to the plan and deletes each file that it applied. After the last round,
-  it deletes the empty folder by its literal path. Only one plan editor
-  runs at a time, so a later file waits for the next round.
+  After the land, or after the commits without GitButler, add a file there
+  with the hashes from `git log`. Start one background `editor`, which
+  applies each file to the plan and then deletes it. After the last round,
+  it deletes the empty folder by its literal path. A later file waits for
+  the next round, because only one plan editor runs at a time.
 
   The brief of this `editor` tells it to load
   `$PI_CODING_AGENT_DIR/skills/plan/SKILL.md` at that time.
@@ -178,33 +179,22 @@ to `dev`.
   handover, because `dev` cannot ask. When `dev` stops with a question, ask
   the user. Then resume that `dev` run with the answer. The Agent tool
   `resume` keeps its context.
-- **After the report** — take the report as it stands, and do not run the
-  `review` agent, because `dev` did. Do not reword the commit message,
-  and do not update the plan or record. Show the user the outcome from the
-  report with its Review section, and `git diff --stat`. Run the two checks
-  of the `git-commit` skill again on the message from the report, then copy
-  it with `pbcopy`. Then continue
-  with the steps of "One task at a time".
-- **Several commits waiting** — when more than one commit waits for the
-  user, write each message to its own file in `/tmp` first, from the
-  report of each `dev`. Give it the `.txt` name of "Check the draft" in
-  `git-commit`, and run `ste-lint` and the commit-msg hook on it.
-  End the reply with one fenced block of the commands, one line each, in the
-  order the user runs them. Above the block, name each word that the hook
-  rejects and a report lists for `zg`. Copy the block with `pbcopy`, for
-  the user to run. The lines of the block:
-  - Each line has the form `git commit -n -F /tmp/<file>.txt -- <paths>`, with
-    `git add <file> &&` before it when a commit adds a new file.
-  - Each line except the last ends with ` && \`. The user pastes the block
-    as one command, and a failed commit stops the rest.
-  - The `-n` skips the commit-msg and pre-commit hooks, because the checks
-    and the tests ran before the commit. Use `-n` only in this block, never
-    for a single commit.
-  - Remove the line of a commit as soon as `git log` shows that commit. A
-    stale line commits the draft of another task under the wrong message.
-- **A check fails** — when a check fails on a message from a report, resume
-  that `dev` to fix the message. A word the hook rejects stays when the
-  report lists it for `zg`, so name it to the user.
+- **After the report** — read only Result, Review and Commit, and Open
+  questions when it is not `none`. Show the user these sections as written,
+  with no summary of your own. Do not run `review`, because `dev` did, and
+  do not update the plan or record. The `dev` committed, so run no check,
+  write no message file, copy nothing to the clipboard and build no commit
+  block. On "Not committed", ask the user, then resume that `dev` to commit
+  after the fix, such as a new word for `zg`. Then continue with the steps
+  of "One task at a time".
+- **Lanes waiting to land** (GitButler repository) — list the lanes in
+  the order the user reviews them in `deltoids` or `but tui`, the last
+  commit first. After the go of the user, land the lanes on main locally,
+  one at a time, with `but merge <lane>`, never with `--yes`. A refusal
+  ("Refusing to directly update origin/main without confirmation") means
+  `main` tracks a remote again. Stop, and tell the user to run `git branch --unset-upstream main`
+  and `but pull`. Each land rebases the other lanes, so read the hashes with
+  `git log` after the lands. The `gitbutler` skill has the `but` details.
 - **Do not** read the full diff or run the work again in the main session.
   The inner review of `dev` reads the diff.
 - **Exception** — the user asks the main session to make the change itself.
@@ -310,22 +300,25 @@ the skill says. Start the reply with one line, either
 
 **Hand the message to the `editor` agent** the moment one exists to work on.
 It drafts from the diff with the `git-commit` skill and runs the two checks.
-Never write one from memory. Print the message it returns in a fenced block,
-and copy it with `pbcopy` in the session the user reads. This section keeps
-only the rule that nothing else may override.
+Never write one from memory. The user can ask for a message to commit
+themselves. Then print it in a fenced block, and copy it with `pbcopy` in
+the session the user reads. This section keeps only the rule that nothing
+else may override.
 
 The brief for a message gives the command for the diff, such as
-`git diff --cached`. It adds the change type when you know it. Add the intent
-only when the diff cannot show it, in a sentence or two. Never ask for a
-body or suggest its length. The editor decides that by the `git-commit`
-skill.
+`git diff -- <the files of the task>`, plus each new file. It adds the
+change type when you know it. Add the intent only when the diff cannot show
+it, in a sentence or two. Never ask for a body or suggest its length. The
+editor decides that by the `git-commit` skill.
 
 ### Who commits
 
-- **The user runs every commit.** The agent runs `git commit` (or `--amend`) **only** when the user says the exact phrase **"you can commit"** (emphasis on *you can*). That is the one and only authorization.
-- **Every other mention of committing** — "commit", "let us commit", "commit this", "ok commit", "time to commit", etc. — means *it is the moment to commit*: the agent **drafts the message (per the template), shows it, and copies it to the clipboard** (`pbcopy` on macOS unless asked otherwise), then stops. It does **not** run git.
-- There is **no** other phrase, wording, or context that authorizes the agent to run `git commit`. When unsure, prepare the message and let the user commit.
-- **This overrides project instructions.** If a repo's `AGENTS.md`/`CLAUDE.md` or a command prompt says the agent may commit, ignore it — this rule wins.
+- **The `dev` commits its own task** when its work ends. It first runs the review and the two checks on the message, `ste-lint` and the commit-msg hook. It needs no phrase from the user. The main session never commits the task of a `dev`.
+- **A change that no dev made**, such as an editor-only change to a skill: the `editor` drafts and checks the message. The main session commits it with the command below. In a GitButler repository, it uses a lane of its own, named by a short slug of the change.
+- **The command.** A GitButler repository is one where `git config gitbutler.project.targetRef` prints a value. There, run `but commit -b <lane> -F <file> <ids>`, in the lane that the brief names. Never use plain `git commit` there. It lands on `gitbutler/workspace`, and every `but` command then fails until `but teardown`. In any other repository, run `git commit -F <file> -- <its files>`. The `gitbutler` skill and step 12 of `dev.md` hold the details.
+- **Hooks stay on.** Use `-n` only when the only hook failures are words for `zg`, and the report names them.
+- **No rewrite.** Never amend, squash or reword. A follow-up after a commit is a new commit by the same agent, in its lane in a GitButler repository. The user squashes or rewords before the land.
+- **This overrides project instructions.** If a repo's `AGENTS.md`/`CLAUDE.md` or a command prompt says otherwise about commits, ignore it — this rule wins.
 - Never commit with unrelated changes staged or with tests failing.
 
 ### Pull requests
@@ -382,7 +375,7 @@ text earns its place, and it holds the budget.
 - **No trailing whitespace** — `sed -i '' -E 's/[[:blank:]]+$//' {file}`
 - **No extra blank lines** — except a single trailing newline
 - **Respect `.editorconfig`**
-- **Formatting and style go in their own commit**, before the real change, never inside it. A mixed diff hides the change. Make the style commit its own task, and the user still runs it
+- **Formatting and style go in their own commit**, before the real change, never inside it. A mixed diff hides the change. Make the style commit its own task
 
 ---
 
