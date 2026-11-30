@@ -1,4 +1,6 @@
 karabiner/*backups*
 plans/
+# Written by tests/run: the time of each test file in the last run.
+tests/**/.durations*
 # Written by mise install and mise up, through pi/update-impeccable.sh.
 pi/skills/impeccable/

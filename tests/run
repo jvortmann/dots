@@ -10,6 +10,8 @@
 # says when more than one run is live. Both variables win over the default.
 #
 # Each test file runs in a bashunit or a node of its own, 7 files at a time.
+# The run starts the longest files first, by the times of the last run. It
+# saves them in the file .durations of the folder, which git ignores.
 # bashunit gives no file name in its parallel output, so this is how each line
 # of progress shows the area of its test. The area is the path under the
 # folder, with no suffix.
@@ -34,7 +36,7 @@ PROGRESS_LINES='/^ *(not )?ok [0-9]+ - / {
 main() {
   local suite=${1:-tests} limit budget pool=7 runs=1
   local -A areas
-  local work tmux nodes shells file runner out outs=() area width=0 running=0 start total progress pass=✓ fail=✗ dim= plain= status=0
+  local work tmux nodes shells queue file runner out outs=() area width=0 running=0 start total progress pass=✓ fail=✗ dim= plain= status=0
   if [[ -t 1 ]]; then
     pass=$'\e[32m✓\e[0m' fail=$'\e[31m✗\e[0m' dim=$'\e[2m' plain=$'\e[0m'
   fi
@@ -57,6 +59,7 @@ main() {
     areas[$file]=${area%.test.mjs}
     ((${#areas[$file]} > width)) && width=${#areas[$file]}
   done
+  mapfile -t queue < <(longest_first "$suite" "${nodes[@]}" "${shells[@]}")
   work=$(mktemp -d "${TMPDIR:-/tmp}/tests-run.XXXXXX")
   echo "$$" > "$work/pid"
   tmux=$(mktemp -d /tmp/tests-run-tmux.XXXXXX) || return 1
@@ -74,7 +77,7 @@ main() {
   start=$(now_ms)
   # Each bashunit gets COLUMNS=500. It cuts each name to the width of its
   # terminal, which is 80 here.
-  for file in "${nodes[@]}" "${shells[@]}"; do
+  for file in "${queue[@]}"; do
     if ((running == pool)); then
       wait -n
       ((running--))
@@ -99,6 +102,7 @@ main() {
     ((++running))
   done
   wait
+  save_durations "$suite"
   total=$(($(now_ms) - start))
   budget=${TESTS_BUDGET_MS:-$((10000 * runs))}
   print_failures "$work"
@@ -117,6 +121,49 @@ main() {
   done
   remove_work_folder "$work"
   return "$status"
+}
+
+# Prints the test files $2... of the suite $1, the longest first. It sorts by
+# the times of the last run in the file .durations of the suite. A file with
+# no time is new, and it comes first. With no such file, the order of $2...
+# stays. It stays too when a line in the file is not a time and a path.
+longest_first() {
+  local suite=${1%/} file ms path known index=0
+  local -A times
+  shift
+  if [[ ! -f $suite/.durations ]]; then
+    printf '%s\n' "$@"
+    return
+  fi
+  while read -r ms path || [[ -n $ms ]]; do
+    if [[ ! $ms =~ ^[0-9]+$ || -z $path ]]; then
+      printf '%s\n' "$@"
+      return
+    fi
+    times[$path]=$ms
+  done < "$suite/.durations"
+  for file; do
+    path=${file#"$suite"/}
+    known=1
+    [[ -v times[$path] ]] || known=0
+    printf '%s\t%s\t%s\t%s\n' "$known" "${times[$path]:-0}" "$((index++))" "$file"
+  done | sort -t $'\t' -k1,1n -k2,2nr -k3,3n | cut -f 4
+}
+
+# Saves the time of each test file in the file .durations of the suite $1, for
+# the next run. The test file queue[i] wrote its time to outs[i].took. Runs at
+# once can save at the same time, so each run renames a file of its own over
+# .durations. A reader gets a whole file. A run that TERM or Ctrl-C stops saves
+# nothing. A run with a failed test saves its times, because each test file
+# ended.
+save_durations() {
+  local suite=${1%/} i saved lines=()
+  for i in "${!queue[@]}"; do
+    lines+=("$(< "${outs[i]}.took") ${queue[i]#"$suite"/}")
+  done
+  saved=$(mktemp "$suite/.durations.XXXXXX") || return 0
+  printf '%s\n' "${lines[@]}" > "$saved"
+  mv "$saved" "$suite/.durations"
 }
 
 # Ends each process of each test file with KILL, waits until each one is gone,
@@ -175,8 +222,9 @@ now_ms() {
 # pipe to a reader. After Ctrl-C, the run ends each process that holds
 # $1.held. Then run_part waits until the reader gets the end of the pipe.
 run_part() {
-  local out=$1 area=$2 input alive reader held
+  local out=$1 area=$2 input alive reader held began ended
   shift 2
+  began=$(now_ms)
   : > "$out.held"
   exec {alive}> >(exec cat > /dev/null)
   reader=$!
@@ -190,7 +238,9 @@ run_part() {
   if [[ -e ${out%/*}/interrupted ]]; then
     wait "$reader"
   fi
-  echo "$(($(now_ms) - start))" > "$out.ms"
+  ended=$(now_ms)
+  echo "$((ended - start))" > "$out.ms"
+  echo "$((ended - began))" > "$out.took"
 }
 
 # Ends each tmux server with a socket in the TMUX_TMPDIR $1, and removes the

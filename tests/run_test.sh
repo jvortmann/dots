@@ -43,6 +43,34 @@ HELD_TEST='function test_says_it_started_and_waits_for_go() {
   echo "$TMUX_TMPDIR" > tmux_tmpdir
   { echo started > started; read -r _; } < go
 }'
+# The time in milliseconds of each file of an order suite in its last run.
+LONGEST_FIRST_TIMES='100 a_test.sh
+800 b_test.sh
+700 c_test.sh
+600 d_test.sh
+500 e_test.sh
+400 f_test.sh
+300 g_test.sh
+200 h_test.sh
+50 z.test.mjs'
+NEW_FILE_TIMES='100 a_test.sh
+800 b_test.sh
+700 c_test.sh
+600 d_test.sh
+500 e_test.sh
+400 f_test.sh
+300 g_test.sh
+50 z.test.mjs'
+BROKEN_TIMES='100 a_test.sh
+200 b_test.sh
+300 c_test.sh
+400 d_test.sh
+500 e_test.sh
+600 f_test.sh
+700 g_test.sh
+800 h_test.sh
+50 z.test.mjs
+oops'
 
 # Each scenario runs tests/run on a small suite of its own. All the runs start
 # before the first test.
@@ -87,6 +115,12 @@ function set_up_before_script() {
   suite held_for_settings a_test.sh "$HELD_TEST" b.test.mjs "$PASSING_CASE"
   suite beside_with_settings a_test.sh "$PASSING_TEST" b.test.mjs "$PASSING_CASE"
   run_beside_a_held_run held_for_settings keep beside_with_settings TESTS_BUDGET_MS=5000 TESTS_TEST_TIMEOUT=7 &
+  order_suite longest_first "$LONGEST_FIRST_TIMES"
+  run_noting_starts longest_first &
+  order_suite new_file "$NEW_FILE_TIMES"
+  run_noting_starts new_file &
+  order_suite broken_times "$BROKEN_TIMES"
+  run_noting_starts broken_times &
   wait
 }
 
@@ -283,6 +317,35 @@ function test_a_run_that_kill_ended_does_not_count_as_a_run_at_once() {
   assert_not_contains "runs at once" "$(output_of after_a_killed_run)"
 }
 
+function test_starts_the_file_with_the_shortest_time_of_the_last_run_last() {
+  assert_same "a" "$(tail -n 1 "$SUITES/longest_first/starts")"
+}
+
+function test_starts_a_file_with_no_time_of_the_last_run_first() {
+  assert_same "a" "$(tail -n 1 "$SUITES/new_file/starts")"
+}
+
+function test_keeps_the_order_of_the_files_when_the_file_of_times_is_broken() {
+  assert_same "h" "$(tail -n 1 "$SUITES/broken_times/starts")"
+}
+
+function test_a_run_with_no_file_of_times_shows_no_error() {
+  assert_not_contains ".durations" "$(output_of passing)"
+}
+
+function test_saves_the_time_of_each_test_file_for_the_next_run() {
+  assert_same "a_test.sh b.test.mjs c_test.sh" \
+    "$(awk '$1 ~ /^[0-9]+$/ { print $2 }' "$SUITES/passing/tests/.durations" | sort | xargs)"
+}
+
+function test_a_run_with_a_failed_test_saves_its_times() {
+  assert_file_exists "$SUITES/bash_fails/tests/.durations"
+}
+
+function test_a_run_that_term_stops_saves_no_times() {
+  assert_file_not_exists "$SUITES/terminated/tests/.durations"
+}
+
 function test_leaves_no_folder_of_tmux_sockets() {
   local folder
   folder=$(cat "$SUITES/tmux/tmux_tmpdir")
@@ -302,6 +365,46 @@ suite() {
     printf '%s\n' "$2" > "$dir/$1"
     shift 2
   done
+}
+
+# Writes the order suite $1. It holds the bashunit files a_test.sh to h_test.sh
+# and the node file z.test.mjs. Each bashunit file writes its letter to the
+# FIFO started and waits on the FIFO go. $2 is the text of the file of times of
+# the last run.
+order_suite() {
+  local name=$1 letter files=()
+  for letter in a b c d e f g h; do
+    files+=("${letter}_test.sh" "function test_${letter}_says_it_started_and_waits_for_go() {
+  { echo ${letter} > started; read -r _; } < go
+}")
+  done
+  suite "$name" "${files[@]}" z.test.mjs "$PASSING_CASE"
+  if [[ -n $2 ]]; then printf '%s\n' "$2" > "$SUITES/$name/tests/.durations"; fi
+}
+
+# Runs tests/run on the order suite $1. It writes the letter of each bashunit
+# file to the file starts as the file starts. The run starts 7 files at a time,
+# so the eighth bashunit file waits for one to end. The first 7 lines come in
+# any order, and the eighth names the file that starts last. When the run ends,
+# it writes ended to started. So a run that starts fewer files does not hold
+# this function.
+run_noting_starts() {
+  local line count=0 code=0
+  (
+    cd "$SUITES/$1" || exit
+    mkfifo started go
+    exec {started}<> started {go}<> go
+    plant_env
+    {
+      timeout -s KILL "$HUNG_RUN_SECONDS" "$ROOT/tests/run" tests > output 2>&1 < /dev/null || code=$?
+      echo "$code" > code
+      echo ended >&"$started"
+    } &
+    while read -r -u "$started" line && [[ $line != ended ]]; do
+      echo "$line" >> starts
+      if ((++count == 7)); then printf '\n\n\n\n\n\n\n\n' >&"$go"; fi
+    done
+  )
 }
 
 # Runs tests/run on the suite $1 in the background, with the settings after
