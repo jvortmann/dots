@@ -68,7 +68,7 @@ which you import by hand in DevDocs and Raycast.
 | `skills/` | the skills that agents load for a kind of work, such as tdd, git-commit and create-pr |
 | `agents/` | six subagents: dev implements one task under TDD, editor writes text that people read and runs `ste-lint` until it passes, review reads a diff and changes nothing, Explore and Plan search and plan and change nothing, research searches like Explore and saves one cited note in `plans/research/` |
 | `prompts/` | three commands: `/goal`, `/review-architecture` and `/watch-pr` |
-| `extensions/permission-authorizer/` | gives a wrapped command such as `env`, `timeout` or `bash -c` the permission decision of the command it runs, and lets a delete of temp files run |
+| `extensions/permission-authorizer/` | allows the ask for a wrapper such as `env`, `nohup` or `bash -c`, unless the command in the wrapper gets a deny or an ask |
 | `extensions/subagent-permission-parent.ts` | sends a permission ask of a subagent to the main session, so that the user can answer it |
 | `permissions.jsonc` | what an agent may run without asking, and what it may never run. The extension `@gotgenes/pi-permission-system` reads it through the link `extensions/pi-permission-system/config.json`. Change the policy in this file, and not in the settings window of the extension |
 | `settings.json` | runs `greprip/greprip.sh` before each agent shell command, so `grep` and `find` there use ripgrep and fd and skip ignored files. The terminal keeps the real ones. mise installs greprip |

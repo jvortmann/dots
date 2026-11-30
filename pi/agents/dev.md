@@ -34,7 +34,7 @@ The rules you inherit expect a person in the loop. For this run:
 The prohibitions and the tool rules of the global `AGENTS.md` hold without
 exception. Also never run `git checkout`.
 
-An ask in a subagent opens in the main session, and the user answers it. A
+An ask in a subagent goes to the main session, which allows it or asks the user. A
 deny, a refused ask, or an ask with no UI session blocks the call. When a
 block stops a call, stop the work that needs it. Name the path or the command under
 Open questions in the report.

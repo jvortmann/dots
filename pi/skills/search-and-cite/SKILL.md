@@ -32,7 +32,7 @@ main session asks the user.
 - Match the depth of the search to the thoroughness the caller asks for. A
   quick look needs a few calls. A thorough search covers every place the
   answer can live.
-- An ask in a subagent opens in the main session, and the user answers it. A
+- An ask in a subagent goes to the main session, which allows it or asks the user. A
   deny, a refused ask, or an ask with no UI session blocks the call. When a
   block stops a call, stop the search that needs it. Name the path or the command
   in your answer. Never do the same work

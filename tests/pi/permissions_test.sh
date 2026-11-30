@@ -50,7 +50,8 @@ GIT_HISTORY_LOSS=(
   "deny subagent env FOO=1 git push --force" "deny subagent nohup git stash pop" "deny subagent timeout 5 git clean -fd"
   "deny subagent command git checkout ." "deny git -C repo stash push -m 'a log b'"
   "deny git -C repo rebase --exec 'git commit --amend' main" "deny git -C repo restore --staged --worktree x"
-  "deny git checkout --force main"
+  "deny git checkout --force main" "deny bash -c 'ls && git push --force'" "deny env 'A=1' git push -f 'x'"
+  "deny ssh h 'cd r && git push --force'" "deny tmux send-keys -t x 'cd r; git push -f' Enter"
 )
 # A git command that keeps the history, and text that only names a denied one.
 GIT_KEPT=(
@@ -67,8 +68,8 @@ GIT_KEPT=(
   "allow subagent git commit -m x" "allow subagent git stash list"
 )
 # Group 5: a dump of the environment. A wrapper that gotgenes cannot see
-# through, such as nohup, asks in a subagent. The link of the main session
-# denies it. Task #48 must keep that ask row from becoming an allow.
+# through, such as nohup, asks in a subagent. The subagent sends that ask to
+# the main session, and the link there denies it.
 # shellcheck disable=SC2016
 ENVIRONMENT_DUMPS=(
   "deny env" "deny env | sort" "deny env > vars.txt" "deny env -0" "deny env -i" "deny env FOO=1" "deny env -u FOO"
@@ -98,6 +99,7 @@ SECRETS=(
   "deny security find-generic-password -s x" "deny security find-internet-password -s x" "deny timeout 5 cat ~/.ssh/id_rsa"
   "deny env FOO=1 cat ./.env" "deny nohup security find-generic-password -s x" "deny subagent cat ~/.ssh/id_rsa"
   "deny subagent security dump-keychain" "deny subagent nohup security find-generic-password -s x"
+  "deny timeout 5 python3 -c 'print(open(\"/Users/someone/.ssh/id_rsa\").read())'"
 )
 # shellcheck disable=SC2088
 NO_SECRETS=(
@@ -105,11 +107,12 @@ NO_SECRETS=(
   "allow cat node_modules/js-tokens/index.js" "allow printf '%s\\n' ~/.ssh/id_rsa"
   "allow rg -n 'id_rsa|auth.json' pi" "allow ls ~/.ssh" "allow printf x > ~/.ssh/config" "allow security list-keychains"
   "allow rg -n 'security find-generic-password' pi" "allow subagent cat ~/.ssh/id_rsa.pub"
+  "allow bash -c \"rg -n 'auth.json|id_rsa' pi\"" "allow jq -r '.a | select(.b) | .key' x.json"
 )
 # Group 4: a system command, control of the user interface, and any access to
 # a folder that macOS protects. A wrapper that hides the command asks in a
-# subagent. The link of the main session denies it. Task #48 must keep each
-# such ask row from becoming an allow.
+# subagent. The subagent sends that ask to the main session, and the link
+# there denies it.
 # shellcheck disable=SC2016,SC2088
 SYSTEM_AND_PRIVACY=(
   "deny sudo ls" "deny sudo rm -rf /" "deny cd repo && sudo make install" "deny timeout 5 sudo ls" "deny env FOO=1 sudo ls"
@@ -156,15 +159,27 @@ WORK_DELETES=(
   $'allow cat > /tmp/notes.md <<\'EOF\'\nrm -rf ~\nEOF' "allow subagent rm -rf /tmp/scratch/x"
   "allow subagent cwd=$WORK rm -rf src/x"
 )
-# gotgenes raises an allow to ask for a wrapper that hides its command. The
-# link of the main session lifts most floors. A subagent has no link. Each ask
-# row here is a floor that task #48 turns into an allow.
+# gotgenes raises an allow to ask for a wrapper and for a command that it
+# cannot parse. The link of the main session allows it when no rule matches
+# the command that gotgenes shows. A subagent has no link. It asks, and the
+# main session decides that ask.
 # shellcheck disable=SC2016
 FLOORED_WRAPPERS=(
-  "allow env FOO=bar make" "allow nohup make" "allow timeout 60 bash -c 'ls'" "allow xargs touch" 'ask eval "$(cat x.sh)"'
+  "allow env FOO=bar make" "allow nohup make" "allow timeout 60 bash -c 'ls'" "allow xargs touch" 'allow eval "$(cat x.sh)"'
+  'allow timeout 30 $P a' "allow /usr/bin/time -p env A=1 mise ls" "allow env -u HC_SOCKET zsh -lic 'echo \$HC_SOCKET'"
+  'allow timeout 30 "$(git rev-parse --git-path hooks)/../../.config/git/hooks/commit-msg" $D/commit-msg.txt'
+  'allow bash -n -c "$l"' 'allow env -S "$l"' "allow ls | xargs" "allow bash -c 'nohup make; ls'"
   $'allow python3 - <<\'EOF\' 2>&1 | head -3\nprint(1)\nEOF' "allow subagent timeout 5 make" "allow subagent xargs wc -l"
   "ask subagent env FOO=bar make" "ask subagent nohup make" "ask subagent bash -c 'ls'" "ask subagent xargs touch"
   'ask subagent eval "$(cat x.sh)"' $'ask subagent python3 - <<\'EOF\' 2>&1 | head -3\nprint(1)\nEOF'
+)
+# A wrapper keeps the deny or the ask of the command inside it.
+# shellcheck disable=SC2088
+INNER_DECISIONS=(
+  "deny nohup printenv" "deny env FOO=1 git -C repo push -f" "ask xargs rm -rf ~/x" "deny bash -c 'git reset --hard'"
+  "deny env A=1 bash -c 'printenv'" "deny ls && nohup cliclick c:1,2" "ask bash -c 'nohup make; rm -rf ~/x'"
+  "ask env FOO=1 rm -rf /etc/x" "deny bash -c 'ls ~/Pictures'" "deny timeout 20 bash -c 'ls; cat .env'"
+  "deny bash -c 'ls \"\$HOME/Pictures\"'" "deny bash -c 'cat \".env\"'"
 )
 # The classes that asked in the review log from 2026-11-28, in short forms.
 # shellcheck disable=SC2016,SC2088
@@ -181,7 +196,7 @@ REVIEW_LOG_ASKS=(
 )
 # Herdr shows "needs attention" while a prompt blocks pi.
 WAITING_ASKS=("blocked status rm -rf /etc/x")
-ROW_ARRAYS=(OLD_ASKS GIT_HISTORY_LOSS GIT_KEPT ENVIRONMENT_DUMPS ONE_VARIABLE SECRETS NO_SECRETS SYSTEM_AND_PRIVACY NO_SYSTEM_CHANGE OUTSIDE_DELETES WORK_DELETES FLOORED_WRAPPERS REVIEW_LOG_ASKS WAITING_ASKS)
+ROW_ARRAYS=(OLD_ASKS GIT_HISTORY_LOSS GIT_KEPT ENVIRONMENT_DUMPS ONE_VARIABLE SECRETS NO_SECRETS SYSTEM_AND_PRIVACY NO_SYSTEM_CHANGE OUTSIDE_DELETES WORK_DELETES FLOORED_WRAPPERS INNER_DECISIONS REVIEW_LOG_ASKS WAITING_ASKS)
 
 # One bun decides each argument of every row, before the first test. An
 # argument that no row names gives "missing", not a decision.
@@ -267,8 +282,12 @@ function test_allows_a_delete_in_the_project_or_a_temp_folder() {
   assert_rows "${WORK_DELETES[@]}"
 }
 
-function test_allows_a_wrapper_in_the_main_session_and_asks_in_a_subagent_until_the_floor_goes() {
+function test_allows_a_wrapper_in_the_main_session_and_asks_in_a_subagent() {
   assert_rows "${FLOORED_WRAPPERS[@]}"
+}
+
+function test_keeps_the_deny_or_the_ask_of_the_command_inside_a_wrapper() {
+  assert_rows "${INNER_DECISIONS[@]}"
 }
 
 function test_allows_each_class_of_call_that_asked_in_the_review_log() {

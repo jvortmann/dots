@@ -1,8 +1,9 @@
 {
   // Every call runs, except the groups below. In each section the last
   // pattern that matches wins. A rule does not see the program that
-  // `bash -c` runs. The link pi/extensions/permission-authorizer/ decides
-  // each ask of the main session.
+  // `bash -c` runs. gotgenes asks for a wrapper, such as env or `bash -c`.
+  // The link pi/extensions/permission-authorizer/ allows that ask, unless
+  // the command in the wrapper gets a deny or an ask.
   "$schema": "./npm/node_modules/@gotgenes/pi-permission-system/schemas/permissions.schema.json",
   "permissionReviewLog": true,
   "debugLog": false,
@@ -38,6 +39,8 @@
       "*/id_*.pub": "allow",
       "*.pem": "deny",
       "*.key": "deny",
+      // A jq program, such as `.a | .key`, is no key file.
+      "* .key": "allow",
       "*/.netrc": "deny",
       "~/.config/gh/hosts.yml": "deny",
       "*/.env": "deny",
@@ -65,8 +68,8 @@
       // climb become absolute paths too. A relative path asks in a working
       // folder outside ~/prj and the temp folders.
       // An absolute path asks, with or without quotes, after rm or
-      // `command rm`, and in a find with -delete. A wrapper that hides rm,
-      // such as env or nohup, asks by the floor of gotgenes.
+      // `command rm`, and in a find with -delete. A wrapper such as env or
+      // nohup keeps the ask of the rm in it.
       "rm* /*": "ask", "rm* \"/*": "ask", "rm* '/*": "ask",
       "command rm* /*": "ask", "command rm* \"/*": "ask", "command rm* '/*": "ask",
       "find* /*-delete*": "ask", "find* \"/*-delete*": "ask",

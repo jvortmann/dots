@@ -42,7 +42,7 @@ them. Each one belongs to an extension:
 | The Agent tool, agent files, `skills:`, `prompt_mode`, `max_turns` | pi-subagents |
 | Tasks, TaskCreate, TaskExecute | pi-tasks |
 | Allow, ask and deny rules in `permissions.jsonc` | @gotgenes/pi-permission-system |
-| A wrapped command takes the decision of the command it runs, and an ask in a subagent opens in the main session | `permission-authorizer/` and `subagent-permission-parent.ts` in `pi/extensions/`, our own |
+| A wrapper such as `env` or `bash -c` runs unless its command gets a deny or an ask. An ask in a subagent goes to the main session | `permission-authorizer/` and `subagent-permission-parent.ts` in `pi/extensions/`, our own |
 | MCP servers | pi-mcp-adapter |
 
 Find the folder of an extension in the `packages` list of
