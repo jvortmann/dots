@@ -103,7 +103,8 @@ Every piece of work gets a task before its first edit. That includes a request m
 When the user approves parallel work for a set of tasks, that approval
 covers the whole set. Start each task as soon as the tasks it depends on
 finish, as the `addBlockedBy` edges say, with no new question. Tasks on
-one file run in parallel, each in its own lane. A task that depends on a task
+one file run in parallel, each in its own lane. The "Stacked lanes" bullet
+says when a task waits for its base. A task that depends on a task
 in another file starts once that task reports. Run `/reload` only when no
 subagent runs, because a reload stops every subagent.
 
@@ -123,8 +124,9 @@ to `dev`.
   facts: what exists, where it is, and how the tests run. Give each file,
   tool and document by its absolute path, because `dev` trusts these facts
   and does not search again. It names the lane: `<plan>-<step>`, or a
-  short slug of the task when no plan exists. For parallel devs, it follows
-  the Parallel devs bullet.
+  short slug of the task when no plan exists. It says whether the lane is
+  independent or stacked, and for parallel devs it follows the Parallel devs
+  bullet.
 - **What the brief leaves out** — `dev.md` and this file hold these, so the
   brief never repeats them:
   - the TDD cycle and the test scenarios
@@ -160,6 +162,15 @@ to `dev`.
   of each lists the files that it may change and names the plan updates
   folder, such as `/tmp/scratch/<plan>-updates/`. "Parallel work" in
   `dev.md` holds the rest.
+- **Stacked lanes** — keep each lane independent, unless task B builds on
+  task A or two briefs change nearby lines. Edits with 6 or fewer unchanged
+  lines between them form one hunk, so they count as nearby. The brief says
+  "Lane `<b>`, stacked above `<a>`", or says the lane is independent. A
+  stacked task gets an `addBlockedBy` edge on its base, unless their hunks
+  have 7 or more unchanged lines between them. Only then do the two run in
+  parallel. A stack
+  lands bottom lane first, because `but merge` refuses a lane with lanes
+  below it, unless `--whole-stack` goes with the top lane.
 - **Plan updates after a round** — after parallel devs, the main session
   does not edit the plan itself, so that its context stays small. Make the
   plan updates folder before the first parallel `dev` of a plan starts.

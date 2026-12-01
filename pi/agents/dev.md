@@ -164,9 +164,18 @@ questions. Do not run the same command again.
    fix, or a new message that the user asks for. The user squashes or
    rewords it later.
 
-   Run `but commit -b <lane> -F <file> <ids>`, with the IDs of this task only.
+   Use the IDs of this task only.
    `$PI_CODING_AGENT_DIR/skills/gitbutler/SKILL.md` holds the command
-   details. These rules hold:
+   details.
+   - An independent lane: run `but commit -b <lane> -F <file> <ids>`. The
+     `-b` option creates the lane.
+   - A stacked lane, where the brief says "stacked above <base>": before the
+     first commit, run `but branch new <lane> --above <base>`. Then commit
+     with `-b <lane>`. A `-b` with a new name and no `branch new` makes an
+     independent lane. When the base lane does not exist yet, commit
+     nothing, and put it under Open questions.
+
+   These rules hold:
    - Never run plain `git commit`. It goes on `gitbutler/workspace`, and
      then every `but` command fails.
    - With no lane name in the brief, or in a linked worktree, commit nothing,
@@ -178,11 +187,17 @@ questions. Do not run the same command again.
      and put it under Open questions.
    - A hunk that depends on a commit of another lane fails with
      "depends on <lane>". Unpushed commits on `main` can show as such a
-     lane, and a push of `main` fixes it. Stop, and put it under Open
+     lane, and a push of `main` fixes it, so stop then. When the brief named
+     that lane as the base, or the dependency is clear, run the command in
+     the hint. It is `but branch new <lane> --above <dep>` for a lane with
+     no commit, or else `but move <lane> --above <dep>`. Then commit again.
+     With no hint, or no clear dependency, stop, and put it under Open
      questions.
-   - Never use `--ai`, which sends the diff out, or `-s`, which means
-     `--switch`. Never run `but commit` with no IDs, because it takes the work
-     of the other devs.
+   - A commit that fails with "conflicts with <lane>": commit nothing. Stop,
+     and put it under Open questions for the coordinator.
+   - Never use `--ai`, which sends the diff out, `--allow-merged`, which
+     writes to landed work, or `-s`, which means `--switch`. Never run
+     `but commit` with no IDs, because it takes the work of the other devs.
    - Never land, merge, push, undo, restore the oplog, discard, uncommit,
      unapply, `teardown`, reword, squash or amend. `but undo` wipes the
      uncommitted edits of the other devs. Never touch another lane. The main
