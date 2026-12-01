@@ -3,11 +3,8 @@
 # asdf
 alias a="asdf"
 
-# bundler
-alias b="bundle"
-alias be="bundle exec"
-alias ber="bundle exec rake"
-alias beg="bundle exec guard"
+# gitbutler
+alias b="but"
 
 # make cat an alias to bat
 alias cat="bat --paging=never"
