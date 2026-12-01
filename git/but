@@ -1,0 +1,23 @@
+# vim: ft=gitconfig
+[but "alias"]
+  # Views
+  s = show
+  d = diff
+  ds = diff --stat
+  ss = status -f
+  l = branch list
+  bl = branch list --all
+  # Commits
+  x = commit
+  xm = commit -m
+  sq = squash
+  ab = absorb
+  rw = reword
+  u = uncommit
+  # Lanes
+  ap = apply
+  un = unapply
+  pl = pull
+  # Risky
+  px = push
+  und = undo

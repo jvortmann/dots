@@ -6,6 +6,9 @@
   path = github
 
 [include]
+  path = but
+
+[include]
   path = maintenance
 
 [init]
