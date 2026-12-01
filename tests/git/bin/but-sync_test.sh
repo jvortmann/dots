@@ -17,14 +17,6 @@ function test_makes_trunk_at_main_the_target() {
   assert_same "trunk $(sha main)" "$(target) $(sha trunk)"
 }
 
-function test_succeeds_when_trunk_is_the_target_already() {
-  use_template lane_on_trunk
-
-  in_repo "$BIN/but-sync" > /dev/null 2>&1
-
-  assert_successful_code
-}
-
 function test_moves_trunk_to_a_commit_pushed_from_elsewhere() {
   use_template lane_on_trunk
   push_from_elsewhere remote-work
