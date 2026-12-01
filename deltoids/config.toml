@@ -1,0 +1,3 @@
+[theme]
+mode = "auto"
+# No syntax_theme: 0.20.0 has one for both modes, and plans/deltoids-light-dark-themes.md adds two.
