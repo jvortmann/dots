@@ -87,6 +87,13 @@ function test_a_tab_row_shows_the_icon_and_dot_of_the_lead_pane_of_the_tab_like_
   assert_contains ".child(programIcon(t, r.lead, r.lead?.status))" "$(tab_row)"
 }
 
+function test_a_tab_row_shows_the_number_of_the_tab_bar_before_the_tab_name_in_the_color_of_the_tab_bar() {
+  assert_contains 'const NUMBERS = "tab-bar.tab-numbers";' "$(grep -F 'const NUMBERS' "$MAIN")"
+  assert_contains 'import { tabNumber } from "./tab-number.js";' "$(cat "$MAIN")"
+  assert_contains 'number: tabNumber(numbers, w, ctx)' "$(rows_method)"
+  assert_contains '.when(r.number !== undefined, (el) => el.child(div().flex_none().text_color(t.muted).child(`${r.number}`)))' "$(tab_row | sed -n '/\.on_click(/,/\.flex_1()\.truncate()/p')"
+}
+
 function icon_function() {
   cat "$ICON"
 }

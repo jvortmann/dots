@@ -16,8 +16,10 @@ import { recentSpaces, openingTab } from "./order.js";
 import { alpha } from "./alpha.js";
 import { programIcon } from "./program-icon.js";
 import { lead } from "./lead.js";
+import { tabNumber } from "./tab-number.js";
 
 const RECENT = "tab-bar.space-history";
+const NUMBERS = "tab-bar.tab-numbers";
 
 // Space colors, kept by space id in shared "space.colors": a theme
 // color name ("ansi6") or a picked #rrggbb. A space seen without one gets
@@ -76,6 +78,7 @@ export default class Picker extends View {
     const f = this.filter.toLowerCase();
     const all = agents();
     const shown = panes();
+    const numbers = shared(NUMBERS);
     const live = terminals().filter((x) => x.state === "live");
     const teamOf = (addrs) => {
       let n = 0;
@@ -87,7 +90,7 @@ export default class Picker extends View {
       const ctxs = w.tabs
         .map((ctx) => {
           const mine = all.filter((a) => a.tab === ctx.id);
-          return { w, ctx, mine, lead: lead(shown, ctx.id), team: teamOf(mine.map((a) => a.address)) };
+          return { w, ctx, mine, number: tabNumber(numbers, w, ctx), lead: lead(shown, ctx.id), team: teamOf(mine.map((a) => a.address)) };
         })
         .filter((c) => !f || [w.name, c.ctx.name, ...c.mine.map((a) => a.program?.name ?? "")].join(" ").toLowerCase().includes(f));
       return { w, ctxs };
@@ -194,6 +197,7 @@ export default class Picker extends View {
         .when(on, (el) => el.px(9).bg(t.surface).border_1().border_color(edge).text_color(t.foreground))
         .hover((s) => s.text_color(t.foreground))
         .on_click(() => this.go(r))
+        .when(r.number !== undefined, (el) => el.child(div().flex_none().text_color(t.muted).child(`${r.number}`)))
         .child(programIcon(t, r.lead, r.lead?.status))
         .child(div().flex_1().truncate().when(here, (d) => d.font_semibold()).child(r.ctx.name))
         .when(r.ctx.status === "blocked", (el) => el.child(div().text_color(t.blocked).child("needs you")))
