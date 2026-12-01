@@ -124,9 +124,11 @@ as one slice. Cut it in three:
 The plan is also the record of the work. Keep two lists at its end:
 
 - **Steps**, a checkbox for each step, marked with the date it finished.
-- **Progress log**, a row for each task with the date, what happened, and the
-  outcome. A row is one line of at most 300 characters. The detail goes in the
-  commit message or in the report of the task.
+- **Progress log**, a row for each task with the date, what happened, the
+  outcome, and the lane that holds its work. The bullet "The lane name" in
+  `~/.config/pi/AGENTS.md` gives the name. A row with no commit, such as a spike
+  or a decision, names no lane. A row is one line of at most 300 characters. The
+  detail goes in the commit message or in the report of the task.
 
 After each task, record it in the plan:
 
