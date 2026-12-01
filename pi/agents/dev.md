@@ -170,13 +170,6 @@ questions. Do not run the same command again.
    fix, or a new message that the user asks for. The user squashes or
    rewords it later.
 
-   After the commit, when a record exists, add the Progress log row
-   yourself, as "Record progress" in the `plan` skill says. The row goes in
-   the plan, or, with a plan updates folder, in your file from step 7. When
-   this step commits nothing, the row names no lane and says
-   `not committed: <reason>`. In the plan, archive the log as that skill
-   says. Then run `ste-lint` on each file you changed.
-
    Use the IDs of this task only.
    `$PI_CODING_AGENT_DIR/skills/gitbutler/SKILL.md` holds the command
    details.
@@ -215,6 +208,13 @@ questions. Do not run the same command again.
      unapply, `teardown`, reword, squash or amend. `but undo` wipes the
      uncommitted edits of the other devs. Never touch another lane. The main
      session lands the lanes on main after the user reviews them.
+
+   After the commit, when a record exists, add the Progress log row
+   yourself, as "Record progress" in the `plan` skill says. The row goes in
+   the plan, or, with a plan updates folder, in your file from step 7. When
+   this step commits nothing, the row names no lane and says
+   `not committed: <reason>`. In the plan, archive the log as that skill
+   says. Then run `ste-lint` on each file you changed.
 14. Cut the low-value tests that step 4 noted. Make no second commit when
    there are none, or when step 12 committed nothing. Never put the delete
    in the task commit, because that commit keeps the test that drove the
