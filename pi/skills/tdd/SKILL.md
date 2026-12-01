@@ -47,11 +47,12 @@ When every scenario passes:
    call it done. Your reply opens with its outcome line, `verified` or
    `not verified`. A behavior that no test covers goes under not verified,
    never as "should work".
-8. **Name the removal candidates** — before the message, list each test of
-   the task that is low-value by the `testing` skill, with why. The user
-   decides whether to cut it at the review of the commits, before the land.
-9. **Load the `git-commit` skill, and draft the message** — AGENTS.md,
+8. **Load the `git-commit` skill, and draft the message** — AGENTS.md,
    "Who commits", says who runs the commit.
+9. **Cut the low-value tests** — after the task commit, delete each test of
+   the task that is low-value by the `testing` skill. Commit the delete as a
+   follow-up commit of its own, never in the task commit. The user keeps or
+   drops it before the land.
 
 ## One slice at a time
 
@@ -103,7 +104,7 @@ the assertion.
 - ✅ **See it fail for the right reason** — a test that never failed proves nothing, and nor does a setup error
 - ✅ **Run the whole test file**, never a single test
 - ✅ **Write the minimum that passes** — leave the rest for the next scenario
-- ✅ **One task holds** its scenarios, its implementation, and one passing commit
+- ✅ **One task holds** its scenarios, its implementation, and one passing task commit
 - ✅ **A task can hold several scenarios** — the success, the errors, the edges
 
 ## NEVER

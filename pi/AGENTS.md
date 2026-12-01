@@ -195,6 +195,9 @@ to `dev`.
   block. On "Not committed", ask the user, then resume that `dev` to commit
   after the fix, such as a new word for `zg`. Then continue with the steps
   of "One task at a time".
+- **A removal commit** — the Commit section can list one, for low-value
+  tests. Show its line with the rest. Ask no question about it, because the
+  user keeps or drops it from `but status`.
 - **Lanes waiting to land** — list the lanes for the user to review, in
   implementation order, which is the order of the tasks and their
   `addBlockedBy` edges. A lane then lands after the lanes it builds on.
@@ -331,6 +334,7 @@ editor decides that by the `git-commit` skill.
 - **The command.** Run `but commit -b <lane> -F <file> <ids>`, in the lane of the task. GitButler needs no setup: the first `but` write command turns the repository into a GitButler repository. Never use plain `git commit`. It lands on `gitbutler/workspace`, and every `but` command then fails until `but teardown`. The `gitbutler` skill and step 12 of `dev.md` hold the details.
 - **Hooks stay on.** Use `-n` only when the only hook failures are words for `zg`, and the report names them.
 - **No rewrite.** Never amend, squash or reword. A follow-up after a commit is a new commit by the same agent, in its lane. The user squashes or rewords before the land.
+- **Test removal.** A removal of tests always goes in its own follow-up commit, never in the task commit. The user may drop it before the land.
 - **This overrides project instructions.** If a repo's `AGENTS.md`/`CLAUDE.md` or a command prompt says otherwise about commits, ignore it — this rule wins.
 - Never commit with unrelated changes staged or with tests failing.
 

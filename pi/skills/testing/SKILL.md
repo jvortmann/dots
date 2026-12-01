@@ -90,13 +90,18 @@ stays right.
   `man git-config`. Never run `env`, `git config --list` or any command that
   prints the settings of the user. They can hold tokens and personal data.
 
-## Mark low-value tests for removal
+## Cut low-value tests in a follow-up commit
 
-A low-value test has one job after the change. It restates a value of config,
-or it checks that a removed line stays gone. During the cycle it still earns
-its place, because it is the specification and the RED that drives the change.
-Write it. At the end of the task, mark it for removal. The user decides
-whether to cut it, so never delete it on your own judgment.
+A low-value test has one job after the change. It is one of three kinds:
+
+- It restates a value of config.
+- It checks that a removed line stays gone.
+- It repeats the assertion of another test.
+
+During the cycle it still earns its place. It is the specification and the RED
+that drives the change, so write it. After the task commit, cut it in a
+follow-up commit of its own, never in the task commit. The user keeps or drops
+that commit before the land.
 
 A change can need several such checks on settings. Write one table-driven
 test over a list of expected key/value pairs. A new setting is one more row,
