@@ -49,12 +49,17 @@ and not again for each commit. Load the `asd-ste100` skill for the words.
   - `refactor`: structure and organization only, with no change in
     behavior. The `refactoring` skill holds the definition.
   - `config`: a change to configuration only, such as a setting, an option
-    or a value. It can change behavior.
+    or a value. It can change behavior. A package list that keeps the same
+    packages is `config` too, such as a Brewfile formula with a new name.
   - `deps`: only when the package change is the whole commit, such as a
     version bump or a plugin added or removed with nothing else. A commit
     that adds a capability is `feature`, even when it installs a package.
-  - `ci` for build and CI, and `docs`, `test` and `style` as named.
-  - `chore`: rare. Use it only when no other type fits.
+  - `ci`: the build, the CI pipeline and the scripts that run them. The
+    settings of a tool, such as a linter rule, are `config`.
+  - `docs`, `test` and `style` as named.
+- **No `chore`.** The hook rejects it. Each change has a type above. A
+  package change is `deps` or `config`. Build or tooling is `ci` or
+  `config`. Dead code that you remove is `refactor`.
 - **A file an agent reads as instruction is code, not documentation.** Pick
   the type by what changes in its behavior. A new behavior is `feature`, a
   broken one is `fix`, and one that holds is `refactor`. `docs` is right

@@ -5,6 +5,9 @@ HOOK="$ROOT/git/hooks/commit-msg"
 
 function set_up() {
   [[ -f $HOOK ]] || bashunit::fail "missing the file under test: $HOOK"
+  export GIT_CONFIG_COUNT=1
+  export GIT_CONFIG_KEY_0=commit.template
+  export GIT_CONFIG_VALUE_0="$ROOT/git/message"
 }
 
 ASPELL_AVAILABLE=$(command -v aspell > /dev/null 2>&1 && echo "true" || echo "false")
@@ -416,6 +419,18 @@ Change-type: invalid"
   assert_contains "invalid" "$output"
 }
 
+function test_trailers_rejects_the_chore_change_type() {
+  local message="Rename the formula in the Brewfile
+
+Change-type: chore"
+
+  local output
+  output=$(run_hook "$message")
+
+  assert_general_error
+  assert_contains "'chore' is not a valid Change-type" "$output"
+}
+
 function test_trailers_report_invalid_change_type_without_a_shell_error() {
   local message="Fix the words
 
@@ -432,7 +447,7 @@ function test_trailers_rejects_a_leftover_change_type_placeholder() {
   local message="Fix the words
 
 Change-type: fix
-Change-type: feature|refactor|fix|docs|style|test|ci|deps|config|chore"
+Change-type: feature|refactor|fix|docs|style|test|ci|deps|config"
 
   local output
   output=$(run_hook "$message")
