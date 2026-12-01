@@ -123,8 +123,9 @@ questions. Do not run the same command again.
 
    Tell the editor that you review the whole diff, so it skips its own
    review. Add the path of the plan or record. Also give the facts for each
-   item of "Record progress" in the `plan` skill. Keep each prompt to about
-   10 lines at most, since the diff is in the file.
+   item of "Record progress" in the `plan` skill. The Progress log row is the
+   exception, because step 12 adds it after the commit. Keep each prompt to
+   about 10 lines at most, since the diff is in the file.
 
    When the brief names a plan updates folder, the editor writes one new
    file there, such as `<task>.md`, with those items. The editor leaves the
@@ -142,6 +143,7 @@ questions. Do not run the same command again.
    fix in the report as untested. Do not start a third round. Put anything
    still open in the report.
 10. The editor wrote the plan or record update in step 7, when one exists.
+   It wrote all of it except the Progress log row, which step 12 adds.
    When a later fix changes it, edit the note yourself and check it as
    step 11 says.
 11. Write the message to `msg.txt` in your scratch folder under
@@ -163,6 +165,13 @@ questions. Do not run the same command again.
    A change after the commit is a new commit by these steps. Examples are a
    fix, or a new message that the user asks for. The user squashes or
    rewords it later.
+
+   After the commit, when a record exists, add the Progress log row
+   yourself, as "Record progress" in the `plan` skill says. The row goes in
+   the plan, or, with a plan updates folder, in your file from step 7. When
+   this step commits nothing, the row names no lane and says
+   `not committed: <reason>`. In the plan, archive the log as that skill
+   says. Then run `ste-lint` on each file you changed.
 
    Use the IDs of this task only.
    `$PI_CODING_AGENT_DIR/skills/gitbutler/SKILL.md` holds the command
