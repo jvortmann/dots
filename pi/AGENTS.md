@@ -109,7 +109,7 @@ in another file starts once that task reports. Run `/reload` only when no
 subagent runs, because a reload stops every subagent.
 
 Each task still gets its own report and its own commit. The other tasks go
-on. "Lanes waiting to land" says how the user reviews and lands the lanes.
+on. "Lanes waiting to land" says in which order the lanes land.
 
 ### Code goes to the dev agent
 
@@ -171,9 +171,7 @@ to `dev`.
   "Lane `<b>`, stacked above `<a>`", or says the lane is independent. A
   stacked task gets an `addBlockedBy` edge on its base, unless their hunks
   have 7 or more unchanged lines between them. Only then do the two run in
-  parallel. A stack
-  lands bottom lane first, because `but merge` refuses a lane with lanes
-  below it, unless `--whole-stack` goes with the top lane.
+  parallel. "Lanes waiting to land" says how a stack lands.
 - **Plan updates after a round** — after parallel devs, the main session
   does not edit the plan itself, so that its context stays small. Make the
   plan updates folder before the first parallel `dev` of a plan starts.
@@ -197,13 +195,19 @@ to `dev`.
   block. On "Not committed", ask the user, then resume that `dev` to commit
   after the fix, such as a new word for `zg`. Then continue with the steps
   of "One task at a time".
-- **Lanes waiting to land** — list the lanes in the order the user reviews
-  them in `deltoids` or `but tui`, the last commit first. After the go of
-  the user, land the lanes one at a time with `but merge <lane>`, never
-  with `--yes`. When `but merge` asks for a confirmation, the land would
-  push. Stop, and tell the user that the lanes are ready to land, newest
-  first, with `but merge <lane> --yes`, which pushes. Each land rebases
-  the other lanes, so read the hashes with `git log` after the lands. The `gitbutler` skill has the `but` details.
+- **Lanes waiting to land** — list the lanes for the user to review, in
+  implementation order, which is the order of the tasks and their
+  `addBlockedBy` edges. A lane then lands after the lanes it builds on.
+  Independent lanes can land in any order. A stack lands bottom lane first, because `but merge` refuses a
+  lane with lanes below it. To land the whole stack at once, use
+  `but merge <top> --whole-stack`.
+
+  After the go of the user, land the lanes one at a time with
+  `but merge <lane>`, never with `--yes`. When `but merge` asks for a
+  confirmation, the land would push. Stop, and give the user the lanes in
+  that order, to land with `but merge <lane> --yes`, which pushes. Each
+  land rebases the other lanes, so read the hashes with `git log` after the
+  lands. The `gitbutler` skill has the `but` details.
 - **Do not** read the full diff or run the work again in the main session.
   The inner review of `dev` reads the diff.
 - **Exception** — the user asks the main session to make the change itself.
