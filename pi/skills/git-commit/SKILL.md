@@ -120,9 +120,9 @@ with `-F`, as "Who commits" says.
 
 ## Hand it over
 
-A dev that committed hands no message over. Its report gives the hash and
-the title, and the lane in a GitButler repository. The session the user
-reads then runs no check again and copies nothing, as "After the report" in
+A dev that committed hands no message over. Its report gives the lane, the
+hash and the title. The session the user reads then runs no check again and
+copies nothing, as "After the report" in
 `~/.config/pi/AGENTS.md` says. "Lanes waiting to land" there says how the
 lanes land.
 
@@ -146,7 +146,8 @@ ready or on the clipboard, and does not show it, delivered nothing.
 - When a subagent reports such a message, the session the user reads prints
   it and copies it.
 - Name the files the commit touches, and stop there.
-- When a file carries unrelated work as well, say so, and name `git add -p`.
+- When a file carries unrelated work as well, say so, and name the hunk IDs
+  from `but diff` that the commit takes.
 - When the spelling check rejects a tool name, a flag or an identifier, keep
   the word and name it in the reply. The user adds it with `zg`. Rewording a
   message to please a dictionary trades the precise name for a vague one.

@@ -102,12 +102,10 @@ Every piece of work gets a task before its first edit. That includes a request m
 
 When the user approves parallel work for a set of tasks, that approval
 covers the whole set. Start each task as soon as the tasks it depends on
-finish, as the `addBlockedBy` edges say, with no new question. In a
-GitButler repository, tasks on one file run in parallel, each in its own
-lane. Elsewhere, a task on the same file waits for the earlier commit, so the
-diffs do not mix. A task that depends on a task in another file starts once
-that task reports. Run `/reload` only when no subagent runs, because a
-reload stops every subagent.
+finish, as the `addBlockedBy` edges say, with no new question. Tasks on
+one file run in parallel, each in its own lane. A task that depends on a task
+in another file starts once that task reports. Run `/reload` only when no
+subagent runs, because a reload stops every subagent.
 
 Each task still gets its own report and its own commit. The other tasks go
 on. "Lanes waiting to land" says how the user reviews and lands the lanes.
@@ -124,9 +122,9 @@ to `dev`.
   conversation, with the confirmed testing seams. It carries the research
   facts: what exists, where it is, and how the tests run. Give each file,
   tool and document by its absolute path, because `dev` trusts these facts
-  and does not search again. In a GitButler repository, it names the lane:
-  `<plan>-<step>`, or a short slug of the task when no plan exists. For
-  parallel devs, it follows the Parallel devs bullet.
+  and does not search again. It names the lane: `<plan>-<step>`, or a
+  short slug of the task when no plan exists. For parallel devs, it follows
+  the Parallel devs bullet.
 - **What the brief leaves out** — `dev.md` and this file hold these, so the
   brief never repeats them:
   - the TDD cycle and the test scenarios
@@ -140,9 +138,8 @@ to `dev`.
   lands on main. For any follow-up, resume that `dev` with its id, the
   "Agent ID:" line of the Agent result. Never use a name you make up. A
   follow-up is an answer or a change from the user. After the commit, a
-  change is a new commit by the same `dev`, in its lane in a GitButler
-  repository. Never start a second `dev` for the task, except when the first
-  is gone.
+  change is a new commit by the same `dev`, in its lane. Never start a
+  second `dev` for the task, except when the first is gone.
 - **A dev that is gone** — when a resume says that the `dev` is gone, start
   a new `dev` at once, with no question, and tell the user. A `/reload` or a
   suspended session can end a `dev`. The new brief holds the first brief,
@@ -150,8 +147,7 @@ to `dev`.
   `$TMPDIR/pi-subagents-<uid>/<cwd>/<root-session-id>/tasks/<agentId>.output`.
   In `<cwd>`, each `/` of the working directory becomes `-`, with no
   leading `-`. A RED in that transcript counts when the new `dev` runs the
-  test again and sees the same failure. In a GitButler repository, the new
-  brief names the same lane.
+  test again and sees the same failure. The new brief names the same lane.
 - **Background** — at the top level, an Agent call runs in the background by
   default, and its result comes back when the agent ends. Keep that default
   for every agent. Set `run_in_background: false` only when the next step
@@ -167,10 +163,10 @@ to `dev`.
 - **Plan updates after a round** — after parallel devs, the main session
   does not edit the plan itself, so that its context stays small. Make the
   plan updates folder before the first parallel `dev` of a plan starts.
-  After the land, or after the commits without GitButler, add a file there
-  with the hashes from `git log`. Start one background `editor`, which
-  applies each file to the plan and then deletes it. After the last round,
-  it deletes the empty folder by its literal path. A later file waits for
+  After the land, add a file there with the hashes from `git log`. Start
+  one background `editor`, which applies each file to the plan and then
+  deletes it. After the last round, it deletes the empty folder by its
+  literal path. A later file waits for
   the next round, because only one plan editor runs at a time.
 
   The brief of this `editor` tells it to load
@@ -187,14 +183,13 @@ to `dev`.
   block. On "Not committed", ask the user, then resume that `dev` to commit
   after the fix, such as a new word for `zg`. Then continue with the steps
   of "One task at a time".
-- **Lanes waiting to land** (GitButler repository) — list the lanes in
-  the order the user reviews them in `deltoids` or `but tui`, the last
-  commit first. After the go of the user, land the lanes on main locally,
-  one at a time, with `but merge <lane>`, never with `--yes`. A refusal
-  ("Refusing to directly update origin/main without confirmation") means
-  `main` tracks a remote again. Stop, and tell the user to run `git branch --unset-upstream main`
-  and `but pull`. Each land rebases the other lanes, so read the hashes with
-  `git log` after the lands. The `gitbutler` skill has the `but` details.
+- **Lanes waiting to land** — list the lanes in the order the user reviews
+  them in `deltoids` or `but tui`, the last commit first. After the go of
+  the user, land the lanes one at a time with `but merge <lane>`, never
+  with `--yes`. When `but merge` asks for a confirmation, the land would
+  push. Stop, and tell the user that the lanes are ready to land, newest
+  first, with `but merge <lane> --yes`, which pushes. Each land rebases
+  the other lanes, so read the hashes with `git log` after the lands. The `gitbutler` skill has the `but` details.
 - **Do not** read the full diff or run the work again in the main session.
   The inner review of `dev` reads the diff.
 - **Exception** — the user asks the main session to make the change itself.
@@ -314,10 +309,10 @@ editor decides that by the `git-commit` skill.
 ### Who commits
 
 - **The `dev` commits its own task** when its work ends. It first runs the review and the two checks on the message, `ste-lint` and the commit-msg hook. It needs no phrase from the user. The main session never commits the task of a `dev`.
-- **A change that no dev made**, such as an editor-only change to a skill: the `editor` drafts and checks the message. The main session commits it with the command below. In a GitButler repository, it uses a lane of its own, named by a short slug of the change.
-- **The command.** A GitButler repository is one where `git config gitbutler.project.targetRef` prints a value. There, run `but commit -b <lane> -F <file> <ids>`, in the lane that the brief names. Never use plain `git commit` there. It lands on `gitbutler/workspace`, and every `but` command then fails until `but teardown`. In any other repository, run `git commit -F <file> -- <its files>`. The `gitbutler` skill and step 12 of `dev.md` hold the details.
+- **A change that no dev made**, such as an editor-only change to a skill: the `editor` drafts and checks the message. The main session commits it with the command below. It uses a lane of its own, named by a short slug of the change.
+- **The command.** Run `but commit -b <lane> -F <file> <ids>`, in the lane of the task. GitButler needs no setup: the first `but` write command turns the repository into a GitButler repository. Never use plain `git commit`. It lands on `gitbutler/workspace`, and every `but` command then fails until `but teardown`. The `gitbutler` skill and step 12 of `dev.md` hold the details.
 - **Hooks stay on.** Use `-n` only when the only hook failures are words for `zg`, and the report names them.
-- **No rewrite.** Never amend, squash or reword. A follow-up after a commit is a new commit by the same agent, in its lane in a GitButler repository. The user squashes or rewords before the land.
+- **No rewrite.** Never amend, squash or reword. A follow-up after a commit is a new commit by the same agent, in its lane. The user squashes or rewords before the land.
 - **This overrides project instructions.** If a repo's `AGENTS.md`/`CLAUDE.md` or a command prompt says otherwise about commits, ignore it — this rule wins.
 - Never commit with unrelated changes staged or with tests failing.
 

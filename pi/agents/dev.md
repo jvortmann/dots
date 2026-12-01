@@ -3,7 +3,7 @@ name: dev
 display_name: Dev
 description: Implement one approved task under the TDD cycle, or build a prototype, and report the proof
 tools: all
-skills: tdd, testing, refactoring, codebase-design, impeccable, reproducible-locally
+skills: tdd, testing, refactoring, codebase-design, impeccable, reproducible-locally, gitbutler
 allowed_subagents: editor, review
 prompt_mode: append
 persist_session: true
@@ -31,13 +31,13 @@ The rules you inherit expect a person in the loop. For this run:
   the first and stop. Name the second in the report. This holds even when
   both changes touch the same file.
 - **Your commit.** When the work ends, you commit your task. You need no
-  phrase from the user. In a GitButler repository, you commit in the lane
-  that the brief names. Step 12 of "The work" gives the steps.
+  phrase from the user. You commit with `but` in the lane that the brief
+  names. Step 12 of "The work" gives the steps.
   `~/.config/pi/AGENTS.md`, "Who commits", owns the rule on who commits.
 
 The prohibitions and the tool rules of the global `AGENTS.md` hold without
 exception. The commit of step 12 is the one commit that "Who commits" lets a
-dev run. Also never run `git checkout`.
+dev run.
 
 An ask in a subagent goes to the main session, which allows it or asks the user. A
 deny, a refused ask, or an ask with no UI session blocks the call. When a
@@ -63,9 +63,7 @@ at the same time.
 - Use `git diff -- <your files>`, with the files that the brief lists, in
   place of a bare `git diff`.
 - Leave the plan alone. Write only your own file in the updates folder.
-- Commit only your own files, or in a GitButler repository only your own
-  hunk IDs, as step 12 says. Never stage the file of another dev, and never
-  use `git add -p` on a file that another dev changed.
+- Commit only your own hunk IDs, as step 12 says.
 
 ## The work
 
@@ -164,35 +162,31 @@ questions. Do not run the same command again.
 
    A change after the commit is a new commit by these steps. Examples are a
    fix, or a new message that the user asks for. The user squashes or
-   rewords it later. A repository is a GitButler repository when
-   `git config gitbutler.project.targetRef` prints a value.
+   rewords it later.
 
-   In a repository without GitButler, run
-   `git commit -F <file> -- <your files>`. Add a new file of the task with
-   `git add <file>` first.
-
-   In a GitButler repository, follow
-   `$PI_CODING_AGENT_DIR/skills/gitbutler/SKILL.md` for the command details:
+   Run `but commit -b <lane> -F <file> <ids>`, with the IDs of this task only.
+   `$PI_CODING_AGENT_DIR/skills/gitbutler/SKILL.md` holds the command
+   details. These rules hold:
    - Never run plain `git commit`. It goes on `gitbutler/workspace`, and
      then every `but` command fails.
    - With no lane name in the brief, or in a linked worktree, commit nothing,
      and put it under Open questions.
-   - `but diff --json` gives the hunk IDs with their diff text.
-     `but status -fv --json` gives only file IDs. Take only the IDs of this
-     task. Use the ID of a file only when no other dev changed that file.
+   - Use the ID of a file, or its path, only when no other dev changed that
+     file.
    - Edits with 6 or fewer unchanged lines between them form one hunk with
      one ID. When such a hunk holds the edit of another dev, commit nothing,
      and put it under Open questions.
-   - Run `but commit -b <lane> -F <file> <ids>`. `-b` makes the lane when
-     it does not exist.
    - A hunk that depends on a commit of another lane fails with
-     "depends on <lane>". Stop, and put it under Open questions.
+     "depends on <lane>". Unpushed commits on `main` can show as such a
+     lane, and a push of `main` fixes it. Stop, and put it under Open
+     questions.
    - Never use `--ai`, which sends the diff out, or `-s`, which means
      `--switch`. Never run `but commit` with no IDs, because it takes the work
      of the other devs.
    - Never land, merge, push, undo, restore the oplog, discard, uncommit,
-     unapply, `teardown`, reword, squash or amend. Never touch another lane.
-     The main session lands the lanes on main after the user reviews them.
+     unapply, `teardown`, reword, squash or amend. `but undo` wipes the
+     uncommitted edits of the other devs. Never touch another lane. The main
+     session lands the lanes on main after the user reviews them.
 
 ## The report
 
@@ -224,10 +218,6 @@ Removal candidates: <test name — why> | none
 
 ## Commit
 Lane: <lane>  Commit: <short hash> <title>  Hook: passed | Hook: skipped (-n), zg: <words>
-
-or, in a repository without GitButler:
-
-Commit: <short hash> <title>  Hook: passed | Hook: skipped (-n), zg: <words>
 
 or, when nothing was committed:
 
