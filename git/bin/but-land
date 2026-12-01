@@ -1,0 +1,66 @@
+#!/bin/bash
+# Lands the lanes you name, in that order, into the GitButler target trunk,
+# then fast-forwards main to trunk. It never pushes.
+# Usage: but-land <lane>...
+set -euo pipefail
+
+main() {
+  local lane segment landed=()
+  (($# > 0)) || refuse "usage: but-land <lane>..."
+  require_gitbutler_repo
+  require_trunk_target
+  require_fast_forward
+  require_applied "$@"
+  for lane in "$@"; do
+    for segment in $(stack_up_to "$lane"); do
+      but merge --ff-only "$segment"
+      landed+=("$segment")
+    done
+  done
+  git fetch -q . trunk:main
+  echo "Landed on main: ${landed[*]}"
+  echo "Push main with: git push origin main"
+}
+
+require_gitbutler_repo() {
+  local git_dir
+  git_dir=$(git rev-parse --git-common-dir 2> /dev/null) || git_dir=
+  [[ -d $git_dir/gitbutler ]] || refuse "this is not a GitButler repository"
+}
+
+require_trunk_target() {
+  local target
+  target=$(but config target --json | jq -r .branch)
+  [[ $target == trunk ]] || refuse "the target is $target, not trunk. Run but-sync first"
+}
+
+# main must fast-forward to trunk, and the push of main must fast-forward
+# origin/main.
+require_fast_forward() {
+  git merge-base --is-ancestor main trunk ||
+    refuse "main has commits that trunk does not have. Run but-sync first"
+  git merge-base --is-ancestor origin/main trunk ||
+    refuse "origin/main has commits that trunk does not have. Run but-sync first"
+}
+
+require_applied() {
+  local applied lane
+  applied=$(but status --json | jq -r '.stacks[].branches[].name')
+  for lane in "$@"; do
+    grep -qxF -- "$lane" <<< "$applied" || refuse "no applied lane is called $lane"
+  done
+}
+
+refuse() {
+  echo "but-land: $1" >&2
+  exit 1
+}
+
+# Prints the lanes of the stack of the lane $1, from the bottom up to $1.
+stack_up_to() {
+  but status --json | jq -r --arg lane "$1" '
+    .stacks[].branches | map(.name) | index($lane) as $i
+    | select($i != null) | .[$i:] | reverse | .[]'
+}
+
+main "$@"

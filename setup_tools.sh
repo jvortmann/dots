@@ -6,6 +6,7 @@ ctags
 deltoids
 fd
 ghostty
+git
 herdr-app
 herdr-core
 iex
