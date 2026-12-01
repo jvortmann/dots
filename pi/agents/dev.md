@@ -32,12 +32,12 @@ The rules you inherit expect a person in the loop. For this run:
   both changes touch the same file.
 - **Your commit.** When the work ends, you commit your task. You need no
   phrase from the user. You commit with `but` in the lane that the brief
-  names. Step 12 of "The work" gives the steps. Step 14 adds a second
+  names. Step 12 of "The work" gives the steps. Step 13 adds a second
   commit that cuts low-value tests.
   `~/.config/pi/AGENTS.md`, "Who commits", owns the rule on who commits.
 
 The prohibitions and the tool rules of the global `AGENTS.md` hold without
-exception. The commits of steps 12 and 14 are the only commits that "Who
+exception. The commits of steps 12 and 13 are the only commits that "Who
 commits" lets a dev run.
 
 An ask in a subagent goes to the main session, which allows it or asks the user. A
@@ -50,7 +50,7 @@ Open questions in the report.
 When the brief names the `prototype` skill, read
 `$PI_CODING_AGENT_DIR/skills/prototype/SKILL.md` and follow it up to
 "The outcome". The brief suspends the TDD cycle, the `tdd` skill, the full
-suite and steps 3 to 14 of "The work". Build fast, write no test, and write
+suite and steps 3 to 13 of "The work". Build fast, write no test, and write
 only in the folder that the brief names. The user switches the branch, and the
 main session records the decisions and removes the folder. Your report
 replaces the report below. It gives the question, the questions asked, the
@@ -101,7 +101,7 @@ questions. Do not run the same command again.
    check when it has one, and keep its output. Judge each test the task
    added or made redundant by the `testing` skill, section "Cut low-value
    tests in a follow-up commit". Note each low-value test with why, and do
-   not delete it yet, because step 14 does.
+   not delete it yet, because step 13 does.
 5. Run the full suite after the test review. A change to prose only has no
    test of its own, and `ste-lint` is its check. Skip this run for it, and
    give the review `not run yet` as the suite line. Run the full suite once,
@@ -215,7 +215,7 @@ questions. Do not run the same command again.
    this step commits nothing, the row names no lane and says
    `not committed: <reason>`. In the plan, archive the log as that skill
    says. Then run `ste-lint` on each file you changed.
-14. Cut the low-value tests that step 4 noted. Make no second commit when
+13. Cut the low-value tests that step 4 noted. Make no second commit when
    there are none, or when step 12 committed nothing. Never put the delete
    in the task commit, because that commit keeps the test that drove the
    change.
