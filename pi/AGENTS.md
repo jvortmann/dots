@@ -123,10 +123,13 @@ to `dev`.
   conversation, with the confirmed testing seams. It carries the research
   facts: what exists, where it is, and how the tests run. Give each file,
   tool and document by its absolute path, because `dev` trusts these facts
-  and does not search again. It names the lane: `<plan>-<step>`, or a
-  short slug of the task when no plan exists. It says whether the lane is
-  independent or stacked, and for parallel devs it follows the Parallel devs
-  bullet.
+  and does not search again. It names the lane, as the next bullet says. It
+  says whether the lane is independent or stacked, and for parallel devs it
+  follows the Parallel devs bullet.
+- **The lane name** is `<plan>-<task id>`, such as
+  `herdr-deltoids-gitbutler-10` for task #10. With no plan, it is
+  `<short task slug>-<task id>`. The number is the id of the task in the task
+  list, not a plan step number. A person can then map a lane to its task.
 - **What the brief leaves out** — `dev.md` and this file hold these, so the
   brief never repeats them:
   - the TDD cycle and the test scenarios
@@ -320,7 +323,7 @@ editor decides that by the `git-commit` skill.
 ### Who commits
 
 - **The `dev` commits its own task** when its work ends. It first runs the review and the two checks on the message, `ste-lint` and the commit-msg hook. It needs no phrase from the user. The main session never commits the task of a `dev`.
-- **A change that no dev made**, such as an editor-only change to a skill: the `editor` drafts and checks the message. The main session commits it with the command below. It uses a lane of its own, named by a short slug of the change.
+- **A change that no dev made**, such as an editor-only change to a skill: the `editor` drafts and checks the message. The main session commits it with the command below. It has a task too. Its lane follows the bullet "The lane name" of "Code goes to the dev agent".
 - **The command.** Run `but commit -b <lane> -F <file> <ids>`, in the lane of the task. GitButler needs no setup: the first `but` write command turns the repository into a GitButler repository. Never use plain `git commit`. It lands on `gitbutler/workspace`, and every `but` command then fails until `but teardown`. The `gitbutler` skill and step 12 of `dev.md` hold the details.
 - **Hooks stay on.** Use `-n` only when the only hook failures are words for `zg`, and the report names them.
 - **No rewrite.** Never amend, squash or reword. A follow-up after a commit is a new commit by the same agent, in its lane. The user squashes or rewords before the land.

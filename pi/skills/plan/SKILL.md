@@ -80,7 +80,8 @@ too large, or when parts can ship apart. Each pull request is a complete slice
 that can ship alone, and the order says which comes first.
 
 Each pull request holds steps. Each step becomes one task, and each task
-becomes one commit.
+becomes one commit. The description of the task names the step it covers,
+because the task id and the step number differ.
 
 - Name a step by its outcome, what is true when it ends. Write "Expired
   tokens get a 401", not "Update the auth middleware".
