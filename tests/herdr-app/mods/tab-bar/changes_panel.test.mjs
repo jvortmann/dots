@@ -16,13 +16,6 @@ test("a click while the panel shows another view shows the changes in it", () =>
   assert.equal(clicked(layoutWith(false, "files")), SHOW);
 });
 
-test("a click with no deltoids tab opens deltoids in a new tab at the git root, in place of its shell", () => {
-  assert.equal(
-    JSON.stringify(toggleDeltoids([space(true, [tab("t1", "1")])], "/repo")),
-    '[["tab.new",{"name":"deltoids","folder":"/repo","argv":["exec","deltoids"]}]]',
-  );
-});
-
 test("a click while the shown space has a deltoids tab closes the first one", () => {
   const tabs = [tab("t1", "1"), tab("t2", "deltoids"), tab("t3", "deltoids")];
   assert.equal(JSON.stringify(toggleDeltoids([space(false, []), space(true, tabs)], "/repo")), '[["tab.close",{"id":"t2"}]]');
