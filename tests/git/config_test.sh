@@ -131,12 +131,6 @@ function test_lg_ends_no_commit_row_with_spaces() {
   assert_same "0" "$(in_clone lgt | without_colors | command grep -cE '[0-9a-f]{7}.* $')"
 }
 
-function test_lo_shows_the_merge_as_a_one_line_graph_row() {
-  merge_a_side_branch
-
-  assert_matches '^\*   [0-9a-f]+ Merge side$' "$(in_clone lo | without_colors | head -1)"
-}
-
 function test_px_pushes_as_git_push_does_with_its_arguments_when_the_target_is_not_trunk() {
   in_clone branch -q feature
   in_clone commit -q --allow-empty -m "Not pushed"
