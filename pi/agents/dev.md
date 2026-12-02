@@ -206,8 +206,8 @@ questions. Do not run the same command again.
      `but commit` with no IDs, because it takes the work of the other devs.
    - Never land, merge, push, undo, restore the oplog, discard, uncommit,
      unapply, `teardown`, reword, squash or amend. `but undo` wipes the
-     uncommitted edits of the other devs. Never touch another lane. The main
-     session lands the lanes on main after the user reviews them.
+     uncommitted edits of the other devs. Never touch another lane. The user
+     lands the lanes after the review.
 
    After the commit, when a record exists, add the Progress log row
    yourself, as "Record progress" in the `plan` skill says. The row goes in

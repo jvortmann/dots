@@ -139,8 +139,8 @@ to `dev`.
   and the one folder that `dev` may write. That folder is under `/tmp/scratch`.
   It is the repo only when the user already checked out the `prototype/<name>`
   branch. `dev` reports questions and decisions, not a commit message.
-- **One dev for each task** — keep the same `dev` until its commit
-  lands on main. For any follow-up, resume that `dev` with its id, the
+- **One dev for each task** — keep the same `dev` until the user
+  lands its commit. For any follow-up, resume that `dev` with its id, the
   "Agent ID:" line of the Agent result. Never use a name you make up. A
   follow-up is an answer or a change from the user. After the commit, a
   change is a new commit by the same `dev`, in its lane. Never start a
@@ -175,11 +175,11 @@ to `dev`.
 - **Plan updates after a round** — after parallel devs, the main session
   does not edit the plan itself, so that its context stays small. Make the
   plan updates folder before the first parallel `dev` of a plan starts.
-  After the land, add a file there with the hashes from `git log`. Start
-  one background `editor`, which applies each file to the plan and then
-  deletes it. After the last round, it deletes the empty folder by its
-  literal path. A later file waits for
-  the next round, because only one plan editor runs at a time.
+  After the land by the user, add a file there with the hashes from
+  `git log`. Start one background `editor`, which applies each file to the
+  plan and then deletes it. After the last round, it deletes the empty
+  folder by its literal path. A later file waits for the next round,
+  because only one plan editor runs at a time.
 
   The brief of this `editor` tells it to load
   `$PI_CODING_AGENT_DIR/skills/plan/SKILL.md` at that time.
@@ -201,16 +201,18 @@ to `dev`.
 - **Lanes waiting to land** — list the lanes for the user to review, in
   implementation order, which is the order of the tasks and their
   `addBlockedBy` edges. A lane then lands after the lanes it builds on.
-  Independent lanes can land in any order. A stack lands bottom lane first, because `but merge` refuses a
-  lane with lanes below it. To land the whole stack at once, use
-  `but merge <top> --whole-stack`.
+  Independent lanes can land in any order. A stack lands bottom lane first,
+  because `but land`, an alias of `but merge`, refuses a lane with lanes
+  below it. To land the whole stack at once, use
+  `but land <top> --whole-stack`.
 
-  After the go of the user, land the lanes one at a time with
-  `but merge <lane>`, never with `--yes`. When `but merge` asks for a
-  confirmation, the land would push. Stop, and give the user the lanes in
-  that order, to land with `but merge <lane> --yes`, which pushes. Each
-  land rebases the other lanes, so read the hashes with `git log` after the
-  lands. The `gitbutler` skill has the `but` details.
+  Only the user lands the lanes, so the main session never runs
+  `but merge`, `but land` or `but push`. In a trunk-based repo, the user runs
+  `but land <lane>`, then moves trunk to main and pushes. In a PR-based
+  repo, the user decides how the PRs open. Opening a PR goes through the
+  `create-pr` skill. Each land rebases the other lanes, so read the hashes
+  with `git log` after the land by the user. The `gitbutler` skill has the
+  `but` details.
 - **Do not** read the full diff or run the work again in the main session.
   The inner review of `dev` reads the diff.
 - **Exception** — the user asks the main session to make the change itself.
