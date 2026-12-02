@@ -64,7 +64,7 @@ push_from_elsewhere() {
   git -C "$other" push -q origin main < /dev/null
 }
 
-# Lands the lane $1 into trunk and main, as but-land does, with no push.
+# Lands the lane $1 into trunk and main, with no push.
 land_by_hand() {
   in_repo but merge "$1" > /dev/null 2>&1
   in_repo git fetch -q . trunk:main
