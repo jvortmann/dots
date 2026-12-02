@@ -34,7 +34,7 @@
 
 import { View, div, svg } from "gpui-kit";
 import { h_flex, v_flex, InputState } from "gpui-base";
-import { spaces, panes, focused, agents, terminals, run, theme, openOverlay, closeOverlay, props, window as win, shared, setShared, nextCommand, notify, exec, hc, checking, appHome, readTextFile, writeTextFile } from "herdr";
+import { spaces, panes, focused, agents, terminals, run, theme, openOverlay, closeOverlay, props, window as win, shared, setShared, nextCommand, notify, exec, hc, checking, appHome, home, readTextFile, writeTextFile } from "herdr";
 import { tabText } from "./label.js";
 import { agentHead, agentRows, ROW, HEAD } from "./agent-list.js";
 import { filterRows, filterCounts, nextFilter, pickedFilter, filterOfCommand, rowOf } from "./search.js";
@@ -46,7 +46,7 @@ import { alpha } from "./alpha.js";
 import { lead } from "./lead.js";
 import { numberTabs, nextMove, swapNumbers, tabNumbered } from "./numbers.js";
 import { PI_ICON, syncPiIcon } from "./pi-icon.js";
-import { deltoidsOn, deltoidsTab, focusedFolder, gitRoots, toggleDeltoids } from "./changes-panel.js";
+import { deltoidsOn, deltoidsSplit, focusedFolder, gitRoots, openOrFocusDeltoids } from "./changes-panel.js";
 
 // Shared state, not a field: another layout, a save or a restart starts the mod fresh.
 const HISTORY = "tab-bar.tab-history";
@@ -87,8 +87,9 @@ function machine(C, { icon, name }) {
     .child(name);
 }
 
-// The button opens deltoids in a tab, at the git root of the focused pane.
-// It is bright while that tab is open, and a click then closes the tab.
+// The button opens deltoids in a split at the git root of the focused pane.
+// While the shown tab has that split, the button is bright and a click
+// focuses the split.
 function changesButton(C, shown, click) {
   return own(h_flex())
     .id("tm-changes")
@@ -97,7 +98,7 @@ function changesButton(C, shown, click) {
     .cursor_pointer()
     .hover((s) => s.text_color(C.text))
     .when(shown, (el) => el.text_color(C.text))
-    .on_click(() => click().forEach(([command, args]) => run(command, args)))
+    .on_click(() => click())
     .child(svg("mods/changes/changes.svg").size(14))
     .child("Changes");
 }
@@ -174,6 +175,8 @@ export default class TerminalsBar extends View {
     if (props()?.popup) return this.initList(cx);
     this.rootOf = gitRoots(exec, () => cx.notify());
     this.hasDeltoids = deltoidsOn(exec, () => cx.notify());
+    this.draws = [];
+    this.spawn = (task) => cx.spawn(task);
     this.host = "";
     if (!checking()) cx.spawn(async (cx) => {
       try {
@@ -317,6 +320,18 @@ export default class TerminalsBar extends View {
     });
   }
 
+  // The open waits on the draws of the bar, which follow each change of the app.
+  openDeltoids(place) {
+    const app = { run, exec, panes, spaces, focused, terminals, home, nextDraw: () => new Promise((drawn) => this.draws.push(drawn)) };
+    this.spawn(async () => {
+      try {
+        await openOrFocusDeltoids(app, place);
+      } catch (error) {
+        notify({ title: "deltoids did not open", body: String(error?.message ?? error), level: "error" });
+      }
+    });
+  }
+
   async swapTheme() {
     try {
       const swapped = await exec("zsh", ["-c", "source ~/.dots/zsh/conf/plugins/theme.zsh; swap-theme"], { timeout: 5000 });
@@ -434,6 +449,7 @@ export default class TerminalsBar extends View {
 
   render(cx) {
     if (this.listing) return this.renderList();
+    for (const drawn of this.draws.splice(0)) drawn();
     this.returnAfterClose(this.observe());
     const numbers = this.number();
     this.place(numbers);
@@ -549,7 +565,7 @@ export default class TerminalsBar extends View {
               .child(h_flex().children(barStatuses(list).map((status) => barMark(t, status))))
               .when(Boolean(needsText(list)), (el) => el.child(div().text_color(t.blocked).child(needsText(list)))),
           )
-          .when(Boolean(root && found), (el) => el.child(changesButton(C, Boolean(deltoidsTab(spaces(), where.on)), () => toggleDeltoids(spaces(), root, where.on))))
+          .when(Boolean(root && found), (el) => el.child(changesButton(C, Boolean(deltoidsSplit(all, space.tabs.find((t) => t.active)?.id)), () => this.openDeltoids({ root, on: where.on, program: found }))))
           .child(machine(C, machineLabel(space, this.host)))
           .child(timeText(new Date())),
       )

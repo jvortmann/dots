@@ -9,7 +9,7 @@ const SWAP = 'exec ["zsh",["-c","source ~/.dots/zsh/conf/plugins/theme.zsh; swap
 // a new app, so the fake reads it at each call.
 const herdr = `
   const app = () => globalThis.app;
-  const record = (name) => (...args) => { app().calls.push(name + " " + JSON.stringify(args)); return name === "exec" ? app().exec(...args) : null; };
+  const record = (name) => (...args) => { app().calls.push(name + " " + JSON.stringify(args)); return app()[name]?.(...args) ?? null; };
   export const exec = record("exec");
   export const run = record("run");
   export const notify = record("notify");
@@ -17,7 +17,8 @@ const herdr = `
   export const props = () => null;
   ${NEXT_COMMAND}
   export const spaces = () => app().spaces ?? [], panes = () => app().panes ?? [], focused = () => app().focused ?? null;
-  export const agents = () => [], terminals = () => [], theme = () => ({ border: "#073642" }),
+  export const home = () => "/home/u", terminals = () => app().terminals ?? [];
+  export const agents = () => [], theme = () => ({ border: "#073642" }),
     openOverlay = () => {}, closeOverlay = () => {}, window = () => null, shared = () => null, setShared = () => {},
     hc = () => {}, appHome = () => "", readTextFile = () => "", writeTextFile = () => {}, layout = () => null;
 `;
@@ -69,17 +70,18 @@ test("a theme swap that cannot run shows the error and the next key still works"
   assert.equal(await callsOf("swap-theme swap-theme", () => Promise.reject(new Error("timed out"))), [SWAP, failed, SWAP, failed].join("\n"));
 });
 
-test("a click on Changes in a repo opens deltoids in a new tab at the git root of the focused pane", async () => {
+test("a click on Changes in a repo opens deltoids in a split on the right, at the git root of the focused pane", async () => {
   const app = await drawnIn("/repo/src", { code: 0, stdout: "/repo\n", stderr: "" });
   app.clicks["tm-changes"]();
   assert.equal(
-    app.calls.join("\n"),
+    app.calls.slice(0, 6).join("\n"),
     [
       'exec ["git",["rev-parse","--show-toplevel"],{"cwd":"/repo/src","on":null}]',
       'exec ["sh",["-c","exec \\"${SHELL:-/bin/sh}\\" -lic \\"command -v deltoids\\""],{"on":null}]',
       "draw",
       "draw",
-      'run ["tab.new",{"name":"deltoids","folder":"/repo","argv":["exec","deltoids"]}]',
+      'run ["terminal.open",{"argv":["/opt/homebrew/bin/deltoids"],"folder":"/repo","place":"right"}]',
+      'run ["pane.rename",{"pane":"p9","name":"deltoids"}]',
     ].join("\n"),
   );
 });
@@ -94,35 +96,58 @@ test("the bar hides the Changes button in a repo on a machine where the login sh
   assert.equal(app.ids.includes("tm-changes"), false);
 });
 
-test("a click on Changes with a focused terminal block of another machine opens deltoids in a space on that machine", async () => {
-  const mini = { id: "s2", name: "mini", active: false, machine: "mini", folder: "", tabs: [] };
-  const app = await drawnIn("/srv/repo", { code: 0, stdout: "/srv/repo\n", stderr: "" }, { block: "mini/t4", others: [mini] });
+test("a click on Changes with a focused terminal block of another machine opens deltoids beside a pane on that machine", async () => {
+  const mini = { id: "s2", name: "mini", active: false, machine: "mini", folder: "", tabs: [{ id: "mini/t2", index: 1, name: "1", named: false, active: true }] };
+  const pane = { pane: "mini/p2", tab: "mini/t2", terminal: "mini/t20" };
+  const app = await drawnIn("/srv/repo", { code: 0, stdout: "/srv/repo\n", stderr: "" }, { block: "mini/t4", others: [mini], split: [pane] });
   app.clicks["tm-changes"]();
-  assert.equal(app.calls.at(-1), 'run ["tab.new",{"name":"deltoids","space":"s2","folder":"/srv/repo","argv":["exec","deltoids"]}]');
+  assert.deepEqual(app.calls.slice(4, 7), [
+    'run ["space.select",{"id":"s2"}]',
+    'run ["pane.focus",{"pane":"mini/p2"}]',
+    'run ["terminal.open",{"argv":["/opt/homebrew/bin/deltoids"],"folder":"/srv/repo","place":"right"}]',
+  ]);
 });
 
-test("the Changes button is bright while the space on the machine of a focused terminal block has a deltoids tab", async () => {
-  const mini = { id: "s2", name: "mini", active: false, machine: "mini", folder: "", tabs: [{ id: "t9", index: 1, name: "deltoids", named: true, active: true }] };
-  const app = await drawnIn("/srv/repo", { code: 0, stdout: "/srv/repo\n", stderr: "" }, { block: "mini/t4", others: [mini] });
+test("the Changes button is bright while the shown tab has a deltoids split", async () => {
+  const deltoids = { pane: "p5", tab: "t1", terminal: "t5", name: "deltoids" };
+  const app = await drawnIn("/repo", { code: 0, stdout: "/repo\n", stderr: "" }, { split: [deltoids] });
   assert.equal(app.colored.includes("tm-changes"), true);
 });
 
-test("a click on Changes while the shown space has a deltoids tab closes it", async () => {
-  const deltoids = { id: "t2", index: 2, name: "deltoids", named: true, active: false };
-  const app = await drawnIn("/repo", { code: 0, stdout: "/repo\n", stderr: "" }, { more: [deltoids] });
+test("after a click on Changes, the next draw of the bar once the shell runs keeps the shell under deltoids", async () => {
+  const app = await drawnIn("/repo", { code: 0, stdout: "/repo\n", stderr: "" });
   app.clicks["tm-changes"]();
-  assert.equal(app.calls.at(-1), 'run ["tab.close",{"id":"t2"}]');
+  await new Promise((done) => setImmediate(done));
+  app.terminals = [{ address: "t10", state: "live" }];
+  app.redraw();
+  await new Promise((done) => setImmediate(done));
+  assert.equal(app.calls.at(-1), 'run ["terminal.keep",{"terminal":"t10","place":"down"}]');
+});
+
+test("a click on Changes that cannot open deltoids shows why", async () => {
+  const app = await drawnIn("/srv/repo", { code: 0, stdout: "/srv/repo\n", stderr: "" }, { block: "mini/t4" });
+  app.clicks["tm-changes"]();
+  await new Promise((done) => setImmediate(done));
+  assert.equal(app.calls.at(-1), 'notify [{"title":"deltoids did not open","body":"No space on mini to open deltoids in","level":"error"}]');
+});
+
+test("a click on Changes while the shown tab has a deltoids split focuses it", async () => {
+  const deltoids = { pane: "p5", tab: "t1", terminal: "t5", name: "deltoids" };
+  const app = await drawnIn("/repo", { code: 0, stdout: "/repo\n", stderr: "" }, { split: [deltoids] });
+  app.clicks["tm-changes"]();
+  assert.equal(app.calls.at(-1), 'run ["pane.focus",{"pane":"p5"}]');
 });
 
 // Draws the bar with the focused pane in the folder. It draws the bar again
 // after git gives the result. It gives the app with the calls and the elements.
-async function drawnIn(cwd, git, { more = [], found = true, block = null, others = [] } = {}) {
+async function drawnIn(cwd, git, { more = [], found = true, block = null, others = [], split = [] } = {}) {
   const tabs = [{ id: "t1", index: 1, name: "1", named: false, active: true }, ...more];
   globalThis.app = {
     commands: [], calls: [], ids: [], clicks: {}, colored: [], waiting: () => {},
-    exec: (command) => Promise.resolve(command === "git" ? git : { code: found ? 0 : 1, stdout: "", stderr: "" }),
+    exec: (command) => Promise.resolve(command === "git" ? git : command.endsWith("/hc") ? { code: 0, stdout: '{"address":"t10"}', stderr: "" } : (found ? { code: 0, stdout: "/opt/homebrew/bin/deltoids\n", stderr: "" } : { code: 1, stdout: "", stderr: "" })),
+    run: (name) => (name === "terminal.open" ? { pane: "p9", terminal: "t9" } : null),
     spaces: [{ id: "s1", name: "dots", active: true, machine: null, folder: "/home", tabs }, ...others],
-    panes: [{ pane: "p1", tab: "t1", cwd, focused: true }],
+    panes: [{ pane: "p1", tab: "t1", terminal: "t1a", cwd, focused: true }, ...split],
     focused: block ? { space: "s1", tab: "t1", pane: null, terminal: block, cwd } : { space: "s1", tab: "t1", pane: "p1", cwd },
   };
   const cx = { spawn: (task) => Promise.resolve(task(cx)), timer: { after: () => {} }, notify: () => globalThis.app.calls.push("draw") };
@@ -132,6 +157,7 @@ async function drawnIn(cwd, git, { more = [], found = true, block = null, others
   await new Promise((done) => setImmediate(done));
   globalThis.app.ids = [];
   bar.render(cx);
+  globalThis.app.redraw = () => bar.render(cx);
   return globalThis.app;
 }
 
