@@ -99,7 +99,8 @@
     "ctrl-a f": "mod.open:recent-picker",
     "ctrl-a ctrl-f": "mod.open:recent-picker",
     "ctrl-a ?": "app.help",
-    "ctrl-a t": "tab-bar.swap-theme"
+    "ctrl-a t": "tab-bar.swap-theme",
+    "ctrl-a g": "tab-bar.changes"
   },
   "terminal": {
     "cmd-f": "terminal.search",

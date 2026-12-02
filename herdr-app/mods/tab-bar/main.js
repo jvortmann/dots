@@ -2,7 +2,8 @@
 // controls. The status is the agent count with one mark for each status except
 // idle, then the agents that need you, the Changes button, the machine label and
 // the time. A click on the count opens the agent list above it, and so does alt-a
-// (tab-bar.agents). A click on the Changes button shows or hides the changes panel.
+// (tab-bar.agents). A click on the Changes button opens or focuses deltoids, and
+// so does ctrl-a g (tab-bar.changes).
 // In the open list, alt-a closes it: keys.json runs overlay.close for mod:tab-bar,
 // because the list has the keyboard. Typed text searches the list, ctrl-j and
 // ctrl-k move like the arrows, and Tab and shift-Tab change the filter tab. Esc
@@ -206,6 +207,7 @@ export default class TerminalsBar extends View {
         else if (command === "swap-right") this.swap(1);
         else if (command === "agents") this.openAgents();
         else if (command === "swap-theme") await this.swapTheme();
+        else if (command === "changes") this.openChanges();
         else if (command.startsWith("select-agent-")) this.selectAgent(Number(command.slice("select-agent-".length)));
         else if (command.startsWith("select-")) this.selectNumber(Number(command.slice("select-".length)));
       }
@@ -338,6 +340,14 @@ export default class TerminalsBar extends View {
     const root = this.rootOf(where);
     const program = this.hasDeltoids(where.on);
     return root && program ? { root, on: where.on, program } : null;
+  }
+
+  // ctrl-a g does what a click on Changes does. Where the bar hides Changes,
+  // it tells why.
+  openChanges() {
+    const place = this.deltoidsPlace(panes());
+    if (place) this.openDeltoids(place);
+    else notify({ title: "No changes to show", body: "Focus a pane in a git repo, on a machine with deltoids.", level: "info" });
   }
 
   openDeltoids(place) {

@@ -154,6 +154,21 @@ test("a click on Changes while the shown tab has a deltoids split focuses it", a
   assert.equal(app.calls.at(-1), 'run ["pane.focus",{"pane":"p5"}]');
 });
 
+test("the changes command of ctrl-a g in a repo starts deltoids at the git root of the focused pane", async () => {
+  const app = await drawnIn("/repo/src", { code: 0, stdout: "/repo\n", stderr: "" });
+  app.send("changes");
+  await new Promise((done) => setImmediate(done));
+  assert.equal(app.calls.includes('exec ["/home/u/.local/bin/hc",["run","--bg","--json","--no-parent","--no-notify","--cwd","/repo","--","/opt/homebrew/bin/deltoids"]]'), true);
+});
+
+test("the changes command outside git shows how to get the Changes button", async () => {
+  const app = await drawnIn("/tmp", { code: 128, stdout: "", stderr: "fatal: not a git repository\n" });
+  const before = app.calls.length;
+  app.send("changes");
+  await new Promise((done) => setImmediate(done));
+  assert.deepEqual(app.calls.slice(before), ['notify [{"title":"No changes to show","body":"Focus a pane in a git repo, on a machine with deltoids.","level":"info"}]']);
+});
+
 // Draws the bar with the focused pane in the folder. It draws the bar again
 // after git gives the result. It gives the app with the calls and the elements.
 async function drawnIn(cwd, git, { more = [], found = true, block = null, others = [], split = [] } = {}) {

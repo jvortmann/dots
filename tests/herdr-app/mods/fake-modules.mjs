@@ -11,12 +11,14 @@ export function fakeModules(sources) {
 }
 
 // The nextCommand of a fake herdr. It gives the commands of globalThis.app in
-// turn. With none left, it calls app.waiting and never gives one.
+// turn. With none left, it calls app.waiting and gives the next command that
+// app.send gets.
 export const NEXT_COMMAND = `
   export const nextCommand = () => {
     const app = globalThis.app;
     if (app.commands.length) return Promise.resolve(app.commands.shift());
+    const next = new Promise((give) => { app.send = give; });
     app.waiting();
-    return new Promise(() => {});
+    return next;
   };
 `;
