@@ -89,8 +89,9 @@ change. They need no fixed headings, and a small change needs only a line.
    `editor` agent. Give it the intent and the commit range. When you are the
    editor, draft them yourself.
 4. Run `git config gitbutler.project.targetRef`. With no value, push with
-   `git push`, only when needed, and create the PR with
-   `gh pr create --draft`. Then go to step 6. With a value, the repository
+   `git px`, only when needed, and create the PR with
+   `gh pr create --draft`. There, `git px` is a plain `git push` that
+   passes on its arguments. Then go to step 6. With a value, the repository
    uses GitButler, so do step 5 and never run `gh pr create`. Only
    `but pr new` keeps the PR base branches and the stack metadata right.
 5. In a GitButler repository, open each PR with `but`:
@@ -103,7 +104,7 @@ change. They need no fixed headings, and a small change needs only a line.
      the repository. `-F` skips the PR template of GitButler, so use the
      format that "Project guidelines first" gives.
    - For each PR, run `but pr new <branch> -F <file> -d --json`, with the
-     bottom branch of each stack first. Run no `git push` before it,
+     bottom branch of each stack first. Run no `git push` or `git px` before it,
      because it pushes the branch and its ancestors. Take the PR URL from
      the JSON output.
    - Keep the bottom-first order. A run on a higher branch also opens a PR
