@@ -47,7 +47,10 @@ async function keepUnder(app, pane, shell) {
   app.run("terminal.keep", { terminal: shell, place: "down" });
   const below = await until(app, () => app.panes().find((p) => p.terminal === shell)?.pane, "The shell under deltoids got no split");
   app.run("pane.rename", { pane: below, name: "deltoids-shell" });
+  // A resize has no effect until the window lays out the new split, so each one waits for a draw.
+  await app.nextDraw();
   app.run("pane.resize", { pane: below, direction: "down", px: 5000 });
+  await app.nextDraw();
   app.run("pane.resize", { pane: below, direction: "up", px: 60 });
 }
 

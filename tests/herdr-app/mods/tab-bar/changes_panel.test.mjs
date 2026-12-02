@@ -106,16 +106,18 @@ test("the open waits for the shell to run, then keeps it in a split under deltoi
   assert.deepEqual(app.calls.slice(3, 7), ["draw", "draw", 'run pane.focus {"pane":"p9"}', 'run terminal.keep {"terminal":"t10","place":"down"}']);
 });
 
-test("the shell split is named deltoids-shell, about 3 rows high, and the focus goes back to deltoids", async () => {
+test("the shell split is named deltoids-shell, made about 3 rows high after the window lays it out, and the focus goes back to deltoids", async () => {
   const live = { terminals: [{ address: "t10", state: "live" }] };
   const kept = { panes: [{ pane: "p1", tab: "t1", terminal: "t1a" }, { pane: "p10", tab: "t1", terminal: "t10" }] };
-  const app = fakeApp({ draws: [live, {}, kept] });
+  const app = fakeApp({ draws: [live, {}, kept, {}, {}] });
   await openOrFocusDeltoids(app, DELTOIDS);
   assert.deepEqual(app.calls.slice(6), [
     "draw",
     "draw",
     'run pane.rename {"pane":"p10","name":"deltoids-shell"}',
+    "draw",
     'run pane.resize {"pane":"p10","direction":"down","px":5000}',
+    "draw",
     'run pane.resize {"pane":"p10","direction":"up","px":60}',
     'run pane.focus {"pane":"p9"}',
   ]);
