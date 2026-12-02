@@ -202,9 +202,9 @@ questions. Do not run the same command again.
    - A commit that fails with "conflicts with <lane>": commit nothing. Stop,
      and put it under Open questions for the coordinator.
    - Never use `--ai`, which sends the diff out, `--allow-merged`, which
-     writes to landed work, or `-s`, which means `--switch`. Never run
+     writes to merged work, or `-s`, which means `--switch`. Never run
      `but commit` with no IDs, because it takes the work of the other devs.
-   - Never land, merge, push, undo, restore the oplog, discard, uncommit,
+   - Never merge, push, undo, restore the oplog, discard, uncommit,
      unapply, `teardown`, reword, squash or amend. `but undo` wipes the
      uncommitted edits of the other devs. Never touch another lane. The user
      merges the lanes after the review.
@@ -229,7 +229,7 @@ questions. Do not run the same command again.
      deleted hunks. Skip the review agent, since the diff only deletes
      tests and the green suite is the check. Run it only when you judge
      the delete needs one.
-   - The user keeps or drops this commit from `but status` before the land.
+   - The user keeps or drops this commit from `but status` before the merge.
 
 ## The report
 

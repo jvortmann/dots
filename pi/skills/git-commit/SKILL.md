@@ -128,8 +128,8 @@ with `-F`, as "Who commits" says.
 A dev that committed hands no message over. Its report gives the lane, the
 hash and the title. The session the user reads then runs no check again and
 copies nothing, as "After the report" in
-`~/.config/pi/AGENTS.md` says. "Lanes waiting to land" there says how the
-lanes land.
+`~/.config/pi/AGENTS.md` says. "Lanes waiting to merge" there says how the
+lanes merge.
 
 The rest of this section is for a message that the user asks for, to commit
 by hand. A subagent puts that message in its report and copies nothing.

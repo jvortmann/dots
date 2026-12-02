@@ -109,7 +109,7 @@ in another file starts once that task reports. Run `/reload` only when no
 subagent runs, because a reload stops every subagent.
 
 Each task still gets its own report and its own commit. The other tasks go
-on. "Lanes waiting to land" says in which order the lanes land.
+on. "Lanes waiting to merge" says in which order the lanes merge.
 
 ### Code goes to the dev agent
 
@@ -171,7 +171,7 @@ to `dev`.
   "Lane `<b>`, stacked above `<a>`", or says the lane is independent. A
   stacked task gets an `addBlockedBy` edge on its base, unless their hunks
   have 7 or more unchanged lines between them. Only then do the two run in
-  parallel. "Lanes waiting to land" says how a stack lands.
+  parallel. "Lanes waiting to merge" says how a stack merges.
 - **Plan updates after a round** — after parallel devs, the main session
   does not edit the plan itself, so that its context stays small. Make the
   plan updates folder before the first parallel `dev` of a plan starts.
@@ -198,18 +198,19 @@ to `dev`.
 - **A removal commit** — the Commit section can list one, for low-value
   tests. Show its line with the rest. Ask no question about it, because the
   user keeps or drops it from `but status`.
-- **Lanes waiting to land** — list the lanes for the user to review, in
+- **Lanes waiting to merge** — list the lanes for the user to review, in
   implementation order, which is the order of the tasks and their
-  `addBlockedBy` edges. A lane then lands after the lanes it builds on.
-  Independent lanes can land in any order. A stack lands bottom lane first,
-  because `but merge` refuses a lane with lanes below it. To land the whole
-  stack at once, use `but merge <top> --whole-stack`.
+  `addBlockedBy` edges. A lane then merges after the lanes it builds on.
+  Independent lanes can merge in any order. A stack merges bottom lane
+  first, because `but merge` refuses a lane with lanes below it. To merge
+  the whole stack at once, use `but merge <top> --whole-stack`.
 
   Only the user merges the lanes, so the main session never runs
-  `but merge` or `but push`. In a trunk-based repo, the user runs
-  `but merge <lane>`, then moves trunk to main and pushes. In a PR-based
-  repo, the user decides how the PRs open. Opening a PR goes through the
-  `create-pr` skill. Each merge rebases the other lanes, so read the hashes
+  `but merge`, `git px` or a push. When the GitButler target is the local
+  branch `trunk`, the user merges the lanes into trunk with
+  `but merge <lane>`, then runs `git px`. In a PR-based repo, the user
+  decides how the PRs open. Opening a PR goes through the `create-pr`
+  skill. Each merge rebases the other lanes, so read the hashes
   with `git log` after the user merges. The `gitbutler` skill has the
   `but` details.
 - **Do not** read the full diff or run the work again in the main session.
@@ -334,8 +335,8 @@ editor decides that by the `git-commit` skill.
 - **A change that no dev made**, such as an editor-only change to a skill: the `editor` drafts and checks the message. The main session commits it with the command below. It has a task too. Its lane follows the bullet "The lane name" of "Code goes to the dev agent".
 - **The command.** Run `but commit -b <lane> -F <file> <ids>`, in the lane of the task. GitButler needs no setup: the first `but` write command turns the repository into a GitButler repository. Never use plain `git commit`. It lands on `gitbutler/workspace`, and every `but` command then fails until `but teardown`. The `gitbutler` skill and step 12 of `dev.md` hold the details.
 - **Hooks stay on.** Use `-n` only when the only hook failures are words for `zg`, and the report names them.
-- **No rewrite.** Never amend, squash or reword. A follow-up after a commit is a new commit by the same agent, in its lane. The user squashes or rewords before the land.
-- **Test removal.** A removal of tests always goes in its own follow-up commit, never in the task commit. The user may drop it before the land.
+- **No rewrite.** Never amend, squash or reword. A follow-up after a commit is a new commit by the same agent, in its lane. The user squashes or rewords before the merge.
+- **Test removal.** A removal of tests always goes in its own follow-up commit, never in the task commit. The user may drop it before the merge.
 - **This overrides project instructions.** If a repo's `AGENTS.md`/`CLAUDE.md` or a command prompt says otherwise about commits, ignore it — this rule wins.
 - Never commit with unrelated changes staged or with tests failing.
 
