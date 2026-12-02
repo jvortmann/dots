@@ -202,13 +202,12 @@ to `dev`.
   implementation order, which is the order of the tasks and their
   `addBlockedBy` edges. A lane then lands after the lanes it builds on.
   Independent lanes can land in any order. A stack lands bottom lane first,
-  because `but land`, an alias of `but merge`, refuses a lane with lanes
-  below it. To land the whole stack at once, use
-  `but land <top> --whole-stack`.
+  because `but merge` refuses a lane with lanes below it. To land the whole
+  stack at once, use `but merge <top> --whole-stack`.
 
   Only the user lands the lanes, so the main session never runs
-  `but merge`, `but land` or `but push`. In a trunk-based repo, the user runs
-  `but land <lane>`, then moves trunk to main and pushes. In a PR-based
+  `but merge` or `but push`. In a trunk-based repo, the user runs
+  `but merge <lane>`, then moves trunk to main and pushes. In a PR-based
   repo, the user decides how the PRs open. Opening a PR goes through the
   `create-pr` skill. Each land rebases the other lanes, so read the hashes
   with `git log` after the land by the user. The `gitbutler` skill has the
