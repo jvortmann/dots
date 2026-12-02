@@ -16,6 +16,7 @@ bl=branch list --all
 d=diff
 ds=diff --stat
 l=branch list
+me=merge
 pl=pull
 px=push
 rw=reword

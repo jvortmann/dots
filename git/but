@@ -19,5 +19,6 @@
   un = unapply
   pl = pull
   # Risky
+  me = merge
   px = push
   und = undo
