@@ -140,7 +140,7 @@ to `dev`.
   It is the repo only when the user already checked out the `prototype/<name>`
   branch. `dev` reports questions and decisions, not a commit message.
 - **One dev for each task** — keep the same `dev` until the user
-  lands its commit. For any follow-up, resume that `dev` with its id, the
+  merges its branch. For any follow-up, resume that `dev` with its id, the
   "Agent ID:" line of the Agent result. Never use a name you make up. A
   follow-up is an answer or a change from the user. After the commit, a
   change is a new commit by the same `dev`, in its lane. Never start a
@@ -175,7 +175,7 @@ to `dev`.
 - **Plan updates after a round** — after parallel devs, the main session
   does not edit the plan itself, so that its context stays small. Make the
   plan updates folder before the first parallel `dev` of a plan starts.
-  After the land by the user, add a file there with the hashes from
+  After the user merges the lanes, add a file there with the hashes from
   `git log`. Start one background `editor`, which applies each file to the
   plan and then deletes it. After the last round, it deletes the empty
   folder by its literal path. A later file waits for the next round,
@@ -205,12 +205,12 @@ to `dev`.
   because `but merge` refuses a lane with lanes below it. To land the whole
   stack at once, use `but merge <top> --whole-stack`.
 
-  Only the user lands the lanes, so the main session never runs
+  Only the user merges the lanes, so the main session never runs
   `but merge` or `but push`. In a trunk-based repo, the user runs
   `but merge <lane>`, then moves trunk to main and pushes. In a PR-based
   repo, the user decides how the PRs open. Opening a PR goes through the
-  `create-pr` skill. Each land rebases the other lanes, so read the hashes
-  with `git log` after the land by the user. The `gitbutler` skill has the
+  `create-pr` skill. Each merge rebases the other lanes, so read the hashes
+  with `git log` after the user merges. The `gitbutler` skill has the
   `but` details.
 - **Do not** read the full diff or run the work again in the main session.
   The inner review of `dev` reads the diff.
