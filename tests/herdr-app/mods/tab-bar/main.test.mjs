@@ -115,6 +115,13 @@ test("the Changes button is bright while the shown tab has a deltoids split", as
   assert.equal(app.colored.includes("tm-changes"), true);
 });
 
+test("while the open of deltoids waits, the bar asks for a draw", async () => {
+  const app = await drawnIn("/repo", { code: 0, stdout: "/repo\n", stderr: "" });
+  app.clicks["tm-changes"]();
+  await new Promise((done) => setImmediate(done));
+  assert.deepEqual(app.calls.slice(-2), ['exec ["/home/u/.local/bin/hc",["run","--bg","--json","--parent","t9","--no-notify","--cwd","/repo"]]', "draw"]);
+});
+
 test("after a click on Changes, the next draw of the bar once the shell runs keeps the shell under deltoids", async () => {
   const app = await drawnIn("/repo", { code: 0, stdout: "/repo\n", stderr: "" });
   app.clicks["tm-changes"]();
@@ -122,7 +129,7 @@ test("after a click on Changes, the next draw of the bar once the shell runs kee
   app.terminals = [{ address: "t10", state: "live" }];
   app.redraw();
   await new Promise((done) => setImmediate(done));
-  assert.equal(app.calls.at(-1), 'run ["terminal.keep",{"terminal":"t10","place":"down"}]');
+  assert.equal(app.calls.includes('run ["terminal.keep",{"terminal":"t10","place":"down"}]'), true);
 });
 
 test("a click on Changes that cannot open deltoids shows why", async () => {

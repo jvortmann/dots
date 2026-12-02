@@ -106,30 +106,30 @@ test("the open waits for the shell to run, then keeps it in a split under deltoi
   assert.deepEqual(app.calls.slice(3, 7), ["draw", "draw", 'run pane.focus {"pane":"p9"}', 'run terminal.keep {"terminal":"t10","place":"down"}']);
 });
 
-test("the shell split is named deltoids-shell, made about 3 rows high after the window lays it out, and the focus goes back to deltoids", async () => {
+test("the shell split is named deltoids-shell, and each resize waits until the rows of the shell show that the window laid it out", async () => {
   const live = { terminals: [{ address: "t10", state: "live" }] };
   const kept = { panes: [{ pane: "p1", tab: "t1", terminal: "t1a" }, { pane: "p10", tab: "t1", terminal: "t10" }] };
-  const app = fakeApp({ draws: [live, {}, kept, {}, {}] });
+  const app = fakeApp({ draws: [live, {}, kept, {}, { rows: 45 }, {}, { rows: 1 }] });
   await openOrFocusDeltoids(app, DELTOIDS);
-  assert.deepEqual(app.calls.slice(6), [
-    "draw",
-    "draw",
+  assert.deepEqual(app.calls.filter((c) => !c.startsWith("exec")).slice(7), [
     'run pane.rename {"pane":"p10","name":"deltoids-shell"}',
     "draw",
+    "draw",
     'run pane.resize {"pane":"p10","direction":"down","px":5000}',
+    "draw",
     "draw",
     'run pane.resize {"pane":"p10","direction":"up","px":60}',
     'run pane.focus {"pane":"p9"}',
   ]);
 });
 
-test("the open stops with an error when the shell does not run within 20 draws of the bar", async () => {
-  const app = fakeApp({ draws: Array.from({ length: 30 }, () => ({})) });
+test("the open stops with an error when the shell does not run within 5 seconds", async () => {
+  const app = fakeApp({ draws: Array.from({ length: 30 }, () => ({})), frame: 1000 });
   const outcome = openOrFocusDeltoids(app, DELTOIDS).then(() => "opened", (error) => error.message);
   await settled();
   assert.deepEqual(
     [await Promise.race([outcome, "still waiting"]), app.calls.filter((c) => c === "draw").length],
-    ["The shell under deltoids did not start", 20],
+    ["The shell under deltoids did not start", 5],
   );
 });
 
@@ -165,8 +165,8 @@ test("with a terminal block focused and no terminal pane in the tab, the open st
   assert.deepEqual([outcome, app.calls], ["No terminal pane in the tab to split for deltoids", []]);
 });
 
-test("the open stops with an error when no new terminal pane shows in the tab within 20 draws, and names nothing", async () => {
-  const app = fakeApp({ opened: { pane: "p9", tab: "t2", terminal: "t9" }, draws: Array.from({ length: 30 }, () => ({})) });
+test("the open stops with an error when no new terminal pane shows in the tab within 5 seconds, and names nothing", async () => {
+  const app = fakeApp({ opened: { pane: "p9", tab: "t2", terminal: "t9" }, draws: Array.from({ length: 30 }, () => ({})), frame: 1000 });
   const outcome = openOrFocusDeltoids(app, DELTOIDS).then(() => "opened", (error) => error.message);
   await settled();
   assert.deepEqual(
@@ -177,12 +177,13 @@ test("the open stops with an error when no new terminal pane shows in the tab wi
 
 // An app with one local space, one tab and one focused pane. It records each
 // call. As in the app, run gives null, and terminal.open adds the pane p9
-// with the terminal t9 to the panes. hc gives the terminal t10. Each draw
-// records itself and takes the next state of draws. After the last state, no
-// draw comes.
-function fakeApp({ spaces = [{ id: "s1", active: true, machine: null, tabs: [{ id: "t1", active: true }] }], panes = [{ pane: "p1", tab: "t1", terminal: "t1a" }], focused = { space: "s1", tab: "t1", pane: "p1" }, opened = { pane: "p9", tab: "t1", terminal: "t9" }, hc = { code: 0, stdout: '{"address":"t10"}', stderr: "" }, draws = [] } = {}) {
+// with the terminal t9 to the panes. hc run gives the terminal t10, and hc get
+// gives the rows of state.rows. Each draw records itself, takes the next state
+// of draws, and moves the clock by one frame of milliseconds. After the last
+// state, no draw comes.
+function fakeApp({ spaces = [{ id: "s1", active: true, machine: null, tabs: [{ id: "t1", active: true }] }], panes = [{ pane: "p1", tab: "t1", terminal: "t1a" }], focused = { space: "s1", tab: "t1", pane: "p1" }, opened = { pane: "p9", tab: "t1", terminal: "t9" }, hc = { code: 0, stdout: '{"address":"t10"}', stderr: "" }, draws = [], frame = 16 } = {}) {
   const calls = [];
-  const state = { spaces, panes, focused, terminals: [] };
+  const state = { spaces, panes, focused, terminals: [], time: 0, rows: 120 };
   return {
     calls,
     spaces: () => state.spaces,
@@ -193,8 +194,10 @@ function fakeApp({ spaces = [{ id: "s1", active: true, machine: null, tabs: [{ i
       calls.push("draw");
       if (!draws.length) return new Promise(() => {});
       Object.assign(state, draws.shift());
+      state.time += frame;
       return Promise.resolve();
     },
+    now: () => state.time,
     home: () => "/home/u",
     run: (name, args) => {
       calls.push(`run ${name} ${JSON.stringify(args)}`);
@@ -203,7 +206,7 @@ function fakeApp({ spaces = [{ id: "s1", active: true, machine: null, tabs: [{ i
     },
     exec: (command, args, options) => {
       calls.push(`exec ${command} ${JSON.stringify(args)} ${JSON.stringify(options)}`);
-      return Promise.resolve(hc);
+      return Promise.resolve(args[0] === "get" ? { code: 0, stdout: JSON.stringify({ rows: state.rows }), stderr: "" } : hc);
     },
     notify: (note) => calls.push(`notify ${JSON.stringify(note)}`),
   };

@@ -177,6 +177,7 @@ export default class TerminalsBar extends View {
     this.hasDeltoids = deltoidsOn(exec, () => cx.notify());
     this.draws = [];
     this.spawn = (task) => cx.spawn(task);
+    this.redraw = () => cx.notify();
     this.host = "";
     if (!checking()) cx.spawn(async (cx) => {
       try {
@@ -320,9 +321,15 @@ export default class TerminalsBar extends View {
     });
   }
 
-  // The open waits on the draws of the bar, which follow each change of the app.
+  // The open waits for the next draw of the bar and asks for it. Each step
+  // then comes at the next frame.
   openDeltoids(place) {
-    const app = { run, exec, panes, spaces, focused, terminals, home, nextDraw: () => new Promise((drawn) => this.draws.push(drawn)) };
+    const nextDraw = () =>
+      new Promise((drawn) => {
+        this.draws.push(drawn);
+        this.redraw();
+      });
+    const app = { run, exec, panes, spaces, focused, terminals, home, nextDraw, now: Date.now };
     this.spawn(async () => {
       try {
         await openOrFocusDeltoids(app, place);

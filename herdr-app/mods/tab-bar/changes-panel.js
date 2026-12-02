@@ -35,7 +35,7 @@ export function deltoidsSplit(panes, tab) {
 async function startShell(app, terminal, root, on) {
   const there = on ? ["--on", on] : [];
   const parent = on ? terminal.slice(on.length + 1) : terminal;
-  const started = await app.exec(`${app.home()}/.local/bin/hc`, ["run", "--bg", "--json", ...there, "--parent", parent, "--no-notify", "--cwd", root]);
+  const started = await app.exec(hcOf(app), ["run", "--bg", "--json", ...there, "--parent", parent, "--no-notify", "--cwd", root]);
   if (started.code !== 0) throw new Error(started.stderr.trim() || `hc run exited with code ${started.code}`);
   return JSON.parse(started.stdout).address;
 }
@@ -45,22 +45,39 @@ async function keepUnder(app, pane, shell) {
   await until(app, () => app.terminals().some((t) => t.address === shell && t.state === "live"), "The shell under deltoids did not start");
   app.run("pane.focus", { pane });
   app.run("terminal.keep", { terminal: shell, place: "down" });
+  const unplaced = await rowsOf(app, shell);
   const below = await until(app, () => app.panes().find((p) => p.terminal === shell)?.pane, "The shell under deltoids got no split");
   app.run("pane.rename", { pane: below, name: "deltoids-shell" });
-  // A resize has no effect until the window lays out the new split, so each one waits for a draw.
-  await app.nextDraw();
+  // A resize has no effect until the window lays out the split. The core then
+  // resizes the terminal of the shell, so a change of its rows shows the layout.
+  const half = await until(app, () => rowsChanged(app, shell, unplaced), "The shell under deltoids was not laid out");
   app.run("pane.resize", { pane: below, direction: "down", px: 5000 });
-  await app.nextDraw();
+  await until(app, () => rowsChanged(app, shell, half), "The shell under deltoids was not resized");
   app.run("pane.resize", { pane: below, direction: "up", px: 60 });
 }
 
+async function rowsChanged(app, terminal, from) {
+  const rows = await rowsOf(app, terminal);
+  return rows !== from ? rows : null;
+}
+
+async function rowsOf(app, terminal) {
+  return JSON.parse((await app.exec(hcOf(app), ["get", terminal, "--json"])).stdout).rows;
+}
+
+// hc by its full path, because an app that launchd starts has no login PATH.
+function hcOf(app) {
+  return `${app.home()}/.local/bin/hc`;
+}
+
 // The first answer of find, asked again at each draw of the bar, for at most
-// 20 draws.
+// 5 seconds.
 async function until(app, find, failure) {
-  for (let draws = 0; ; draws++) {
-    const found = find();
+  const deadline = app.now() + 5000;
+  for (;;) {
+    const found = await find();
     if (found) return found;
-    if (draws === 20) throw new Error(failure);
+    if (app.now() >= deadline) throw new Error(failure);
     await app.nextDraw();
   }
 }
