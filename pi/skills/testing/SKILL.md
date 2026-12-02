@@ -92,18 +92,30 @@ stays right.
 
 ## Cut low-value tests in a follow-up commit
 
-A low-value test has one job after the change. It is one of three kinds:
+Judge a test by one question: what is the risk if this test goes? The kind of
+file, such as config, alias or setting, does not decide it.
 
-- It restates a value of config.
-- It checks that a removed line stays gone.
-- It repeats the assertion of another test.
+A test is low-value when the risk of its loss is low. Both must hold:
 
-During the cycle it still earns its place. It is the specification and the RED
-that drives the change, so write it. After the task commit, cut it in a
-follow-up commit of its own, never in the task commit. The user keeps or drops
-that commit before the land.
+- The behavior is unlikely to break by accident.
+- A break shows at once, at the next use.
 
-A change can need several such checks on settings. Write one table-driven
+A plain alias such as `git lo` is an example. Only a change to the alias breaks
+it, and the next `git lo` shows the break. A test that repeats the assertion
+of another test is low-value, because the other test still guards the
+behavior. A test that checks a removed line stays gone is low-value when both
+conditions above hold.
+
+Keep a test that guards logic, a refusal or a loss of data. Such a break can
+stay hidden until it costs work. The `git px` tests stay, because they prove
+that `git px` refuses to push a `main` that cannot fast-forward.
+
+During the cycle a low-value test still earns its place. It is the
+specification and the RED that drives the change, so write it. After the task
+commit, cut it in a follow-up commit of its own, never in the task commit. The
+user keeps or drops that commit before the land.
+
+A change can need several checks on settings. Write one table-driven
 test over a list of expected key/value pairs. A new setting is one more row,
 not one more test.
 
