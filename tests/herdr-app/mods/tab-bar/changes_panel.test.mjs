@@ -1,16 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { deltoidsOn, focusedFolder, gitRoots, openOrFocusDeltoids, toggleDeltoids } from "../../../../herdr-app/mods/tab-bar/changes-panel.js";
-
-test("a click while the shown space has a deltoids tab closes the first one", () => {
-  const tabs = [tab("t1", "1"), tab("t2", "deltoids"), tab("t3", "deltoids")];
-  assert.equal(JSON.stringify(toggleDeltoids([space(false, []), space(true, tabs)], "/repo")), '[["tab.close",{"id":"t2"}]]');
-});
-
-test("a click opens deltoids when only another space has a deltoids tab", () => {
-  const spaces = [space(false, [tab("t1", "deltoids")]), space(true, [tab("t2", "1")])];
-  assert.equal(JSON.stringify(toggleDeltoids(spaces, "/repo")[0][0]), '"tab.new"');
-});
+import { deltoidsOn, focusedFolder, gitRoots, openOrFocusDeltoids } from "../../../../herdr-app/mods/tab-bar/changes-panel.js";
 
 test("the git root is looked up in the folder of the focused pane, on this computer", () => {
   const panes = [{ pane: "p1", cwd: "/other" }, { pane: "p2", cwd: "/repo/src" }];
@@ -254,29 +244,6 @@ function settled() {
   return new Promise((done) => setImmediate(done));
 }
 
-test("a click on a terminal block of a machine with no space opens deltoids in a new space on that machine", () => {
-  assert.equal(
-    JSON.stringify(toggleDeltoids([{ ...space(true, []), machine: null }], "/srv/repo", "mini")),
-    '[["space.new",{"machine":"mini","tab":"deltoids","folder":"/srv/repo","argv":["exec","deltoids"]}]]',
-  );
-});
-
-test("a click on a terminal block of this computer, shown in a space of another machine, opens deltoids in a new space on this computer", () => {
-  assert.equal(
-    JSON.stringify(toggleDeltoids([{ ...space(true, []), machine: "mini" }], "/repo", null)[0][1].machine),
-    '""',
-  );
-});
-
-test("a click on a terminal block of another machine closes the deltoids tab of the space on that machine", () => {
-  const spaces = [{ ...space(true, []), machine: null }, { ...space(false, [tab("t9", "deltoids")]), id: "s2", machine: "mini" }];
-  assert.equal(JSON.stringify(toggleDeltoids(spaces, "/srv/repo", "mini")), '[["tab.close",{"id":"t9"}]]');
-});
-
 function space(active, tabs) {
   return { id: "s1", active, tabs };
-}
-
-function tab(id, name) {
-  return { id, name };
 }

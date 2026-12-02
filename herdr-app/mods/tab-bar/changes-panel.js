@@ -1,25 +1,3 @@
-const TAB = "deltoids";
-// exec replaces the shell of the tab, so the tab closes when deltoids quits.
-const ARGV = ["exec", "deltoids"];
-
-export function toggleDeltoids(spaces, root, on = null) {
-  const tab = deltoidsTab(spaces, on);
-  if (tab) return [["tab.close", { id: tab.id }]];
-  return openDeltoids(spaces, root, on);
-}
-
-export function deltoidsTab(spaces, on = null) {
-  return spaceOn(spaces, on)?.tabs.find((t) => t.name === TAB) ?? null;
-}
-
-export function openDeltoids(spaces, root, on = null) {
-  const target = spaceOn(spaces, on);
-  // For space.new, "" is this computer, and null takes the machine of the shown space.
-  if (!target) return [["space.new", { machine: on ?? "", tab: TAB, folder: root, argv: ARGV }]];
-  const space = target.active ? {} : { space: target.id };
-  return [["tab.new", { name: TAB, ...space, folder: root, argv: ARGV }]];
-}
-
 const PANE = "deltoids";
 
 // Moves the focus to the deltoids split of the tab. With no split, it opens one
