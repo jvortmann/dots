@@ -33,21 +33,35 @@ export function focusedFolder(spaces, focused, panes) {
 }
 
 export function gitRoots(exec, changed) {
-  const roots = new Map();
-  return (where) => {
-    const key = JSON.stringify(where);
-    if (!roots.has(key)) {
-      roots.set(key, undefined);
-      // A git that cannot run gives no redraw, because a redraw runs it again at once.
-      exec("git", ["rev-parse", "--show-toplevel"], where).then(
-        (result) => {
-          roots.set(key, result.code === 0 ? result.stdout.trim() : null);
+  return cached(async (where) => {
+    const result = await exec("git", ["rev-parse", "--show-toplevel"], where);
+    return result.code === 0 ? result.stdout.trim() : null;
+  }, changed);
+}
+
+// The tab runs deltoids in the login shell of the user, so the check asks that same shell.
+export function deltoidsOn(exec, changed) {
+  return cached(async (on) => (await exec("sh", ["-c", 'exec "${SHELL:-/bin/sh}" -lic "command -v deltoids"'], { on })).code === 0, changed);
+}
+
+// The answer of ask for each input, or undefined until it comes. ask runs once
+// for each input.
+function cached(ask, changed) {
+  const answers = new Map();
+  return (input) => {
+    const key = JSON.stringify(input);
+    if (!answers.has(key)) {
+      answers.set(key, undefined);
+      // An ask that cannot run gives no redraw, because a redraw runs it again at once.
+      ask(input).then(
+        (answer) => {
+          answers.set(key, answer);
           changed();
         },
-        () => roots.delete(key),
+        () => answers.delete(key),
       ).catch(() => {}); // A bar that the app loaded again cannot redraw.
     }
-    return roots.get(key);
+    return answers.get(key);
   };
 }
 

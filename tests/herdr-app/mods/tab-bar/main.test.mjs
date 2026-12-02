@@ -9,7 +9,7 @@ const SWAP = 'exec ["zsh",["-c","source ~/.dots/zsh/conf/plugins/theme.zsh; swap
 // a new app, so the fake reads it at each call.
 const herdr = `
   const app = () => globalThis.app;
-  const record = (name) => (...args) => { app().calls.push(name + " " + JSON.stringify(args)); return name === "exec" ? app().exec() : null; };
+  const record = (name) => (...args) => { app().calls.push(name + " " + JSON.stringify(args)); return name === "exec" ? app().exec(...args) : null; };
   export const exec = record("exec");
   export const run = record("run");
   export const notify = record("notify");
@@ -75,6 +75,8 @@ test("a click on Changes in a repo opens deltoids in a new tab at the git root o
     app.calls.join("\n"),
     [
       'exec ["git",["rev-parse","--show-toplevel"],{"cwd":"/repo/src","on":null}]',
+      'exec ["sh",["-c","exec \\"${SHELL:-/bin/sh}\\" -lic \\"command -v deltoids\\""],{"on":null}]',
+      "draw",
       "draw",
       'run ["tab.new",{"name":"deltoids","folder":"/repo","argv":["exec","deltoids"]}]',
     ].join("\n"),
@@ -86,20 +88,25 @@ test("the bar hides the Changes button while the focused pane is in a folder out
   assert.equal(app.ids.includes("tm-changes"), false);
 });
 
+test("the bar hides the Changes button in a repo on a machine where the login shell does not find deltoids", async () => {
+  const app = await drawnIn("/repo", { code: 0, stdout: "/repo\n", stderr: "" }, { found: false });
+  assert.equal(app.ids.includes("tm-changes"), false);
+});
+
 test("a click on Changes while the shown space has a deltoids tab closes it", async () => {
   const deltoids = { id: "t2", index: 2, name: "deltoids", named: true, active: false };
-  const app = await drawnIn("/repo", { code: 0, stdout: "/repo\n", stderr: "" }, [deltoids]);
+  const app = await drawnIn("/repo", { code: 0, stdout: "/repo\n", stderr: "" }, { more: [deltoids] });
   app.clicks["tm-changes"]();
   assert.equal(app.calls.at(-1), 'run ["tab.close",{"id":"t2"}]');
 });
 
 // Draws the bar with the focused pane in the folder. It draws the bar again
 // after git gives the result. It gives the app with the calls and the elements.
-async function drawnIn(cwd, result, more = []) {
+async function drawnIn(cwd, git, { more = [], found = true } = {}) {
   const tabs = [{ id: "t1", index: 1, name: "1", named: false, active: true }, ...more];
   globalThis.app = {
     commands: [], calls: [], ids: [], clicks: {}, waiting: () => {},
-    exec: () => Promise.resolve(result),
+    exec: (command) => Promise.resolve(command === "git" ? git : { code: found ? 0 : 1, stdout: "", stderr: "" }),
     spaces: [{ id: "s1", name: "dots", active: true, machine: null, folder: "/home", tabs }],
     panes: [{ pane: "p1", tab: "t1", cwd, focused: true }],
     focused: { space: "s1", tab: "t1", pane: "p1", cwd },

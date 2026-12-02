@@ -46,7 +46,7 @@ import { alpha } from "./alpha.js";
 import { lead } from "./lead.js";
 import { numberTabs, nextMove, swapNumbers, tabNumbered } from "./numbers.js";
 import { PI_ICON, syncPiIcon } from "./pi-icon.js";
-import { deltoidsTab, focusedFolder, gitRoots, toggleDeltoids } from "./changes-panel.js";
+import { deltoidsOn, deltoidsTab, focusedFolder, gitRoots, toggleDeltoids } from "./changes-panel.js";
 
 // Shared state, not a field: another layout, a save or a restart starts the mod fresh.
 const HISTORY = "tab-bar.tab-history";
@@ -173,6 +173,7 @@ export default class TerminalsBar extends View {
   init(_props, cx) {
     if (props()?.popup) return this.initList(cx);
     this.rootOf = gitRoots(exec, () => cx.notify());
+    this.hasDeltoids = deltoidsOn(exec, () => cx.notify());
     this.host = "";
     if (!checking()) cx.spawn(async (cx) => {
       try {
@@ -446,7 +447,9 @@ export default class TerminalsBar extends View {
     const records = terminals();
     const list = agents();
     this.stamp(list);
-    const root = this.rootOf(focusedFolder(spaces(), focused(), all));
+    const where = focusedFolder(spaces(), focused(), all);
+    const root = this.rootOf(where);
+    const found = this.hasDeltoids(where.on);
 
     const tab = (c) => {
       const p = lead(all, c.id);
@@ -546,7 +549,7 @@ export default class TerminalsBar extends View {
               .child(h_flex().children(barStatuses(list).map((status) => barMark(t, status))))
               .when(Boolean(needsText(list)), (el) => el.child(div().text_color(t.blocked).child(needsText(list)))),
           )
-          .when(Boolean(root), (el) => el.child(changesButton(C, Boolean(deltoidsTab(spaces())), () => toggleDeltoids(spaces(), root))))
+          .when(Boolean(root && found), (el) => el.child(changesButton(C, Boolean(deltoidsTab(spaces())), () => toggleDeltoids(spaces(), root))))
           .child(machine(C, machineLabel(space, this.host)))
           .child(timeText(new Date())),
       )

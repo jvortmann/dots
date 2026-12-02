@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { focusedFolder, gitRoots, toggleChanges, toggleDeltoids } from "../../../../herdr-app/mods/tab-bar/changes-panel.js";
+import { deltoidsOn, focusedFolder, gitRoots, toggleChanges, toggleDeltoids } from "../../../../herdr-app/mods/tab-bar/changes-panel.js";
 
 const SHOW = '[["layout.select",{"stack":"panel-body","child":"changes"}],["layout.show",{"id":"panel"}]]';
 
@@ -84,6 +84,25 @@ test("a folder where git cannot run, such as on a machine that is offline, has n
   await settled();
   const run = 'git ["rev-parse","--show-toplevel"] {"cwd":"/srv/repo","on":"mini"}';
   assert.deepEqual([rootOf({ cwd: "/srv/repo", on: "mini" }), git.calls], [undefined, [run, run]]);
+});
+
+test("deltoids is available on a machine when the login shell of the user finds it there, and the bar draws again", async () => {
+  const git = fakeGit({ code: 0, stdout: "/opt/homebrew/bin/deltoids\n", stderr: "" });
+  const has = deltoidsOn(git.exec, git.draw);
+  const before = has("mini");
+  await settled();
+  assert.deepEqual(
+    [before, has("mini"), git.calls],
+    [undefined, true, ['sh ["-c","exec \\"${SHELL:-/bin/sh}\\" -lic \\"command -v deltoids\\""] {"on":"mini"}', "draw"]],
+  );
+});
+
+test("deltoids is not available on a machine when the login shell of the user does not find it there", async () => {
+  const git = fakeGit({ code: 1, stdout: "", stderr: "" });
+  const has = deltoidsOn(git.exec, git.draw);
+  has(null);
+  await settled();
+  assert.deepEqual([has(null), git.calls.at(-1)], [false, "draw"]);
 });
 
 // An exec that gives the result to each run of git. It records each run and
