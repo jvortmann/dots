@@ -202,10 +202,13 @@ questions. Do not run the same command again.
    failure is a word that the editor listed for `zg`. Name those words in
    the report.
 
-   A change after the commit is a new commit by these steps, with its own
-   placeholder and reword. Examples are a fix, or a new message that the user
-   asks for. Reword only your own new commit, in the same step. The user
-   squashes or rewords anything else later.
+   A fix after the commit is a new commit by these steps, with its own
+   placeholder and reword. When the main session asks for a new message,
+   follow steps 2 to 4 above on the `changeId` of your commit. Do this
+   only while the user has not merged its lane, and make no new commit.
+   Then put the new hash in your Progress log row and in the report.
+   Reword only your own commit. The user squashes or rewords anything else
+   later.
 
    Use the IDs of this task only.
    `$PI_CODING_AGENT_DIR/skills/gitbutler/SKILL.md` holds the command
@@ -242,7 +245,7 @@ questions. Do not run the same command again.
      writes to merged work, or `-s`, which means `--switch`. Never run
      `but commit` with no IDs, because it takes the work of the other devs.
    - Never merge, push, undo, restore the oplog, discard, uncommit,
-     unapply, `teardown`, squash or amend. Reword only your own new
+     unapply, `teardown`, squash or amend. Reword only your own
      commit, as the order above says, and never another commit. `but undo`
      wipes the uncommitted edits of the other devs. It also acts on the
      shared oplog, and each reword adds an entry there. Never touch another
