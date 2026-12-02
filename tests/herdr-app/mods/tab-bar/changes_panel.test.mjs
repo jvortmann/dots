@@ -101,6 +101,33 @@ function settled() {
   return new Promise((done) => setImmediate(done));
 }
 
+test("a click on a terminal block of another machine opens deltoids in a space on that machine", () => {
+  const spaces = [{ ...space(true, []), machine: null }, { ...space(false, []), id: "s2", machine: "mini" }];
+  assert.equal(
+    JSON.stringify(toggleDeltoids(spaces, "/srv/repo", "mini")),
+    '[["tab.new",{"name":"deltoids","space":"s2","folder":"/srv/repo","argv":["exec","deltoids"]}]]',
+  );
+});
+
+test("a click on a terminal block of a machine with no space opens deltoids in a new space on that machine", () => {
+  assert.equal(
+    JSON.stringify(toggleDeltoids([{ ...space(true, []), machine: null }], "/srv/repo", "mini")),
+    '[["space.new",{"machine":"mini","tab":"deltoids","folder":"/srv/repo","argv":["exec","deltoids"]}]]',
+  );
+});
+
+test("a click on a terminal block of this computer, shown in a space of another machine, opens deltoids in a new space on this computer", () => {
+  assert.equal(
+    JSON.stringify(toggleDeltoids([{ ...space(true, []), machine: "mini" }], "/repo", null)[0][1].machine),
+    '""',
+  );
+});
+
+test("a click on a terminal block of another machine closes the deltoids tab of the space on that machine", () => {
+  const spaces = [{ ...space(true, []), machine: null }, { ...space(false, [tab("t9", "deltoids")]), id: "s2", machine: "mini" }];
+  assert.equal(JSON.stringify(toggleDeltoids(spaces, "/srv/repo", "mini")), '[["tab.close",{"id":"t9"}]]');
+});
+
 function space(active, tabs) {
   return { id: "s1", active, tabs };
 }

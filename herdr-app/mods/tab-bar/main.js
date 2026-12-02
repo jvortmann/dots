@@ -549,7 +549,7 @@ export default class TerminalsBar extends View {
               .child(h_flex().children(barStatuses(list).map((status) => barMark(t, status))))
               .when(Boolean(needsText(list)), (el) => el.child(div().text_color(t.blocked).child(needsText(list)))),
           )
-          .when(Boolean(root && found), (el) => el.child(changesButton(C, Boolean(deltoidsTab(spaces())), () => toggleDeltoids(spaces(), root))))
+          .when(Boolean(root && found), (el) => el.child(changesButton(C, Boolean(deltoidsTab(spaces(), where.on)), () => toggleDeltoids(spaces(), root, where.on))))
           .child(machine(C, machineLabel(space, this.host)))
           .child(timeText(new Date())),
       )

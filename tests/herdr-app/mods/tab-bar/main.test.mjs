@@ -22,7 +22,7 @@ const herdr = `
     hc = () => {}, appHome = () => "", readTextFile = () => "", writeTextFile = () => {}, layout = () => null;
 `;
 // Each element records its id in app.ids, and its click in app.clicks under
-// that id.
+// that id. An element with a text color also records its id in app.colored.
 const base = `
   const element = () => {
     let id;
@@ -32,6 +32,7 @@ const base = `
         if (method === "when") return (yes, build) => (yes ? build(self) : self);
         if (method === "id") return (name) => { id = name; globalThis.app.ids.push(name); return self; };
         if (method === "on_click") return (click) => { globalThis.app.clicks[id] = click; return self; };
+        if (method === "text_color") return () => { globalThis.app.colored.push(id); return self; };
         return () => self;
       },
     });
@@ -93,6 +94,19 @@ test("the bar hides the Changes button in a repo on a machine where the login sh
   assert.equal(app.ids.includes("tm-changes"), false);
 });
 
+test("a click on Changes with a focused terminal block of another machine opens deltoids in a space on that machine", async () => {
+  const mini = { id: "s2", name: "mini", active: false, machine: "mini", folder: "", tabs: [] };
+  const app = await drawnIn("/srv/repo", { code: 0, stdout: "/srv/repo\n", stderr: "" }, { block: "mini/t4", others: [mini] });
+  app.clicks["tm-changes"]();
+  assert.equal(app.calls.at(-1), 'run ["tab.new",{"name":"deltoids","space":"s2","folder":"/srv/repo","argv":["exec","deltoids"]}]');
+});
+
+test("the Changes button is bright while the space on the machine of a focused terminal block has a deltoids tab", async () => {
+  const mini = { id: "s2", name: "mini", active: false, machine: "mini", folder: "", tabs: [{ id: "t9", index: 1, name: "deltoids", named: true, active: true }] };
+  const app = await drawnIn("/srv/repo", { code: 0, stdout: "/srv/repo\n", stderr: "" }, { block: "mini/t4", others: [mini] });
+  assert.equal(app.colored.includes("tm-changes"), true);
+});
+
 test("a click on Changes while the shown space has a deltoids tab closes it", async () => {
   const deltoids = { id: "t2", index: 2, name: "deltoids", named: true, active: false };
   const app = await drawnIn("/repo", { code: 0, stdout: "/repo\n", stderr: "" }, { more: [deltoids] });
@@ -102,14 +116,14 @@ test("a click on Changes while the shown space has a deltoids tab closes it", as
 
 // Draws the bar with the focused pane in the folder. It draws the bar again
 // after git gives the result. It gives the app with the calls and the elements.
-async function drawnIn(cwd, git, { more = [], found = true } = {}) {
+async function drawnIn(cwd, git, { more = [], found = true, block = null, others = [] } = {}) {
   const tabs = [{ id: "t1", index: 1, name: "1", named: false, active: true }, ...more];
   globalThis.app = {
-    commands: [], calls: [], ids: [], clicks: {}, waiting: () => {},
+    commands: [], calls: [], ids: [], clicks: {}, colored: [], waiting: () => {},
     exec: (command) => Promise.resolve(command === "git" ? git : { code: found ? 0 : 1, stdout: "", stderr: "" }),
-    spaces: [{ id: "s1", name: "dots", active: true, machine: null, folder: "/home", tabs }],
+    spaces: [{ id: "s1", name: "dots", active: true, machine: null, folder: "/home", tabs }, ...others],
     panes: [{ pane: "p1", tab: "t1", cwd, focused: true }],
-    focused: { space: "s1", tab: "t1", pane: "p1", cwd },
+    focused: block ? { space: "s1", tab: "t1", pane: null, terminal: block, cwd } : { space: "s1", tab: "t1", pane: "p1", cwd },
   };
   const cx = { spawn: (task) => Promise.resolve(task(cx)), timer: { after: () => {} }, notify: () => globalThis.app.calls.push("draw") };
   const bar = new TabBar();

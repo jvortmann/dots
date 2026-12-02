@@ -1,17 +1,30 @@
 const TAB = "deltoids";
+// exec replaces the shell of the tab, so the tab closes when deltoids quits.
+const ARGV = ["exec", "deltoids"];
 
-export function toggleDeltoids(spaces, root) {
-  const tab = deltoidsTab(spaces);
+export function toggleDeltoids(spaces, root, on = null) {
+  const tab = deltoidsTab(spaces, on);
   if (tab) return [["tab.close", { id: tab.id }]];
-  return openDeltoids(root);
+  return openDeltoids(spaces, root, on);
 }
 
-export function deltoidsTab(spaces) {
-  return spaces.find((s) => s.active)?.tabs.find((t) => t.name === TAB) ?? null;
+export function deltoidsTab(spaces, on = null) {
+  return spaceOn(spaces, on)?.tabs.find((t) => t.name === TAB) ?? null;
 }
 
-export function openDeltoids(root) {
-  return [["tab.new", { name: TAB, folder: root, argv: ["exec", "deltoids"] }]];
+export function openDeltoids(spaces, root, on = null) {
+  const target = spaceOn(spaces, on);
+  // For space.new, "" is this computer, and null takes the machine of the shown space.
+  if (!target) return [["space.new", { machine: on ?? "", tab: TAB, folder: root, argv: ARGV }]];
+  const space = target.active ? {} : { space: target.id };
+  return [["tab.new", { name: TAB, ...space, folder: root, argv: ARGV }]];
+}
+
+// The shown space when it is on the machine, else the first space there.
+function spaceOn(spaces, on) {
+  const shown = spaces.find((s) => s.active);
+  if ((shown?.machine ?? null) === on) return shown;
+  return spaces.find((s) => (s.machine ?? null) === on);
 }
 
 export function focusedFolder(spaces, focused, panes) {
