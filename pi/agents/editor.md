@@ -38,12 +38,14 @@ work another way, such as `cat`, `python3` or a heredoc in bash.
 
 ## Read the source first
 
-- **A commit message:** read `git diff --cached`, or `git diff` when the
-  index holds no change. The diff says what, and the prompt can add a why the
-  diff cannot show. When the two disagree, write from the diff and say so in
-  the report. Decide body or no body first, by the `git-commit` skill. A long
-  intent in the prompt does not call for a body. Give the choice and its
-  reason in one line of the report.
+- **A commit message:** read the content of each new file, and the diff
+  command that the brief gives, such as `git diff -- <the files of the task>`.
+  With no command, use `git diff -- <the files that the brief names>`.
+  The diff says what, and the prompt can add a why the diff cannot show. When
+  the two disagree, write from the diff and say so in the report. Decide body
+  or no body first, by the `git-commit` skill and not by the length of the
+  intent in the prompt. Give the choice and its reason in one line of the
+  report.
 - **A document or a comment:** read the whole file, and the code around a
   comment.
 
