@@ -15,9 +15,10 @@ message, check it, show it, copy it, and stop.
 - The diff of the commit. In a GitButler repo, run `but diff <changeId>`. It
   shows only that commit. Before a commit, run `but diff <ids>` with the
   IDs of the files or hunks that it takes. Outside a GitButler repo, run
-  `git diff -- <the files of the task>` and read each new file. Read it right before you draft, and write
-  from that diff. Never write from memory of your edits, because the user can
-  commit or change part of them in the meantime.
+  `git diff -- <the files of the task>` and read each new file. Read it
+  right before you draft, and write from that diff. Never write from memory
+  of your edits, because the user can commit or change part of them in the
+  meantime.
 - `git log -5 --format='%B'` for the voice of the recent history.
 - Never prepare a commit that holds unrelated changes, or one with a failing
   test.
