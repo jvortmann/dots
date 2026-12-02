@@ -92,23 +92,18 @@ stays right.
 
 ## Cut low-value tests in a follow-up commit
 
-Judge a test by one question: what is the risk if this test goes? The kind of
-file, such as config, alias or setting, does not decide it.
+Judge a test by the impact of a break. If the code it covers broke and nobody
+noticed at once, what would it cost? The kind of file, such as config, alias
+or setting, does not decide it.
 
-A test is low-value when the risk of its loss is low. Both must hold:
+Keep a test when that impact is high. Examples are a payment, a push, a loss
+of data and a refusal. The `git px` tests stay. `git px` pushes, and it
+refuses to push a `main` that cannot fast-forward.
 
-- The behavior is unlikely to break by accident.
-- A break shows at once, at the next use.
-
-A plain alias such as `git lo` is an example. Only a change to the alias breaks
-it, and the next `git lo` shows the break. A test that repeats the assertion
-of another test is low-value, because the other test still guards the
-behavior. A test that checks a removed line stays gone is low-value when both
-conditions above hold.
-
-Keep a test that guards logic, a refusal or a loss of data. Such a break can
-stay hidden until it costs work. The `git px` tests stay, because they prove
-that `git px` refuses to push a `main` that cannot fast-forward.
+A test is low-value when the impact is low and a break shows at once, at the
+next use. A log alias such as `git lo` is an example. A test that repeats the
+assertion of another test is also low-value, because the other test still
+guards the behavior.
 
 During the cycle a low-value test still earns its place. It is the
 specification and the RED that drives the change, so write it. After the task
