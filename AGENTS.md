@@ -33,8 +33,9 @@ The rules for a test:
 - No test reads the terminal. Give each shell `</dev/null`, and give
   `zsh -i` the option `+Z`. In `tests/run`, a test that reads the terminal
   fails at the limit of 10 seconds.
-- A test that checks behavior stays. Make a slow test fast, and do not cut it.
-- Cut only a test that restates a config or repeats another test.
+- Do not cut a test because it is slow. Make it fast.
+- To decide whether to cut a test, follow the section "Cut low-value tests
+  in a follow-up commit" of `pi/skills/testing/SKILL.md`.
 
 # Herdr
 
