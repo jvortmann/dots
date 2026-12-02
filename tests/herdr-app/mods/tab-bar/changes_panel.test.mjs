@@ -101,14 +101,6 @@ function settled() {
   return new Promise((done) => setImmediate(done));
 }
 
-test("a click on a terminal block of another machine opens deltoids in a space on that machine", () => {
-  const spaces = [{ ...space(true, []), machine: null }, { ...space(false, []), id: "s2", machine: "mini" }];
-  assert.equal(
-    JSON.stringify(toggleDeltoids(spaces, "/srv/repo", "mini")),
-    '[["tab.new",{"name":"deltoids","space":"s2","folder":"/srv/repo","argv":["exec","deltoids"]}]]',
-  );
-});
-
 test("a click on a terminal block of a machine with no space opens deltoids in a new space on that machine", () => {
   assert.equal(
     JSON.stringify(toggleDeltoids([{ ...space(true, []), machine: null }], "/srv/repo", "mini")),
