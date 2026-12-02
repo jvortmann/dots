@@ -19,6 +19,17 @@
 // right and bottom edges of the window. Before the pointer has been there, the
 // list opens at the pointer.
 //
+// deltoids opens in a split on the right of the shown tab. A small shell sits
+// under it (changes-panel.js does the open). With the split open, a click or
+// ctrl-a g moves the focus to it and never closes it. In deltoids, q closes both
+// panes.
+//
+// The bar hides the button where the focused pane is outside a git repo. It
+// also hides it on a machine where the login shell finds no deltoids.
+// Then ctrl-a g shows "No changes to show". With a terminal block of another
+// machine focused, deltoids opens on that machine. After a restart of Herdr,
+// an open deltoids comes back (the restore.cmd=deltoids label).
+//
 // The bar runs last-tab (ctrl-a ctrl-a), which selects the tab shown before.
 // When the shown tab closes, the bar selects the tab shown before it, and not
 // the tab beside it that the app shows.

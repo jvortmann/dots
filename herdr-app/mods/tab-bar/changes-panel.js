@@ -5,7 +5,8 @@ const opening = new WeakMap();
 
 // Moves the focus to the deltoids split of the tab. With no split, it opens one
 // on the right, with a small shell under it. A click on Changes and a key can
-// both call it. While an open runs, a call gives that same open.
+// both call it. While an open runs, a call gives that same open. It never
+// closes the split.
 export function openOrFocusDeltoids(app, place) {
   if (!opening.has(app)) opening.set(app, openOrFocus(app, place).finally(() => opening.delete(app)));
   return opening.get(app);
@@ -56,8 +57,8 @@ export function deltoidsSplit(panes, tab) {
 }
 
 // A shell at the root, as a child of the deltoids terminal, so it ends with
-// deltoids. On another machine, hc runs it there, and the parent is that
-// machine's own id.
+// deltoids. So q in deltoids closes both panes. On another machine, hc runs it
+// there, and the parent is that machine's own id.
 async function startShell(app, terminal, root, on) {
   const parent = on ? terminal.slice(on.length + 1) : terminal;
   return start(app, on, ["--parent", parent, "--no-notify", "--cwd", root]);
@@ -132,6 +133,9 @@ function spaceOn(spaces, on) {
   return spaces.find((s) => (s.machine ?? null) === on);
 }
 
+// The folder of the focused pane, and its machine. For a focused terminal
+// block, the machine is the machine of that terminal, so deltoids opens there.
+// Else it is the machine of the shown space.
 export function focusedFolder(spaces, focused, panes) {
   const pane = panes.find((p) => p.pane === focused?.pane);
   const space = spaces.find((s) => s.active);
