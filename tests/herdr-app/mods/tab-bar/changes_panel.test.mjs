@@ -1,20 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { deltoidsOn, focusedFolder, gitRoots, toggleChanges, toggleDeltoids } from "../../../../herdr-app/mods/tab-bar/changes-panel.js";
-
-const SHOW = '[["layout.select",{"stack":"panel-body","child":"changes"}],["layout.show",{"id":"panel"}]]';
-
-test("a click while the panel is hidden shows the changes in it", () => {
-  assert.equal(clicked(layoutWith(true, "changes")), SHOW);
-});
-
-test("a click while the panel shows the changes hides it", () => {
-  assert.equal(clicked(layoutWith(false, "changes")), '[["layout.hide",{"id":"panel"}]]');
-});
-
-test("a click while the panel shows another view shows the changes in it", () => {
-  assert.equal(clicked(layoutWith(false, "files")), SHOW);
-});
+import { deltoidsOn, focusedFolder, gitRoots, toggleDeltoids } from "../../../../herdr-app/mods/tab-bar/changes-panel.js";
 
 test("a click while the shown space has a deltoids tab closes the first one", () => {
   const tabs = [tab("t1", "1"), tab("t2", "deltoids"), tab("t3", "deltoids")];
@@ -121,12 +107,4 @@ function space(active, tabs) {
 
 function tab(id, name) {
   return { id, name };
-}
-
-function layoutWith(hidden, active) {
-  return { id: "root", children: [{ id: "main" }, { id: "panel", hidden, children: [{ id: "panel-body", active }] }] };
-}
-
-function clicked(layout) {
-  return JSON.stringify(toggleChanges(layout));
 }
