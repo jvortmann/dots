@@ -73,6 +73,7 @@ test("a theme swap that cannot run shows the error and the next key still works"
 test("a click on Changes in a repo opens deltoids in a split on the right, at the git root of the focused pane", async () => {
   const app = await drawnIn("/repo/src", { code: 0, stdout: "/repo\n", stderr: "" });
   app.clicks["tm-changes"]();
+  await new Promise((done) => setImmediate(done));
   assert.equal(
     app.calls.slice(0, 6).join("\n"),
     [
@@ -145,7 +146,14 @@ async function drawnIn(cwd, git, { more = [], found = true, block = null, others
   globalThis.app = {
     commands: [], calls: [], ids: [], clicks: {}, colored: [], waiting: () => {},
     exec: (command) => Promise.resolve(command === "git" ? git : command.endsWith("/hc") ? { code: 0, stdout: '{"address":"t10"}', stderr: "" } : (found ? { code: 0, stdout: "/opt/homebrew/bin/deltoids\n", stderr: "" } : { code: 1, stdout: "", stderr: "" })),
-    run: (name) => (name === "terminal.open" ? { pane: "p9", terminal: "t9" } : null),
+    // As in the app, run gives null. terminal.open adds the pane p9 to the tab of
+    // the pane that pane.focus chose last, else to the focused tab.
+    run: (name, args) => {
+      const app = globalThis.app;
+      if (name === "pane.focus") app.splitTab = app.panes.find((p) => p.pane === args.pane)?.tab;
+      if (name === "terminal.open") app.panes = [...app.panes, { pane: "p9", tab: app.splitTab ?? app.focused.tab, terminal: "t9" }];
+      return null;
+    },
     spaces: [{ id: "s1", name: "dots", active: true, machine: null, folder: "/home", tabs }, ...others],
     panes: [{ pane: "p1", tab: "t1", terminal: "t1a", cwd, focused: true }, ...split],
     focused: block ? { space: "s1", tab: "t1", pane: null, terminal: block, cwd } : { space: "s1", tab: "t1", pane: "p1", cwd },

@@ -139,7 +139,7 @@ test("with a terminal block focused, the open first focuses a pane of the shown 
 });
 
 test("on another machine, the shell starts on that machine, as a child of the deltoids terminal there", async () => {
-  const app = fakeApp({ spaces: [{ id: "mini/s2", active: true, machine: "mini", tabs: [{ id: "mini/t2", active: true }] }], opened: { pane: "mini/p9", terminal: "mini/t9" } });
+  const app = fakeApp({ spaces: [{ id: "mini/s2", active: true, machine: "mini", tabs: [{ id: "mini/t2", active: true }] }], opened: { pane: "mini/p9", tab: "mini/t2", terminal: "mini/t9" } });
   openOrFocusDeltoids(app, { ...DELTOIDS, on: "mini" });
   await settled();
   assert.equal(app.calls[2], 'exec /home/u/.local/bin/hc ["run","--bg","--json","--on","mini","--parent","t9","--no-notify","--cwd","/repo"] undefined');
@@ -163,11 +163,22 @@ test("with a terminal block focused and no terminal pane in the tab, the open st
   assert.deepEqual([outcome, app.calls], ["No terminal pane in the tab to split for deltoids", []]);
 });
 
+test("the open stops with an error when no new terminal pane shows in the tab within 20 draws, and names nothing", async () => {
+  const app = fakeApp({ opened: { pane: "p9", tab: "t2", terminal: "t9" }, draws: Array.from({ length: 30 }, () => ({})) });
+  const outcome = openOrFocusDeltoids(app, DELTOIDS).then(() => "opened", (error) => error.message);
+  await settled();
+  assert.deepEqual(
+    [await Promise.race([outcome, "still waiting"]), app.calls.filter((c) => c.startsWith("run pane.rename"))],
+    ["deltoids got no split", []],
+  );
+});
+
 // An app with one local space, one tab and one focused pane. It records each
-// call, gives the pane p9 and terminal t9 to terminal.open, and hc gives the
-// terminal t10. Each draw records itself and takes the next state of draws.
-// After the last state, no draw comes.
-function fakeApp({ spaces = [{ id: "s1", active: true, machine: null, tabs: [{ id: "t1", active: true }] }], panes = [{ pane: "p1", tab: "t1", terminal: "t1a" }], focused = { space: "s1", tab: "t1", pane: "p1" }, opened = { pane: "p9", terminal: "t9" }, hc = { code: 0, stdout: '{"address":"t10"}', stderr: "" }, draws = [] } = {}) {
+// call. As in the app, run gives null, and terminal.open adds the pane p9
+// with the terminal t9 to the panes. hc gives the terminal t10. Each draw
+// records itself and takes the next state of draws. After the last state, no
+// draw comes.
+function fakeApp({ spaces = [{ id: "s1", active: true, machine: null, tabs: [{ id: "t1", active: true }] }], panes = [{ pane: "p1", tab: "t1", terminal: "t1a" }], focused = { space: "s1", tab: "t1", pane: "p1" }, opened = { pane: "p9", tab: "t1", terminal: "t9" }, hc = { code: 0, stdout: '{"address":"t10"}', stderr: "" }, draws = [] } = {}) {
   const calls = [];
   const state = { spaces, panes, focused, terminals: [] };
   return {
@@ -185,7 +196,8 @@ function fakeApp({ spaces = [{ id: "s1", active: true, machine: null, tabs: [{ i
     home: () => "/home/u",
     run: (name, args) => {
       calls.push(`run ${name} ${JSON.stringify(args)}`);
-      return name === "terminal.open" ? opened : null;
+      if (name === "terminal.open") state.panes = [...state.panes, opened];
+      return null;
     },
     exec: (command, args, options) => {
       calls.push(`exec ${command} ${JSON.stringify(args)} ${JSON.stringify(options)}`);

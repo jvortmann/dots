@@ -16,7 +16,10 @@ export async function openOrFocusDeltoids(app, { root, on, program }) {
     if (!split) throw new Error("No terminal pane in the tab to split for deltoids");
     app.run("pane.focus", { pane: split.pane });
   }
-  const { pane, terminal } = app.run("terminal.open", { argv: [program], folder: root, place: "right" });
+  // run gives null in a mod, so the new pane comes from the panes of the tab.
+  const before = new Set(app.panes().map((p) => p.pane));
+  app.run("terminal.open", { argv: [program], folder: root, place: "right" });
+  const { pane, terminal } = await until(app, () => app.panes().find((p) => p.tab === tab && p.terminal && !before.has(p.pane)), "deltoids got no split");
   app.run("pane.rename", { pane, name: PANE });
   await keepUnder(app, pane, await startShell(app, terminal, root, on));
   app.run("pane.focus", { pane });
