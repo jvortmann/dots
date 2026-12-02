@@ -108,7 +108,7 @@ guards the behavior.
 During the cycle a low-value test still earns its place. It is the
 specification and the RED that drives the change, so write it. After the task
 commit, cut it in a follow-up commit of its own, never in the task commit. The
-user keeps or drops that commit before the land.
+user keeps or drops that commit before the merge.
 
 A change can need several checks on settings. Write one table-driven
 test over a list of expected key/value pairs. A new setting is one more row,

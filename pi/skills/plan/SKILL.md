@@ -111,7 +111,7 @@ Split the steps by kind, because each step is one commit:
 The parallel rule in `~/.config/pi/AGENTS.md` says when a blocker ends.
 The frontier is the steps whose blockers all ended. They can start next.
 
-A wide mechanical change, such as a rename across the code, cannot land green
+A wide mechanical change, such as a rename across the code, cannot go in green
 as one slice. Cut it in three:
 
 1. Expand: add the new form beside the old one, so nothing breaks.
@@ -128,8 +128,8 @@ The plan is also the record of the work. Keep two lists at its end:
   outcome, and the lane and the short hash of its commit. The bullet "The lane
   name" in `~/.config/pi/AGENTS.md` gives the name. A row with no commit, such
   as a spike or a decision, names no lane. A row whose commit failed says
-  `not committed: <reason>`, and a land that rebases the lane can make the
-  short hash stale. A row is one line of at most 300 characters. The detail
+  `not committed: <reason>`, and a merge of another lane can make the short
+  hash stale. A row is one line of at most 300 characters. The detail
   goes in the commit message or in the report of the task.
 
 After each task, record it in the plan:

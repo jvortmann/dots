@@ -52,7 +52,7 @@ When every scenario passes:
 9. **Cut the low-value tests** — after the task commit, delete each test of
    the task that is low-value by the `testing` skill. Commit the delete as a
    follow-up commit of its own, never in the task commit. The user keeps or
-   drops it before the land.
+   drops it before the merge.
 
 ## One slice at a time
 

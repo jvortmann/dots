@@ -47,6 +47,6 @@ Merge-ready: <yes | no>, <the reason when no>
 
 ## 5. Wait
 
-Wait for the user. A fix is a task that the user approves. The user commits and pushes.
+Wait for the user. A fix is a task that the user approves. The dev commits the fix in its lane, as "Who commits" in `~/.config/pi/AGENTS.md` says. The user pushes.
 
 Never run `git commit`, `git push`, `git rebase`, `gh pr merge`, `gh pr comment` or `gh pr review`. Never edit a file in this prompt.
