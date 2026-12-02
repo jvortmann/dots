@@ -17,7 +17,7 @@ const herdr = `
   export const props = () => null;
   ${NEXT_COMMAND}
   export const spaces = () => app().spaces ?? [], panes = () => app().panes ?? [], focused = () => app().focused ?? null;
-  export const home = () => "/home/u", terminals = () => app().terminals ?? [];
+  export const home = () => "/home/u", terminals = () => app().terminals ?? [], settings = () => app().look ?? {};
   export const agents = () => [], theme = () => ({ border: "#073642" }),
     openOverlay = () => {}, closeOverlay = () => {}, window = () => null, shared = () => null, setShared = () => {},
     hc = () => {}, appHome = () => "", readTextFile = () => "", writeTextFile = () => {}, layout = () => null;
@@ -132,6 +132,17 @@ test("after a click on Changes, the next draw of the bar once deltoids and the s
   assert.equal(app.calls.includes('run ["terminal.keep",{"terminal":"t10","place":"down"}]'), true);
 });
 
+test("after a click on Changes, the shell under deltoids gets the height of 3.5 rows of the font of the settings", async () => {
+  const app = await drawnIn("/repo", { code: 0, stdout: "/repo\n", stderr: "" });
+  app.look = { font_size: 13, terminal_line_height: 1.2 };
+  app.clicks["tm-changes"]();
+  await new Promise((done) => setImmediate(done));
+  app.terminals = [{ address: "t9", state: "live" }, { address: "t10", state: "live" }];
+  app.redraw();
+  await new Promise((done) => setImmediate(done));
+  assert.equal(app.calls.find((c) => c.startsWith('run ["layout.resize"')), 'run ["layout.resize",{"id":"p10","px":81}]');
+});
+
 test("a second click on Changes while deltoids opens starts no second deltoids", async () => {
   const app = await drawnIn("/repo", { code: 0, stdout: "/repo\n", stderr: "" });
   app.clicks["tm-changes"]();
@@ -178,12 +189,12 @@ async function drawnIn(cwd, git, { more = [], found = true, block = null, others
     started: ["t9", "t10"],
     exec: (command) => Promise.resolve(command === "git" ? git : command.endsWith("/hc") ? { code: 0, stdout: JSON.stringify({ address: globalThis.app.started.shift() }), stderr: "" } : (found ? { code: 0, stdout: "/opt/homebrew/bin/deltoids\n", stderr: "" } : { code: 1, stdout: "", stderr: "" })),
     // As in the app, run gives null. hc run gives t9 and then t10. A keep on the
-    // right adds the pane p9. It goes to the tab of the pane that pane.focus
-    // chose last, else to the focused tab.
+    // right adds the pane p9, and a keep down adds the pane p10. It goes to the
+    // tab of the pane that pane.focus chose last, else to the focused tab.
     run: (name, args) => {
       const app = globalThis.app;
       if (name === "pane.focus") app.splitTab = app.panes.find((p) => p.pane === args.pane)?.tab;
-      if (name === "terminal.keep" && args.place === "right") app.panes = [...app.panes, { pane: "p9", tab: app.splitTab ?? app.focused.tab, terminal: args.terminal }];
+      if (name === "terminal.keep") app.panes = [...app.panes, { pane: args.place === "right" ? "p9" : "p10", tab: app.splitTab ?? app.focused.tab, terminal: args.terminal }];
       return null;
     },
     spaces: [{ id: "s1", name: "dots", active: true, machine: null, folder: "/home", tabs }, ...others],

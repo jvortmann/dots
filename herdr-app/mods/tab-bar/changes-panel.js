@@ -1,4 +1,6 @@
 const PANE = "deltoids";
+// The pixels that a pane adds around its rows. A measure gave this value.
+const PANE_PX = 13;
 const opening = new WeakMap();
 
 // Moves the focus to the deltoids split of the tab. With no split, it opens one
@@ -74,17 +76,30 @@ async function keepUnder(app, pane, shell) {
   const unplaced = await rowsOf(app, shell);
   const below = await until(app, () => app.panes().find((p) => p.terminal === shell)?.pane, "The shell under deltoids got no split");
   app.run("pane.rename", { pane: below, name: "deltoids-shell" });
-  // A resize has no effect until the window lays out the split. The core then
-  // resizes the terminal of the shell, so a change of its rows shows the layout.
-  const half = await until(app, () => rowsChanged(app, shell, unplaced), "The shell under deltoids was not laid out");
-  app.run("pane.resize", { pane: below, direction: "down", px: 5000 });
-  await until(app, () => rowsChanged(app, shell, half), "The shell under deltoids was not resized");
-  app.run("pane.resize", { pane: below, direction: "up", px: 60 });
+  const look = app.settings();
+  // A row is about 1.25 pixels high for each point of the font size. A measure
+  // with several fonts and sizes gave this factor.
+  const px = shellPx((look.font_size ?? 16) * (look.terminal_line_height ?? 1) * 1.25);
+  app.run("layout.resize", { id: below, px });
+  // The window lays out the split, and the core then resizes the terminal of
+  // the shell. So a change of its rows shows the layout.
+  const rows = await until(app, () => resizedRows(app, shell, unplaced), "The shell under deltoids was not laid out");
+  // With a zoom the factor can fail. When the row height is at most twice
+  // wrong, one more resize uses the row height that the layout shows.
+  if (rows !== 3) app.run("layout.resize", { id: below, px: shellPx((px - PANE_PX) / (rows + 0.5)) });
 }
 
-async function rowsChanged(app, terminal, from) {
+// The height in pixels of a pane that holds 3.5 rows of the row height.
+function shellPx(row) {
+  return Math.round(3.5 * row + PANE_PX);
+}
+
+// The rows of the terminal once they change from the rows before. The window
+// can first lay out the split at half, before the resize. Only a reading of at
+// most 7 rows, twice the 3.5 rows sent, comes from the resize.
+async function resizedRows(app, terminal, from) {
   const rows = await rowsOf(app, terminal);
-  return rows !== from ? rows : null;
+  return rows !== from && rows <= 7 ? rows : null;
 }
 
 async function rowsOf(app, terminal) {

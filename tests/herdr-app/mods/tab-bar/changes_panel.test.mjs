@@ -112,20 +112,44 @@ test("once deltoids has its split, the open keeps the shell in a split under it"
   assert.deepEqual(app.calls.slice(5, 7), ['run pane.focus {"pane":"p9"}', 'run terminal.keep {"terminal":"t10","place":"down"}']);
 });
 
-test("the shell split is named deltoids-shell, and each resize waits until the rows of the shell show that the window laid it out", async () => {
-  const kept = { panes: [{ pane: "p1", tab: "t1", terminal: "t1a" }, { pane: "p10", tab: "t1", terminal: "t10" }] };
-  const app = fakeApp({ draws: [LIVE, {}, kept, {}, { rows: 45 }, {}, { rows: 1 }] });
-  await openOrFocusDeltoids(app, DELTOIDS);
+const KEPT = { panes: [{ pane: "p1", tab: "t1", terminal: "t1a" }, { pane: "p10", tab: "t1", terminal: "t10" }] };
+
+test("the shell split is named deltoids-shell and gets the height of 3.5 rows of the default font in one resize, before the window lays it out", async () => {
+  const app = fakeApp({ draws: [LIVE, {}, KEPT, { rows: 3 }] });
+  openOrFocusDeltoids(app, DELTOIDS);
+  await settled();
   assert.deepEqual(app.calls.filter((c) => !c.startsWith("exec")).slice(7), [
     'run pane.rename {"pane":"p10","name":"deltoids-shell"}',
+    'run layout.resize {"id":"p10","px":83}',
     "draw",
-    "draw",
-    'run pane.resize {"pane":"p10","direction":"down","px":5000}',
-    "draw",
-    "draw",
-    'run pane.resize {"pane":"p10","direction":"up","px":60}',
     'run pane.focus {"pane":"p9"}',
   ]);
+});
+
+test("the shell split gets the height of 3.5 rows of the font size and the line height of the settings", async () => {
+  const app = fakeApp({ draws: [LIVE, {}, KEPT, { rows: 3 }], look: { font_size: 13, terminal_line_height: 1.2 } });
+  openOrFocusDeltoids(app, DELTOIDS);
+  await settled();
+  assert.deepEqual(app.calls.filter((c) => c.startsWith("run layout.resize")), ['run layout.resize {"id":"p10","px":81}']);
+});
+
+test("a shell that the window lays out with other than 3 rows gets one more resize, from the rows it got for the height sent", async () => {
+  const app = fakeApp({ draws: [LIVE, {}, KEPT, { rows: 2 }, { rows: 2 }] });
+  openOrFocusDeltoids(app, DELTOIDS);
+  await settled();
+  assert.deepEqual(app.calls.filter((c) => !c.startsWith("exec")).slice(8), [
+    'run layout.resize {"id":"p10","px":83}',
+    "draw",
+    'run layout.resize {"id":"p10","px":111}',
+    'run pane.focus {"pane":"p9"}',
+  ]);
+});
+
+test("the rows of a shell that the window first lays out at half, before the resize, are no cause for one more resize", async () => {
+  const app = fakeApp({ draws: [LIVE, {}, KEPT, { rows: 44 }, { rows: 3 }] });
+  openOrFocusDeltoids(app, DELTOIDS);
+  await settled();
+  assert.deepEqual(app.calls.filter((c) => !c.startsWith("exec")).slice(8), ['run layout.resize {"id":"p10","px":83}', "draw", "draw", 'run pane.focus {"pane":"p9"}']);
 });
 
 test("the open stops with an error when deltoids or its shell does not run within 5 seconds", async () => {
@@ -217,12 +241,12 @@ test("the open stops with an error when deltoids gets no split within 5 seconds,
 
 // An app with one local space, one tab and one focused pane. It records each
 // call. As in the app, run gives null, and terminal.keep of t9 adds the pane
-// p9 to the panes. hc run gives each entry of started in turn: an address, or
-// a whole result. The default is t9, then t10. hc get
-// gives the rows of state.rows. Each draw records itself, takes the next state
-// of draws, and moves the clock by one frame of milliseconds. After the last
-// state, no draw comes.
-function fakeApp({ spaces = [{ id: "s1", active: true, machine: null, tabs: [{ id: "t1", active: true }] }], panes = [{ pane: "p1", tab: "t1", terminal: "t1a" }], focused = { space: "s1", tab: "t1", pane: "p1" }, opened = { pane: "p9", tab: "t1", terminal: "t9" }, started = ["t9", "t10"], draws = [], frame = 16 } = {}) {
+// p9 to the panes. A layout.resize of an id that is no pane throws. hc run
+// gives each entry of started in turn: an address, or a whole result. The
+// default is t9, then t10. hc get gives the rows of state.rows. settings gives
+// look. Each draw records itself, takes the next state of draws, and moves the
+// clock by one frame of milliseconds. After the last state, no draw comes.
+function fakeApp({ spaces = [{ id: "s1", active: true, machine: null, tabs: [{ id: "t1", active: true }] }], panes = [{ pane: "p1", tab: "t1", terminal: "t1a" }], focused = { space: "s1", tab: "t1", pane: "p1" }, opened = { pane: "p9", tab: "t1", terminal: "t9" }, started = ["t9", "t10"], draws = [], frame = 16, look = {} } = {}) {
   const calls = [];
   const state = { spaces, panes, focused, terminals: [], time: 0, rows: 120 };
   return {
@@ -240,8 +264,10 @@ function fakeApp({ spaces = [{ id: "s1", active: true, machine: null, tabs: [{ i
     },
     now: () => state.time,
     home: () => "/home/u",
+    settings: () => look,
     run: (name, args) => {
       calls.push(`run ${name} ${JSON.stringify(args)}`);
+      if (name === "layout.resize" && !state.panes.some((p) => p.pane === args.id)) throw new Error(`No layout node ${args.id}`);
       if (name === "terminal.keep" && args.terminal === opened.terminal) state.panes = [...state.panes, opened];
       return null;
     },

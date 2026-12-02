@@ -35,7 +35,7 @@
 
 import { View, div, svg } from "gpui-kit";
 import { h_flex, v_flex, InputState } from "gpui-base";
-import { spaces, panes, focused, agents, terminals, run, theme, openOverlay, closeOverlay, props, window as win, shared, setShared, nextCommand, notify, exec, hc, checking, appHome, home, readTextFile, writeTextFile } from "herdr";
+import { spaces, panes, focused, agents, terminals, run, theme, openOverlay, closeOverlay, props, window as win, shared, setShared, nextCommand, notify, exec, hc, checking, appHome, home, readTextFile, writeTextFile, settings } from "herdr";
 import { tabText } from "./label.js";
 import { agentHead, agentRows, ROW, HEAD } from "./agent-list.js";
 import { filterRows, filterCounts, nextFilter, pickedFilter, filterOfCommand, rowOf } from "./search.js";
@@ -182,7 +182,7 @@ export default class TerminalsBar extends View {
     // One app for every open, so that a click during an open joins that open.
     // The open waits for the next draw of the bar and asks for it.
     this.deltoidsApp = {
-      run, exec, panes, spaces, focused, terminals, home, now: Date.now,
+      run, exec, panes, spaces, focused, terminals, home, settings, now: Date.now,
       nextDraw: () =>
         new Promise((drawn) => {
           this.draws.push(drawn);
