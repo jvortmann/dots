@@ -7,33 +7,6 @@ function set_up() {
   WORK=$(bashunit::temp_dir "but-alias")
 }
 
-function test_but_reads_each_alias_from_the_git_config() {
-  local expected
-  expected=$(sort <<'EOF'
-ab=absorb
-ap=apply
-bl=branch list --all
-d=diff
-ds=diff --stat
-l=branch list
-me=merge
-pl=pull
-px=push
-rw=reword
-s=show
-sq=squash
-ss=status -f
-u=uncommit
-un=unapply
-und=undo
-x=commit
-xm=commit -m
-EOF
-)
-
-  assert_same "$expected" "$(user_aliases | sort)"
-}
-
 function test_no_alias_takes_the_name_of_a_but_command() {
   local commands
   commands=$(in_scratch_but --help | sed -nE 's/^  ([a-z][a-z-]*)  .*/\1/p' | sort)

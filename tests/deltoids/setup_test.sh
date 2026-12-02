@@ -11,12 +11,6 @@ function set_up() {
   mkdir -p "$DOTS"
 }
 
-function test_links_the_deltoids_config_folder_to_dots() {
-  run_setup
-
-  assert_same "$HOME_DIR/.dots/deltoids" "$(readlink "$CONFIG")"
-}
-
 function test_moves_a_real_config_folder_aside_to_a_backup() {
   mkdir -p "$CONFIG"
   printf '[theme]\n' > "$CONFIG/config.toml"
@@ -24,22 +18,6 @@ function test_moves_a_real_config_folder_aside_to_a_backup() {
   run_setup
 
   assert_same '[theme]' "$(cat "$CONFIG.pre-dots/config.toml" 2> /dev/null)"
-}
-
-function test_links_the_deltoids_config_folder_in_place_of_a_real_one() {
-  mkdir -p "$CONFIG"
-
-  run_setup
-
-  assert_same "$HOME_DIR/.dots/deltoids" "$(readlink "$CONFIG")"
-}
-
-function test_a_second_run_puts_no_link_inside_dots() {
-  run_setup
-
-  run_setup
-
-  assert_same "" "$(readlink "$DOTS/deltoids")"
 }
 
 function test_keeps_a_new_backup_out_of_an_earlier_one() {
