@@ -1,3 +1,4 @@
 [theme]
-mode = "auto"
+# Fixed, not "auto": deltoids 0.20.0 reads the reply of the terminal as keys, so d opens Discard. Go back to auto when upstream fixes it (plans/deltoids-light-dark-themes.md, step 1).
+mode = "dark"
 # No syntax_theme: 0.20.0 has one for both modes, and plans/deltoids-light-dark-themes.md adds two.

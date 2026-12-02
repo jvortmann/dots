@@ -15,11 +15,13 @@ swap-theme-to-light()
 swap-theme-from-to()
 {
   local state=~/.local/state/dots
-  [[ -d $state ]] || mkdir -p $state
+  [[ -d $state/deltoids ]] || mkdir -p $state/deltoids
   print $2 > $state/theme
   print "theme = solarized-$2" > $state/theme.ghostty
   print "[delta]\n  syntax-theme = \"Solarized ($2)\"" > $state/theme.gitconfig
   print "source \"\$HOME/.dots/tmux/style/$2.tmux\"" > $state/theme.tmux
+  [[ -f ~/.dots/deltoids/config.toml ]] &&
+    sed -E "s/^mode = .*/mode = \"$2\"/" ~/.dots/deltoids/config.toml > $state/deltoids/config.toml
   gsed -i"" -E "s/(\"appearance\": \")$1\"/\1$2\"/" ~/.dots/herdr-app/settings.json
 }
 
