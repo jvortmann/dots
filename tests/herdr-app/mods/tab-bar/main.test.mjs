@@ -70,7 +70,7 @@ test("a theme swap that cannot run shows the error and the next key still works"
   assert.equal(await callsOf("swap-theme swap-theme", () => Promise.reject(new Error("timed out"))), [SWAP, failed, SWAP, failed].join("\n"));
 });
 
-test("a click on Changes in a repo opens deltoids in a split on the right, at the git root of the focused pane", async () => {
+test("a click on Changes in a repo starts deltoids at the git root of the focused pane, with a shell as its child", async () => {
   const app = await drawnIn("/repo/src", { code: 0, stdout: "/repo\n", stderr: "" });
   app.clicks["tm-changes"]();
   await new Promise((done) => setImmediate(done));
@@ -81,8 +81,8 @@ test("a click on Changes in a repo opens deltoids in a split on the right, at th
       'exec ["sh",["-c","exec \\"${SHELL:-/bin/sh}\\" -lic \\"command -v deltoids\\""],{"on":null}]',
       "draw",
       "draw",
-      'run ["terminal.open",{"argv":["/opt/homebrew/bin/deltoids"],"folder":"/repo","place":"right"}]',
-      'run ["pane.rename",{"pane":"p9","name":"deltoids"}]',
+      'exec ["/home/u/.local/bin/hc",["run","--bg","--json","--no-parent","--no-notify","--cwd","/repo","--","/opt/homebrew/bin/deltoids"]]',
+      'exec ["/home/u/.local/bin/hc",["run","--bg","--json","--parent","t9","--no-notify","--cwd","/repo"]]',
     ].join("\n"),
   );
 });
@@ -105,7 +105,7 @@ test("a click on Changes with a focused terminal block of another machine opens 
   assert.deepEqual(app.calls.slice(4, 7), [
     'run ["space.select",{"id":"s2"}]',
     'run ["pane.focus",{"pane":"mini/p2"}]',
-    'run ["terminal.open",{"argv":["/opt/homebrew/bin/deltoids"],"folder":"/srv/repo","place":"right"}]',
+    'exec ["/home/u/.local/bin/hc",["run","--bg","--json","--on","mini","--no-parent","--no-notify","--cwd","/srv/repo","--","/opt/homebrew/bin/deltoids"]]',
   ]);
 });
 
@@ -122,14 +122,22 @@ test("while the open of deltoids waits, the bar asks for a draw", async () => {
   assert.deepEqual(app.calls.slice(-2), ['exec ["/home/u/.local/bin/hc",["run","--bg","--json","--parent","t9","--no-notify","--cwd","/repo"]]', "draw"]);
 });
 
-test("after a click on Changes, the next draw of the bar once the shell runs keeps the shell under deltoids", async () => {
+test("after a click on Changes, the next draw of the bar once deltoids and the shell run keeps the shell under deltoids", async () => {
   const app = await drawnIn("/repo", { code: 0, stdout: "/repo\n", stderr: "" });
   app.clicks["tm-changes"]();
   await new Promise((done) => setImmediate(done));
-  app.terminals = [{ address: "t10", state: "live" }];
+  app.terminals = [{ address: "t9", state: "live" }, { address: "t10", state: "live" }];
   app.redraw();
   await new Promise((done) => setImmediate(done));
   assert.equal(app.calls.includes('run ["terminal.keep",{"terminal":"t10","place":"down"}]'), true);
+});
+
+test("a second click on Changes while deltoids opens starts no second deltoids", async () => {
+  const app = await drawnIn("/repo", { code: 0, stdout: "/repo\n", stderr: "" });
+  app.clicks["tm-changes"]();
+  app.clicks["tm-changes"]();
+  await new Promise((done) => setImmediate(done));
+  assert.equal(app.calls.filter((c) => c.includes('"--no-parent"')).length, 1);
 });
 
 test("a click on Changes that cannot open deltoids shows why", async () => {
@@ -152,13 +160,15 @@ async function drawnIn(cwd, git, { more = [], found = true, block = null, others
   const tabs = [{ id: "t1", index: 1, name: "1", named: false, active: true }, ...more];
   globalThis.app = {
     commands: [], calls: [], ids: [], clicks: {}, colored: [], waiting: () => {},
-    exec: (command) => Promise.resolve(command === "git" ? git : command.endsWith("/hc") ? { code: 0, stdout: '{"address":"t10"}', stderr: "" } : (found ? { code: 0, stdout: "/opt/homebrew/bin/deltoids\n", stderr: "" } : { code: 1, stdout: "", stderr: "" })),
-    // As in the app, run gives null. terminal.open adds the pane p9 to the tab of
-    // the pane that pane.focus chose last, else to the focused tab.
+    started: ["t9", "t10"],
+    exec: (command) => Promise.resolve(command === "git" ? git : command.endsWith("/hc") ? { code: 0, stdout: JSON.stringify({ address: globalThis.app.started.shift() }), stderr: "" } : (found ? { code: 0, stdout: "/opt/homebrew/bin/deltoids\n", stderr: "" } : { code: 1, stdout: "", stderr: "" })),
+    // As in the app, run gives null. hc run gives t9 and then t10. A keep on the
+    // right adds the pane p9. It goes to the tab of the pane that pane.focus
+    // chose last, else to the focused tab.
     run: (name, args) => {
       const app = globalThis.app;
       if (name === "pane.focus") app.splitTab = app.panes.find((p) => p.pane === args.pane)?.tab;
-      if (name === "terminal.open") app.panes = [...app.panes, { pane: "p9", tab: app.splitTab ?? app.focused.tab, terminal: "t9" }];
+      if (name === "terminal.keep" && args.place === "right") app.panes = [...app.panes, { pane: "p9", tab: app.splitTab ?? app.focused.tab, terminal: args.terminal }];
       return null;
     },
     spaces: [{ id: "s1", name: "dots", active: true, machine: null, folder: "/home", tabs }, ...others],

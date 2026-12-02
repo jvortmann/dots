@@ -1,9 +1,15 @@
 const PANE = "deltoids";
+const opening = new WeakMap();
 
 // Moves the focus to the deltoids split of the tab. With no split, it opens one
 // on the right, with a small shell under it. A click on Changes and a key can
-// both call it.
-export async function openOrFocusDeltoids(app, { root, on, program }) {
+// both call it. While an open runs, a call gives that same open.
+export function openOrFocusDeltoids(app, place) {
+  if (!opening.has(app)) opening.set(app, openOrFocus(app, place).finally(() => opening.delete(app)));
+  return opening.get(app);
+}
+
+async function openOrFocus(app, { root, on, program }) {
   const space = spaceOn(app.spaces(), on);
   if (!space) throw new Error(`No space on ${on} to open deltoids in`);
   const tab = space.tabs.find((t) => t.active).id;
@@ -16,13 +22,29 @@ export async function openOrFocusDeltoids(app, { root, on, program }) {
     if (!split) throw new Error("No terminal pane in the tab to split for deltoids");
     app.run("pane.focus", { pane: split.pane });
   }
-  // run gives null in a mod, so the new pane comes from the panes of the tab.
-  const before = new Set(app.panes().map((p) => p.pane));
-  app.run("terminal.open", { argv: [program], folder: root, place: "right" });
-  const { pane, terminal } = await until(app, () => app.panes().find((p) => p.tab === tab && p.terminal && !before.has(p.pane)), "deltoids got no split");
+  // deltoids and its shell start with no pane, so that the window shows their
+  // two panes in the same frame.
+  const deltoids = await start(app, on, ["--no-parent", "--no-notify", "--cwd", root, "--", program]);
+  const { shell, pane } = await keepRight(app, deltoids, root, on);
   app.run("pane.rename", { pane, name: PANE });
-  await keepUnder(app, pane, await startShell(app, terminal, root, on));
+  await keepUnder(app, pane, shell);
   app.run("pane.focus", { pane });
+}
+
+// Starts the shell, then gives deltoids a split on the right once both run.
+async function keepRight(app, deltoids, root, on) {
+  try {
+    const shell = await startShell(app, deltoids, root, on);
+    await until(app, () => [deltoids, shell].every((t) => app.terminals().some((x) => x.address === t && x.state === "live")), "deltoids or its shell did not start");
+    // run gives null in a mod, so the pane comes from the panes.
+    app.run("terminal.keep", { terminal: deltoids, place: "right" });
+    const pane = await until(app, () => app.panes().find((p) => p.terminal === deltoids)?.pane, "deltoids got no split");
+    return { shell, pane };
+  } catch (error) {
+    // With no pane, nothing shows deltoids, so it ends, and its shell ends with it.
+    await app.exec(hcOf(app), ["kill", deltoids]).catch(() => {});
+    throw error;
+  }
 }
 
 export function deltoidsSplit(panes, tab) {
@@ -33,16 +55,20 @@ export function deltoidsSplit(panes, tab) {
 // deltoids. On another machine, hc runs it there, and the parent is that
 // machine's own id.
 async function startShell(app, terminal, root, on) {
-  const there = on ? ["--on", on] : [];
   const parent = on ? terminal.slice(on.length + 1) : terminal;
-  const started = await app.exec(hcOf(app), ["run", "--bg", "--json", ...there, "--parent", parent, "--no-notify", "--cwd", root]);
+  return start(app, on, ["--parent", parent, "--no-notify", "--cwd", root]);
+}
+
+// A terminal with no pane, from hc run, on the machine. It gives the address.
+async function start(app, on, args) {
+  const there = on ? ["--on", on] : [];
+  const started = await app.exec(hcOf(app), ["run", "--bg", "--json", ...there, ...args]);
   if (started.code !== 0) throw new Error(started.stderr.trim() || `hc run exited with code ${started.code}`);
   return JSON.parse(started.stdout).address;
 }
 
 // The shell gets a split under the deltoids pane, about 3 rows high.
 async function keepUnder(app, pane, shell) {
-  await until(app, () => app.terminals().some((t) => t.address === shell && t.state === "live"), "The shell under deltoids did not start");
   app.run("pane.focus", { pane });
   app.run("terminal.keep", { terminal: shell, place: "down" });
   const unplaced = await rowsOf(app, shell);

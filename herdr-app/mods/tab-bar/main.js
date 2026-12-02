@@ -178,6 +178,16 @@ export default class TerminalsBar extends View {
     this.draws = [];
     this.spawn = (task) => cx.spawn(task);
     this.redraw = () => cx.notify();
+    // One app for every open, so that a click during an open joins that open.
+    // The open waits for the next draw of the bar and asks for it.
+    this.deltoidsApp = {
+      run, exec, panes, spaces, focused, terminals, home, now: Date.now,
+      nextDraw: () =>
+        new Promise((drawn) => {
+          this.draws.push(drawn);
+          this.redraw();
+        }),
+    };
     this.host = "";
     if (!checking()) cx.spawn(async (cx) => {
       try {
@@ -321,18 +331,10 @@ export default class TerminalsBar extends View {
     });
   }
 
-  // The open waits for the next draw of the bar and asks for it. Each step
-  // then comes at the next frame.
   openDeltoids(place) {
-    const nextDraw = () =>
-      new Promise((drawn) => {
-        this.draws.push(drawn);
-        this.redraw();
-      });
-    const app = { run, exec, panes, spaces, focused, terminals, home, nextDraw, now: Date.now };
     this.spawn(async () => {
       try {
-        await openOrFocusDeltoids(app, place);
+        await openOrFocusDeltoids(this.deltoidsApp, place);
       } catch (error) {
         notify({ title: "deltoids did not open", body: String(error?.message ?? error), level: "error" });
       }
