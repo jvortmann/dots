@@ -38,8 +38,9 @@ work another way, such as `cat`, `python3` or a heredoc in bash.
 
 ## Read the source first
 
-- **A commit message:** read the content of each new file, and the diff
-  command that the brief gives, such as `git diff -- <the files of the task>`.
+- **A commit message:** read the diff command that the brief gives. In a
+  GitButler repo it is `but diff <changeId>`, and outside one it is
+  `git diff -- <the files of the task>` plus each new file.
   With no command, use `git diff -- <the files that the brief names>`.
   The diff says what, and the prompt can add a why the diff cannot show. When
   the two disagree, write from the diff and say so in the report. Decide body

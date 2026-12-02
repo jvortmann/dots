@@ -12,11 +12,12 @@ message, check it, show it, copy it, and stop.
 
 ## Read the change first
 
-- `git status --short` and `git diff --cached` for what the commit carries.
-  Read them right before you draft, and write from that diff. Never write from
-  memory of your edits, because the user can commit or stage part of them in
-  the meantime. A dev reads `git diff -- <the files of the task>`, because
-  its commit holds only those files.
+- The diff of the commit. In a GitButler repo, run `but diff <changeId>`. It
+  shows only that commit. Before a commit, run `but diff <ids>` with the
+  IDs of the files or hunks that it takes. Outside a GitButler repo, run
+  `git diff -- <the files of the task>` and read each new file. Read it right before you draft, and write
+  from that diff. Never write from memory of your edits, because the user can
+  commit or change part of them in the meantime.
 - `git log -5 --format='%B'` for the voice of the recent history.
 - Never prepare a commit that holds unrelated changes, or one with a failing
   test.
@@ -100,7 +101,9 @@ draft with no file of its own, such as a pull request body.
 
 1. Run `mktemp -t msg`. It makes an empty file and prints its path, here
    `<path>`.
-2. Write the message to `<path>.txt` with the write tool:
+2. Write the message to `<path>.txt` with the write tool. No line may start
+   with `#`, because `but reword` keeps such a line, and the hook does not
+   catch it:
 
    ```
    Title here
@@ -120,8 +123,8 @@ draft with no file of its own, such as a pull request body.
 For a message with no body, drop the `Body here.` line and the blank line
 after it. Read what they report, revise the text, and run them again.
 Neither tool rewrites prose, because only the author knows the intent. The
-user reads a corrected message, never a warning. The commit takes this file
-with `-F`, as "Who commits" says.
+user reads a corrected message, never a warning. The commit or the
+reword takes this file with `-F`, as "Who commits" says.
 
 ## Hand it over
 

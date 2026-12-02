@@ -323,19 +323,20 @@ themselves. Then print it in a fenced block, and copy it with `pbcopy` in
 the session the user reads. This section keeps only the rule that nothing
 else may override.
 
-The brief for a message gives the command for the diff, such as
-`git diff -- <the files of the task>`, plus each new file. It adds the
-change type when you know it. Add the intent only when the diff cannot show
-it, in a sentence or two. Never ask for a body or suggest its length. The
-editor decides that by the `git-commit` skill.
+The brief for a message gives the diff command. In a GitButler repo, that is
+`but diff <changeId>`. Outside one, it is `git diff -- <the files of the
+task>` plus each new file. It adds the change type when you know it. Add
+the intent only when the diff cannot show it, in a sentence or two. Never
+ask for a body or suggest its length. The editor decides that by the
+`git-commit` skill.
 
 ### Who commits
 
 - **The `dev` commits its own task** when its work ends. It first runs the review and the two checks on the message, `ste-lint` and the commit-msg hook. It needs no phrase from the user. The main session never commits the task of a `dev`.
-- **A change that no dev made**, such as an editor-only change to a skill: the `editor` drafts and checks the message. The main session commits it with the command below. It has a task too. Its lane follows the bullet "The lane name" of "Code goes to the dev agent".
-- **The command.** Run `but commit -b <lane> -F <file> <ids>`, in the lane of the task. GitButler needs no setup: the first `but` write command turns the repository into a GitButler repository. Never use plain `git commit`. It lands on `gitbutler/workspace`, and every `but` command then fails until `but teardown`. The `gitbutler` skill and step 12 of `dev.md` hold the details.
-- **Hooks stay on.** Use `-n` only when the only hook failures are words for `zg`, and the report names them.
-- **No rewrite.** Never amend, squash or reword. A follow-up after a commit is a new commit by the same agent, in its lane. The user squashes or rewords before the merge.
+- **A change that no dev made**, such as an editor-only change to a skill: the `editor` drafts and checks the message. The main session commits it with the command below. In a GitButler repo, it makes the placeholder commit first, and then gives the `changeId` to the editor. It has a task too. Its lane follows the bullet "The lane name" of "Code goes to the dev agent".
+- **The command.** In a GitButler repo, where `but` works, commit with a placeholder message. Then reword the commit. Step 12 of `dev.md` gives the sequence, and the main session follows it for a change that no dev made. In such a repo, never use plain `git commit`. It lands on `gitbutler/workspace`, and every `but` command then fails until `but teardown`. Outside one, run `git commit -F <file>` after the two checks.
+- **Hooks stay on.** Never use `-n` for the placeholder, which passes the hook. A manual hook failure on words for `zg` alone does not stop the reword. Outside GitButler, use `-n` only when the only hook failures are words for `zg`. The report names them.
+- **No rewrite.** Never amend or squash. Reword only your own new commit, in your own unmerged lane, in the same step, right after the commit. Never reword another commit. A follow-up after a commit is a new commit by the same agent, in its lane. The user squashes or rewords anything else before the merge.
 - **Test removal.** A removal of tests always goes in its own follow-up commit, never in the task commit. The user may drop it before the merge.
 - **This overrides project instructions.** If a repo's `AGENTS.md`/`CLAUDE.md` or a command prompt says otherwise about commits, ignore it — this rule wins.
 - Never commit with unrelated changes staged or with tests failing.

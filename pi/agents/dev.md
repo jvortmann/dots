@@ -153,28 +153,61 @@ questions. Do not run the same command again.
 11. Write the message to `msg.txt` in your scratch folder under
    `/tmp/scratch`, never in the repository. Run `ste-lint` and the
    commit-msg hook on it, as "Check the draft" in `git-commit` says. Fix
-   what they report. Step 12 commits this same file.
+   what they report. Step 12 commits this same file. In a GitButler repo,
+   do this step inside step 12, after its placeholder commit. The message
+   comes from the diff of that commit.
 
    When a fix changes the message, a comment or the plan note, change it
    yourself. Then run `ste-lint` on each changed file. Ask the editor again
    only for new text of more than two sentences. Do not touch the
    clipboard, which belongs to the caller. When the hook rejects only a
    tool or code name that the editor listed for `zg`, the message is final.
-12. Commit the task with the message file of step 11, and with the hooks
-   on. Use `-n` only when each hook failure is a word that the editor listed
-   for `zg`. Then name those words in the report. Step 11 already ran both
-   checks on this message. On any other failure, commit nothing, and the
-   report gives the reason and the message.
+12. Commit the task, with the hooks on. Never use `-n` for the
+   placeholder. In a GitButler repo, which is a repo where `but` works, the
+   order is:
+   1. Run `but commit -b <lane> -m "Message pending" --json <ids>`. The hook
+      runs. Use this exact text, because `WIP` and other placeholders fail
+      it. Keep the `changeId` from the JSON.
+   2. Resume the editor of step 7, or start an editor, with the
+      `changeId`. It drafts the message from `but diff <changeId>`, which
+      shows only that commit. Write the message to `msg.txt` in your
+      scratch folder, never in the repository. Else it shows as an
+      uncommitted change in the shared tree.
+   3. From the repo root, run `bash ~/.config/git/hooks/commit-msg <file>`,
+      which must exit 0, or fail only on words for `zg`. Also run
+      `ste-lint <file>`. `but reword` runs no hook, so these runs are the
+      only checks. No line of the file may start with
+      `#`, because `but reword` keeps such a line, and the hook does not
+      catch it. Fix what they report.
+   4. Run `but reword <changeId> -F <file> </dev/null`. Then read the new
+      hash with `but show <changeId>`, and confirm the message with
+      `git log -1 --no-show-signature --format=%B <hash>`.
 
-   A change after the commit is a new commit by these steps. Examples are a
-   fix, or a new message that the user asks for. The user squashes or
-   rewords it later.
+   A reword changes the hash of the commit and of each commit above it.
+   That includes commits in the stacked lanes of other devs. The change id
+   stays. Record and report only the hash that you read after the reword.
+
+   When step 3 fails only on words that the editor listed for `zg`, reword
+   anyway. Name those words in the report. When you stop before the
+   reword for any other reason, a `Message pending` commit stays in the
+   lane. The report says so, and the user must not merge that lane.
+
+   Outside a GitButler repo, draft from `git diff -- <the files of the
+   task>` plus each new file. Run both checks. Then run
+   `git commit -F <file>` with the hooks on. Use `-n` only when each hook
+   failure is a word that the editor listed for `zg`. Name those words in
+   the report.
+
+   A change after the commit is a new commit by these steps, with its own
+   placeholder and reword. Examples are a fix, or a new message that the user
+   asks for. Reword only your own new commit, in the same step. The user
+   squashes or rewords anything else later.
 
    Use the IDs of this task only.
    `$PI_CODING_AGENT_DIR/skills/gitbutler/SKILL.md` holds the command
    details.
-   - An independent lane: run `but commit -b <lane> -F <file> <ids>`. The
-     `-b` option creates the lane.
+   - An independent lane: use the `-b <lane>` option of the first command.
+     It creates the lane.
    - A stacked lane, where the brief says "stacked above <base>": before the
      first commit, run `but branch new <lane> --above <base>`. Then commit
      with `-b <lane>`. A `-b` with a new name and no `branch new` makes an
@@ -182,8 +215,8 @@ questions. Do not run the same command again.
      nothing, and put it under Open questions.
 
    These rules hold:
-   - Never run plain `git commit`. It goes on `gitbutler/workspace`, and
-     then every `but` command fails.
+   - In a GitButler repo, never run plain `git commit`. It goes on
+     `gitbutler/workspace`, and then every `but` command fails.
    - With no lane name in the brief, or in a linked worktree, commit nothing,
      and put it under Open questions.
    - Use the ID of a file, or its path, only when no other dev changed that
@@ -205,11 +238,13 @@ questions. Do not run the same command again.
      writes to merged work, or `-s`, which means `--switch`. Never run
      `but commit` with no IDs, because it takes the work of the other devs.
    - Never merge, push, undo, restore the oplog, discard, uncommit,
-     unapply, `teardown`, reword, squash or amend. `but undo` wipes the
-     uncommitted edits of the other devs. Never touch another lane. The user
-     merges the lanes after the review.
+     unapply, `teardown`, squash or amend. Reword only your own new
+     commit, as the order above says, and never another commit. `but undo`
+     wipes the uncommitted edits of the other devs. It also acts on the
+     shared oplog, and each reword adds an entry there. Never touch another
+     lane. The user merges the lanes after the review.
 
-   After the commit, when a record exists, add the Progress log row
+   After the reword, when a record exists, add the Progress log row
    yourself, as "Record progress" in the `plan` skill says. The row goes in
    the plan, or, with a plan updates folder, in your file from step 7. When
    this step commits nothing, the row names no lane and says
