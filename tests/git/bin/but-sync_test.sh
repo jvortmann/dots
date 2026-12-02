@@ -1,6 +1,7 @@
 #!/bin/bash
 
 source "$(dirname "${BASH_SOURCE[0]}")/scratch_repo.sh"
+source "$(dirname "${BASH_SOURCE[0]}")/../../fakes/fakes.sh"
 
 function set_up_before_script() {
   build_template plain true
@@ -90,6 +91,20 @@ function test_refuses_a_trunk_with_commits_that_main_lacks() {
 
   assert_same "1 $trunk" "$? $(sha trunk)"
   assert_contains "trunk has commits that main does not have" "$out"
+}
+
+function test_prints_the_usage_for_help_and_runs_no_git_or_but() {
+  local fakes flag out
+  fakes=$(bashunit::temp_dir "fakes")
+  fake_program "$fakes" git 'echo "git $*" >> "${0%/*}/calls"'
+  fake_program "$fakes" but 'echo "but $*" >> "${0%/*}/calls"'
+
+  for flag in --help -h; do
+    out=$(PATH="$fakes:$PATH" "$BIN/but-sync" "$flag" 2>&1 < /dev/null)
+    assert_same "$flag 0" "$flag $?"
+    assert_contains "Usage: but-sync" "$out"
+  done
+  assert_same "" "$(cat "$fakes/calls" 2> /dev/null)"
 }
 
 lane_on_trunk() {

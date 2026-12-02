@@ -5,6 +5,10 @@
 set -euo pipefail
 
 main() {
+  if [[ ${1-} == --help || ${1-} == -h ]]; then
+    usage
+    return
+  fi
   require_gitbutler_repo
   git fetch -q origin
   if git merge-base --is-ancestor main origin/main; then
@@ -27,6 +31,11 @@ require_gitbutler_repo() {
   local git_dir
   git_dir=$(git rev-parse --git-common-dir 2> /dev/null) || git_dir=
   [[ -d $git_dir/gitbutler ]] || refuse "this is not a GitButler repository"
+}
+
+usage() {
+  echo "Usage: but-sync"
+  echo "Catches trunk up to main and origin/main, then rebases the lanes onto it."
 }
 
 refuse() {
