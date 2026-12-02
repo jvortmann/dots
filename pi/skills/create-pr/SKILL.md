@@ -88,10 +88,34 @@ change. They need no fixed headings, and a small change needs only a line.
 3. Hand the title, the body and any other text the guidelines ask for to the
    `editor` agent. Give it the intent and the commit range. When you are the
    editor, draft them yourself.
-4. Push with `git push`, only when needed.
-5. Create the PR with `gh pr create --draft`.
+4. Run `git config gitbutler.project.targetRef`. With no value, push with
+   `git push`, only when needed, and create the PR with
+   `gh pr create --draft`. Then go to step 6. With a value, the repository
+   uses GitButler, so do step 5 and never run `gh pr create`. Only
+   `but pr new` keeps the PR base branches and the stack metadata right.
+5. In a GitButler repository, open each PR with `but`:
+   - Run `but config forge list-users`. With no account, stop and ask the
+     user to run `but config forge auth` in a terminal. `but pr new` uses
+     the login of GitButler, not the login of `gh`.
+   - Write one file for each branch: the title on line 1, then the body.
+     Draft it in steps 1 to 3, from its diff against the branch below it
+     in the stack. Put the file in a folder under `/tmp/scratch`, never in
+     the repository. `-F` skips the PR template of GitButler, so use the
+     format that "Project guidelines first" gives.
+   - For each PR, run `but pr new <branch> -F <file> -d --json`, with the
+     bottom branch of each stack first. Run no `git push` before it,
+     because it pushes the branch and its ancestors. Take the PR URL from
+     the JSON output.
+   - Keep the bottom-first order. A run on a higher branch also opens a PR
+     for each lower branch with no PR, with a default body from its
+     commits. `but pr new` skips a branch that has a PR.
+   - `but pr new` force pushes with force-push protection on. It fails when
+     the remote has commits that the push would drop. Stop and report that
+     failure. Never pass `-s`, which turns the protection off, or
+     `--no-hooks`.
 6. Post any extra text the guidelines ask for.
-7. Return the URL, the title and the body.
+7. Return the URL, the title and the body of each PR.
 
-The prohibitions in `~/.config/pi/AGENTS.md` hold. Never commit, amend or
-force push to make a PR.
+The prohibitions in `~/.config/pi/AGENTS.md` hold. Never commit or amend to
+make a PR. Never force push by hand. The protected force push of
+`but pr new` is the only force push this skill allows.
