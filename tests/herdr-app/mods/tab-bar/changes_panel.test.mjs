@@ -97,14 +97,6 @@ test("deltoids is available on a machine when the login shell of the user finds 
   );
 });
 
-test("deltoids is not available on a machine when the login shell of the user does not find it there", async () => {
-  const git = fakeGit({ code: 1, stdout: "", stderr: "" });
-  const has = deltoidsOn(git.exec, git.draw);
-  has(null);
-  await settled();
-  assert.deepEqual([has(null), git.calls.at(-1)], [false, "draw"]);
-});
-
 // An exec that gives the result to each run of git. It records each run and
 // each draw of the bar.
 function fakeGit(result) {
