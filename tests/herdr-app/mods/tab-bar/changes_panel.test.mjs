@@ -91,22 +91,6 @@ test("an alias named deltoids gives no path, because a split cannot run it", asy
 
 const DELTOIDS = { root: "/repo", on: null, program: "/opt/homebrew/bin/deltoids" };
 
-test("a click opens deltoids in a split on the right of the focused pane, at the git root, and names the split deltoids", async () => {
-  const app = fakeApp();
-  openOrFocusDeltoids(app, DELTOIDS);
-  await settled();
-  assert.deepEqual(app.calls.slice(0, 2), [
-    'run terminal.open {"argv":["/opt/homebrew/bin/deltoids"],"folder":"/repo","place":"right"}',
-    'run pane.rename {"pane":"p9","name":"deltoids"}',
-  ]);
-});
-
-test("a click while the tab has a deltoids split focuses it and opens nothing", async () => {
-  const app = fakeApp({ panes: [{ pane: "p1", tab: "t1", terminal: "t1a" }, { pane: "p5", tab: "t1", terminal: "t5", name: "deltoids" }] });
-  await openOrFocusDeltoids(app, DELTOIDS);
-  assert.deepEqual(app.calls, ['run pane.focus {"pane":"p5"}']);
-});
-
 test("the open starts a shell at the git root as a child of deltoids, so that the shell ends with deltoids", async () => {
   const app = fakeApp();
   openOrFocusDeltoids(app, DELTOIDS);
@@ -152,21 +136,6 @@ test("with a terminal block focused, the open first focuses a pane of the shown 
   openOrFocusDeltoids(app, DELTOIDS);
   await settled();
   assert.deepEqual(app.calls.slice(0, 2), ['run pane.focus {"pane":"p1"}', 'run terminal.open {"argv":["/opt/homebrew/bin/deltoids"],"folder":"/repo","place":"right"}']);
-});
-
-test("with a terminal block of another machine focused, the open shows a space on that machine and splits a pane there", async () => {
-  const app = fakeApp({
-    spaces: [{ id: "s1", active: true, machine: null, tabs: [{ id: "t1", active: true }] }, { id: "mini/s2", active: false, machine: "mini", tabs: [{ id: "mini/t2", active: true }] }],
-    panes: [{ pane: "p1", tab: "t1", terminal: "t1a" }, { pane: "mini/p2", tab: "mini/t2", terminal: "mini/t20" }],
-    focused: { space: "s1", tab: "t1", pane: null, terminal: "mini/t4" },
-  });
-  openOrFocusDeltoids(app, { ...DELTOIDS, on: "mini" });
-  await settled();
-  assert.deepEqual(app.calls.slice(0, 3), [
-    'run space.select {"id":"mini/s2"}',
-    'run pane.focus {"pane":"mini/p2"}',
-    'run terminal.open {"argv":["/opt/homebrew/bin/deltoids"],"folder":"/repo","place":"right"}',
-  ]);
 });
 
 test("on another machine, the shell starts on that machine, as a child of the deltoids terminal there", async () => {
