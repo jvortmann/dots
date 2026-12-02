@@ -331,6 +331,15 @@ export default class TerminalsBar extends View {
     });
   }
 
+  // The git root of the focused pane and the deltoids of its machine. It is
+  // null while one of them is missing or not known yet.
+  deltoidsPlace(all) {
+    const where = focusedFolder(spaces(), focused(), all);
+    const root = this.rootOf(where);
+    const program = this.hasDeltoids(where.on);
+    return root && program ? { root, on: where.on, program } : null;
+  }
+
   openDeltoids(place) {
     this.spawn(async () => {
       try {
@@ -472,9 +481,7 @@ export default class TerminalsBar extends View {
     const records = terminals();
     const list = agents();
     this.stamp(list);
-    const where = focusedFolder(spaces(), focused(), all);
-    const root = this.rootOf(where);
-    const found = this.hasDeltoids(where.on);
+    const place = this.deltoidsPlace(all);
 
     const tab = (c) => {
       const p = lead(all, c.id);
@@ -574,7 +581,7 @@ export default class TerminalsBar extends View {
               .child(h_flex().children(barStatuses(list).map((status) => barMark(t, status))))
               .when(Boolean(needsText(list)), (el) => el.child(div().text_color(t.blocked).child(needsText(list)))),
           )
-          .when(Boolean(root && found), (el) => el.child(changesButton(C, Boolean(deltoidsSplit(all, space.tabs.find((t) => t.active)?.id)), () => this.openDeltoids({ root, on: where.on, program: found }))))
+          .when(Boolean(place), (el) => el.child(changesButton(C, Boolean(deltoidsSplit(all, space.tabs.find((t) => t.active)?.id)), () => this.openDeltoids(place))))
           .child(machine(C, machineLabel(space, this.host)))
           .child(timeText(new Date())),
       )
