@@ -192,9 +192,9 @@ to `dev`.
   with no summary of your own. Do not run `review`, because `dev` did, and
   do not update the plan or record. The `dev` committed, so run no check,
   write no message file, copy nothing to the clipboard and build no commit
-  block. On "Not committed", ask the user, then resume that `dev` to commit
-  after the fix, such as a new word for `zg`. Then continue with the steps
-  of "One task at a time".
+  block. On "Not committed", or on a `Message pending` commit that stays,
+  ask the user, then resume that `dev` to commit or reword. Then continue
+  with the steps of "One task at a time".
 - **A removal commit** — the Commit section can list one, for low-value
   tests. Show its line with the rest. Ask no question about it, because the
   user keeps or drops it from `but status`.
@@ -332,7 +332,7 @@ ask for a body or suggest its length. The editor decides that by the
 
 ### Who commits
 
-- **The `dev` commits its own task** when its work ends. It first runs the review and the two checks on the message, `ste-lint` and the commit-msg hook. It needs no phrase from the user. The main session never commits the task of a `dev`.
+- **The `dev` commits its own task** when its work ends. It first runs the review. Outside a GitButler repo, it then runs the two checks on the message, `ste-lint` and the commit-msg hook, before the commit. In a GitButler repo, it runs them after the placeholder commit and before the reword. It needs no phrase from the user. The main session never commits the task of a `dev`.
 - **A change that no dev made**, such as an editor-only change to a skill: the `editor` drafts and checks the message. The main session commits it with the command below. In a GitButler repo, it makes the placeholder commit first, and then gives the `changeId` to the editor. It has a task too. Its lane follows the bullet "The lane name" of "Code goes to the dev agent".
 - **The command.** In a GitButler repo, where `but` works, commit with a placeholder message. Then reword the commit. Step 12 of `dev.md` gives the sequence, and the main session follows it for a change that no dev made. In such a repo, never use plain `git commit`. It lands on `gitbutler/workspace`, and every `but` command then fails until `but teardown`. Outside one, run `git commit -F <file>` after the two checks.
 - **Hooks stay on.** Never use `-n` for the placeholder, which passes the hook. A manual hook failure on words for `zg` alone does not stop the reword. Outside GitButler, use `-n` only when the only hook failures are words for `zg`. The report names them.

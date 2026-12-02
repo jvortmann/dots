@@ -31,9 +31,10 @@ The rules you inherit expect a person in the loop. For this run:
   the first and stop. Name the second in the report. This holds even when
   both changes touch the same file.
 - **Your commit.** When the work ends, you commit your task. You need no
-  phrase from the user. You commit with `but` in the lane that the brief
-  names. Step 12 of "The work" gives the steps. Step 13 adds a second
-  commit that cuts low-value tests.
+  phrase from the user. In a GitButler repo, you commit with `but` in the
+  lane that the brief names. Outside one, you commit with `git commit`.
+  Step 12 of "The work" gives the steps. Step 13 adds a second commit that
+  cuts low-value tests.
   `~/.config/pi/AGENTS.md`, "Who commits", owns the rule on who commits.
 
 The prohibitions and the tool rules of the global `AGENTS.md` hold without
@@ -125,6 +126,11 @@ questions. Do not run the same command again.
    comment. Also give the scenarios, with the RED line of each, and the files
    you touched. They go in the record, not in the report.
 
+   Outside a GitButler repo, also ask the editor for the commit message,
+   from `git diff -- <the files of the task>` plus each new file. In a
+   GitButler repo, ask for no message here, because the commit does not
+   exist yet. Step 12 resumes the editor with the `changeId`.
+
    Tell the editor that you review the whole diff, so it skips its own
    review. Add the path of the plan or record. Also give the facts for each
    item of "Record progress" in the `plan` skill. The Progress log row is the
@@ -173,12 +179,10 @@ questions. Do not run the same command again.
       shows only that commit. Write the message to `msg.txt` in your
       scratch folder, never in the repository. Else it shows as an
       uncommitted change in the shared tree.
-   3. From the repo root, run `bash ~/.config/git/hooks/commit-msg <file>`,
-      which must exit 0, or fail only on words for `zg`. Also run
-      `ste-lint <file>`. `but reword` runs no hook, so these runs are the
-      only checks. No line of the file may start with
-      `#`, because `but reword` keeps such a line, and the hook does not
-      catch it. Fix what they report.
+   3. Run both checks on the file, as "Check the draft" in `git-commit`
+      says. The hook must exit 0, or fail only on words for `zg`.
+      `but reword` runs no hook, so these runs are the only checks. No
+      line may start with `#`, as that skill says. Fix what they report.
    4. Run `but reword <changeId> -F <file> </dev/null`. Then read the new
       hash with `but show <changeId>`, and confirm the message with
       `git log -1 --no-show-signature --format=%B <hash>`.
@@ -248,7 +252,8 @@ questions. Do not run the same command again.
    yourself, as "Record progress" in the `plan` skill says. The row goes in
    the plan, or, with a plan updates folder, in your file from step 7. When
    this step commits nothing, the row names no lane and says
-   `not committed: <reason>`. In the plan, archive the log as that skill
+   `not committed: <reason>`. When a placeholder stays, the row names the
+   lane and says `placeholder left: <reason>`. In the plan, archive the log as that skill
    says. Then run `ste-lint` on each file you changed.
 13. Cut the low-value tests that step 4 noted. Make no second commit when
    there are none, or when step 12 committed nothing. Never put the delete
@@ -258,12 +263,12 @@ questions. Do not run the same command again.
      suite, which is one more run after step 5. When a run fails, put each
      test back by hand, commit nothing, and put the failure under Open
      questions.
-   - Write the message to `msg-removal.txt` in your scratch folder, with
-     `Change-type: test`, and check it as step 11 says.
    - Commit it as step 12 says, in the same lane, with the IDs of the
-     deleted hunks. Skip the review agent, since the diff only deletes
-     tests and the green suite is the check. Run it only when you judge
-     the delete needs one.
+     deleted hunks. The message goes in `msg-removal.txt` in your scratch
+     folder, with `Change-type: test`. In a GitButler repo, it comes after
+     the placeholder, from the diff of that commit. Skip the review agent,
+     since the diff only deletes tests and the green suite is the check.
+     Run it only when you judge the delete needs one.
    - The user keeps or drops this commit from `but status` before the merge.
 
 ## The report
@@ -294,8 +299,15 @@ Left: <each minor item you left, with the reason> | none
 Final review: <the verdict, and anything still open>
 
 ## Commit
-Lane: <lane>  Commit: <short hash> <title>  Hook: passed | Hook: skipped (-n), zg: <words>
-Removal commit: <short hash> <title> — <test — why>, ... | none
+Lane: <lane>  Commit: <short hash> <title>  Hook: passed | Hook: passed, zg: <words>
+Removal commit: <short hash> <title> — <test — why>, ... | Placeholder left: <short hash> Message pending — <reason> | none
+
+Outside a GitButler repo, `Hook: skipped (-n), zg: <words>` is also valid.
+
+or, when you stopped before the reword:
+
+Placeholder left: <lane> <short hash> Message pending — <reason>.
+Do not merge this lane.
 
 or, when nothing was committed:
 

@@ -47,8 +47,9 @@ When every scenario passes:
    call it done. Your reply opens with its outcome line, `verified` or
    `not verified`. A behavior that no test covers goes under not verified,
    never as "should work".
-8. **Load the `git-commit` skill, and draft the message** — AGENTS.md,
-   "Who commits", says who runs the commit.
+8. **Load the `git-commit` skill, and commit** — AGENTS.md, "Who
+   commits", says who runs the commit, and in which order. In a GitButler
+   repo, the message comes after a placeholder commit.
 9. **Cut the low-value tests** — after the task commit, delete each test of
    the task that is low-value by the `testing` skill. Commit the delete as a
    follow-up commit of its own, never in the task commit. The user keeps or
@@ -148,8 +149,8 @@ Baby step 3:
      Run tests after the move -> still GREEN, no test changed
 
 After every scenario passes:
-  6. Draft the commit message with the right Change-type
-  7. Commit, or hand the message over, as AGENTS.md "Who commits" says
+  6. Commit with the right Change-type, or hand the message over, as
+     AGENTS.md "Who commits" says
 ```
 
 ## The test itself
