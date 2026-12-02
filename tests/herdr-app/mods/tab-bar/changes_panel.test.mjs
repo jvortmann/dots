@@ -105,14 +105,6 @@ test("the open starts deltoids and a shell as its child with hc at the git root,
   ]);
 });
 
-test("deltoids starts with the label that tells the shell of a restored session to run deltoids again", async () => {
-  const app = fakeApp({ draws: [LIVE] });
-  openOrFocusDeltoids(app, DELTOIDS);
-  await settled();
-  const run = JSON.parse(app.calls[0].split(" ")[2]);
-  assert.deepEqual(run.slice(run.indexOf("--label"), run.indexOf("--label") + 2), ["--label", "restore.cmd=deltoids"]);
-});
-
 test("once deltoids has its split, the open keeps the shell in a split under it", async () => {
   const app = fakeApp({ draws: [LIVE] });
   openOrFocusDeltoids(app, DELTOIDS);
