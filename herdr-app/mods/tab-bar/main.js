@@ -34,7 +34,7 @@
 
 import { View, div, svg } from "gpui-kit";
 import { h_flex, v_flex, InputState } from "gpui-base";
-import { spaces, panes, agents, terminals, run, theme, openOverlay, closeOverlay, props, window as win, shared, setShared, nextCommand, notify, exec, hc, checking, appHome, readTextFile, writeTextFile, layout } from "herdr";
+import { spaces, panes, focused, agents, terminals, run, theme, openOverlay, closeOverlay, props, window as win, shared, setShared, nextCommand, notify, exec, hc, checking, appHome, readTextFile, writeTextFile } from "herdr";
 import { tabText } from "./label.js";
 import { agentHead, agentRows, ROW, HEAD } from "./agent-list.js";
 import { filterRows, filterCounts, nextFilter, pickedFilter, filterOfCommand, rowOf } from "./search.js";
@@ -46,7 +46,7 @@ import { alpha } from "./alpha.js";
 import { lead } from "./lead.js";
 import { numberTabs, nextMove, swapNumbers, tabNumbered } from "./numbers.js";
 import { PI_ICON, syncPiIcon } from "./pi-icon.js";
-import { changesShown, toggleChanges } from "./changes-panel.js";
+import { deltoidsTab, focusedFolder, gitRoots, toggleDeltoids } from "./changes-panel.js";
 
 // Shared state, not a field: another layout, a save or a restart starts the mod fresh.
 const HISTORY = "tab-bar.tab-history";
@@ -87,9 +87,9 @@ function machine(C, { icon, name }) {
     .child(name);
 }
 
-// The stock panel button. The stock tabs mod shows it only when the shared
-// workspace.panels lists "changes". This bar always shows it.
-function changesButton(C, shown) {
+// The button opens deltoids in a tab, at the git root of the focused pane.
+// It is bright while that tab is open, and a click then closes the tab.
+function changesButton(C, shown, click) {
   return own(h_flex())
     .id("tm-changes")
     .gap(6)
@@ -97,7 +97,7 @@ function changesButton(C, shown) {
     .cursor_pointer()
     .hover((s) => s.text_color(C.text))
     .when(shown, (el) => el.text_color(C.text))
-    .on_click(() => toggleChanges(layout()).forEach(([command, args]) => run(command, args)))
+    .on_click(() => click().forEach(([command, args]) => run(command, args)))
     .child(svg("mods/changes/changes.svg").size(14))
     .child("Changes");
 }
@@ -172,6 +172,7 @@ export default class TerminalsBar extends View {
   // copy, so the list copy takes only its filter commands, or a swap runs twice.
   init(_props, cx) {
     if (props()?.popup) return this.initList(cx);
+    this.rootOf = gitRoots(exec, () => cx.notify());
     this.host = "";
     if (!checking()) cx.spawn(async (cx) => {
       try {
@@ -445,6 +446,7 @@ export default class TerminalsBar extends View {
     const records = terminals();
     const list = agents();
     this.stamp(list);
+    const root = this.rootOf(focusedFolder(spaces(), focused(), all));
 
     const tab = (c) => {
       const p = lead(all, c.id);
@@ -544,7 +546,7 @@ export default class TerminalsBar extends View {
               .child(h_flex().children(barStatuses(list).map((status) => barMark(t, status))))
               .when(Boolean(needsText(list)), (el) => el.child(div().text_color(t.blocked).child(needsText(list)))),
           )
-          .child(changesButton(C, changesShown(layout())))
+          .when(Boolean(root), (el) => el.child(changesButton(C, Boolean(deltoidsTab(spaces())), () => toggleDeltoids(spaces(), root))))
           .child(machine(C, machineLabel(space, this.host)))
           .child(timeText(new Date())),
       )

@@ -16,11 +16,30 @@ const herdr = `
   export const checking = () => true;
   export const props = () => null;
   ${NEXT_COMMAND}
-  export const spaces = () => [], panes = () => [], agents = () => [], terminals = () => [], theme = () => ({}),
+  export const spaces = () => app().spaces ?? [], panes = () => app().panes ?? [], focused = () => app().focused ?? null;
+  export const agents = () => [], terminals = () => [], theme = () => ({ border: "#073642" }),
     openOverlay = () => {}, closeOverlay = () => {}, window = () => null, shared = () => null, setShared = () => {},
     hc = () => {}, appHome = () => "", readTextFile = () => "", writeTextFile = () => {}, layout = () => null;
 `;
-const base = "export const h_flex = () => ({}), v_flex = () => ({}), Input = {}, InputState = {};";
+// Each element records its id in app.ids, and its click in app.clicks under
+// that id.
+const base = `
+  const element = () => {
+    let id;
+    const self = new Proxy({}, {
+      get: (_, method) => {
+        if (typeof method === "symbol" || method === "then") return undefined;
+        if (method === "when") return (yes, build) => (yes ? build(self) : self);
+        if (method === "id") return (name) => { id = name; globalThis.app.ids.push(name); return self; };
+        if (method === "on_click") return (click) => { globalThis.app.clicks[id] = click; return self; };
+        return () => self;
+      },
+    });
+    return self;
+  };
+  export const h_flex = element, v_flex = element, Input = {}, InputState = {};
+`;
+globalThis.localStorage = { getItem: () => null, setItem: () => {} };
 fakeModules({ herdr, "gpui-base": base });
 const { default: TabBar } = await importWithFakeKit("../../../../herdr-app/mods/tab-bar/main.js");
 
@@ -48,6 +67,52 @@ test("a theme swap that cannot run shows the error and the next key still works"
   const failed = 'notify [{"title":"Theme swap failed","body":"timed out","level":"error"}]';
   assert.equal(await callsOf("swap-theme swap-theme", () => Promise.reject(new Error("timed out"))), [SWAP, failed, SWAP, failed].join("\n"));
 });
+
+test("a click on Changes in a repo opens deltoids in a new tab at the git root of the focused pane", async () => {
+  const app = await drawnIn("/repo/src", { code: 0, stdout: "/repo\n", stderr: "" });
+  app.clicks["tm-changes"]();
+  assert.equal(
+    app.calls.join("\n"),
+    [
+      'exec ["git",["rev-parse","--show-toplevel"],{"cwd":"/repo/src","on":null}]',
+      "draw",
+      'run ["tab.new",{"name":"deltoids","folder":"/repo","argv":["exec","deltoids"]}]',
+    ].join("\n"),
+  );
+});
+
+test("the bar hides the Changes button while the focused pane is in a folder outside git", async () => {
+  const app = await drawnIn("/tmp", { code: 128, stdout: "", stderr: "fatal: not a git repository\n" });
+  assert.equal(app.ids.includes("tm-changes"), false);
+});
+
+test("a click on Changes while the shown space has a deltoids tab closes it", async () => {
+  const deltoids = { id: "t2", index: 2, name: "deltoids", named: true, active: false };
+  const app = await drawnIn("/repo", { code: 0, stdout: "/repo\n", stderr: "" }, [deltoids]);
+  app.clicks["tm-changes"]();
+  assert.equal(app.calls.at(-1), 'run ["tab.close",{"id":"t2"}]');
+});
+
+// Draws the bar with the focused pane in the folder. It draws the bar again
+// after git gives the result. It gives the app with the calls and the elements.
+async function drawnIn(cwd, result, more = []) {
+  const tabs = [{ id: "t1", index: 1, name: "1", named: false, active: true }, ...more];
+  globalThis.app = {
+    commands: [], calls: [], ids: [], clicks: {}, waiting: () => {},
+    exec: () => Promise.resolve(result),
+    spaces: [{ id: "s1", name: "dots", active: true, machine: null, folder: "/home", tabs }],
+    panes: [{ pane: "p1", tab: "t1", cwd, focused: true }],
+    focused: { space: "s1", tab: "t1", pane: "p1", cwd },
+  };
+  const cx = { spawn: (task) => Promise.resolve(task(cx)), timer: { after: () => {} }, notify: () => globalThis.app.calls.push("draw") };
+  const bar = new TabBar();
+  bar.init({}, cx);
+  bar.render(cx);
+  await new Promise((done) => setImmediate(done));
+  globalThis.app.ids = [];
+  bar.render(cx);
+  return globalThis.app;
+}
 
 // Gives each call that the bar makes to the app for the commands. Each exec
 // gives the result of exec. The calls are ready when the bar asks for the
