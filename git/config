@@ -125,7 +125,24 @@
   m = !git db | xargs git switch
   pf = push --force-with-lease --force-if-includes
   pl = pull --rebase --prune
-  px = push
+  # With trunk as the GitButler target and a local main, px moves main up to
+  # trunk and pushes only main. It takes no arguments then. Otherwise it is git
+  # push.
+  px = "!f() { \
+    if [ \"$(git config gitbutler.project.targetRef)\" != refs/heads/trunk ] \
+      || ! git show-ref -q --verify refs/heads/main; then \
+      git push \"$@\"; return; \
+    fi; \
+    [ $# -eq 0 ] || { echo 'px: the target is trunk, so px pushes only main and takes no arguments' >&2; return 1; }; \
+    git merge-base --is-ancestor main trunk \
+      || { echo 'px: main does not fast-forward to trunk. Nothing pushed' >&2; return 1; }; \
+    if [ \"$(git symbolic-ref -q --short HEAD)\" = main ]; then \
+      git merge -q --ff-only trunk; \
+    else \
+      git fetch -q . trunk:main; \
+    fi || { echo 'px: could not move main to trunk. Nothing pushed' >&2; return 1; }; \
+    git push origin main; \
+  }; f"
   r = rebase
   rbm = !git db | xargs git rebase
   rbmi = !git db | xargs git rebase -i

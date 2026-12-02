@@ -131,6 +131,94 @@ function test_lg_ends_no_commit_row_with_spaces() {
   assert_same "0" "$(in_clone lgt | without_colors | command grep -cE '[0-9a-f]{7}.* $')"
 }
 
+function test_px_pushes_as_git_push_does_with_its_arguments_when_the_target_is_not_trunk() {
+  in_clone branch -q feature
+  in_clone commit -q --allow-empty -m "Not pushed"
+  local pushed
+  pushed=$(origin_ref main)
+
+  in_clone px origin feature > /dev/null 2>&1
+
+  assert_same "$(in_clone rev-parse feature) $pushed" "$(origin_ref feature) $(origin_ref main)"
+}
+
+function test_px_on_trunk_pushes_main_at_trunk_and_not_trunk() {
+  use_trunk_target
+  in_clone switch -q trunk
+
+  in_clone px > /dev/null 2>&1
+
+  assert_same "$(in_clone rev-parse trunk) no trunk" "$(origin_ref main) $(origin_ref trunk)"
+}
+
+function test_px_on_main_fast_forwards_main_to_trunk_and_pushes_it() {
+  use_trunk_target
+  local trunk
+  trunk=$(in_clone rev-parse trunk)
+
+  in_clone px > /dev/null 2>&1
+
+  assert_same "$trunk $trunk" "$(in_clone rev-parse main) $(origin_ref main)"
+}
+
+function test_px_on_the_gitbutler_workspace_pushes_main_at_trunk_and_not_the_workspace() {
+  use_trunk_target
+  in_clone switch -q -c gitbutler/workspace trunk
+  in_clone commit -q --allow-empty -m "GitButler Workspace Commit"
+
+  in_clone px > /dev/null 2>&1
+
+  assert_same "$(in_clone rev-parse trunk) no gitbutler/workspace" \
+    "$(origin_ref main) $(origin_ref gitbutler/workspace)"
+}
+
+function test_px_refuses_a_main_that_cannot_fast_forward_to_trunk_and_pushes_nothing() {
+  use_trunk_target
+  in_clone commit -q --allow-empty -m "Only on main"
+  in_clone switch -q trunk
+  local pushed out
+  pushed=$(origin_ref main)
+
+  out=$(in_clone px 2>&1)
+
+  assert_same "1 $pushed" "$? $(origin_ref main)"
+  assert_contains "px: main does not fast-forward to trunk. Nothing pushed" "$out"
+}
+
+function test_px_on_main_refuses_a_main_ahead_of_trunk_and_pushes_nothing() {
+  use_trunk_target
+  in_clone merge -q --ff-only trunk
+  in_clone commit -q --allow-empty -m "Only on main"
+  local pushed out
+  pushed=$(origin_ref main)
+
+  out=$(in_clone px 2>&1)
+
+  assert_same "1 $pushed" "$? $(origin_ref main)"
+  assert_contains "px: main does not fast-forward to trunk. Nothing pushed" "$out"
+}
+
+function test_px_refuses_arguments_when_the_target_is_trunk_and_pushes_nothing() {
+  use_trunk_target
+  local pushed out
+  pushed=$(origin_ref main)
+
+  out=$(in_clone px origin trunk 2>&1)
+
+  assert_same "1 $pushed no trunk" "$? $(origin_ref main) $(origin_ref trunk)"
+  assert_contains "px: the target is trunk, so px pushes only main and takes no arguments" "$out"
+}
+
+function test_px_pushes_the_branch_as_git_push_does_when_trunk_is_the_target_and_main_is_missing() {
+  use_trunk_target
+  in_clone switch -q trunk
+  in_clone branch -q -D main
+
+  in_clone px > /dev/null 2>&1
+
+  assert_same "$(in_clone rev-parse trunk) no main" "$(origin_ref trunk) $(has_local_branch main)"
+}
+
 # HOME is the test folder, so the aliases cannot lean on files installed there.
 in_clone() {
   HOME="$WORK" GIT_CONFIG_GLOBAL="$CONFIG" git -C "$WORK/clone" -c user.name="Test Author" \
@@ -162,6 +250,22 @@ push_branch() {
 delete_upstream() {
   git -C "$WORK/remote.git" branch -q -D "$@"
   in_clone fetch -q --prune
+}
+
+# A GitButler repo whose target is the local trunk, one commit ahead of main.
+use_trunk_target() {
+  in_clone config gitbutler.project.targetRef refs/heads/trunk
+  in_clone switch -q -c trunk
+  in_clone commit -q --allow-empty -m "Landed"
+  in_clone switch -q main
+}
+
+has_local_branch() {
+  in_clone show-ref -q --verify "refs/heads/$1" && echo "$1" || echo "no $1"
+}
+
+origin_ref() {
+  git -C "$WORK/remote.git" rev-parse -q --verify "refs/heads/$1" || echo "no $1"
 }
 
 branches_like() {
