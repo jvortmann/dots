@@ -360,6 +360,31 @@ function test_a_lost_terminal_that_ran_nvim_with_no_session_file_runs_its_comman
   assert_same "nvim notes.md" "$(logged '^nvim ')"
 }
 
+# The tab-bar mod gives the deltoids terminal this label when it opens it.
+function test_a_lost_terminal_that_ran_deltoids_starts_deltoids_again() {
+  lost_terminal_with_labels '{"restore.cmd": "deltoids"}'
+  reported deltoids
+
+  assert_same "deltoids" "$(logged '^deltoids')"
+}
+
+# Without its label, the next loss of the terminal would not start deltoids again.
+function test_a_restarted_deltoids_keeps_its_label() {
+  lost_terminal_with_labels '{"restore.cmd": "deltoids"}'
+  reported deltoids
+
+  assert_same "get t7 --json" "$(grep -v '^deltoids' "$LOG")"
+}
+
+# When deltoids ends, its terminal ends. Deltoids took the process of the shell,
+# so no shell stays in the pane, as before the loss.
+function test_a_restarted_deltoids_takes_the_place_of_the_shell() {
+  lost_terminal_with_labels '{"restore.cmd": "deltoids"}'
+  reported deltoids
+
+  assert_same "$("$TMUX_BIN" -L "$SERVER" display -p '#{pane_pid}')" "$(cat "$HOME_DIR/deltoids.pid")"
+}
+
 function test_a_terminal_with_no_labels_stays_a_shell() {
   lost_terminal_with_labels '{}'
 
@@ -523,7 +548,9 @@ read_to_end() {
 # Starts zsh in a tmux pane as Herdr starts the shell of a lost terminal: a
 # login shell with the id t7, where the fake hc gives the labels $1. The zshrc
 # loads the plugin before PATH holds the programs, as mise loads after it. The
-# fake pi and nvim log their arguments, report and end. SHELL_FLAGS replaces -l.
+# fake pi and nvim log their arguments, report and end. The fake deltoids logs
+# its name and writes its process id, reports and stays. SHELL_FLAGS replaces
+# -l.
 lost_terminal_with_labels() {
   printf '{"labels": %s}\n' "$1" > "$HOME_DIR/terminal.json"
   fake_hc "[ \"\$1\" = get ] && cat $(printf %q "$HOME_DIR/terminal.json")"
@@ -531,6 +558,8 @@ lost_terminal_with_labels() {
     fake_program "$BIN" "$program" "echo \"$program \$*\" >> $(printf %q "$LOG")"$'\n'"$FAKE_REPORT"
     listen_to "$program"
   done
+  fake_program "$BIN" deltoids "echo deltoids >> $(printf %q "$LOG")"$'\n'"echo \$\$ > $(printf %q "$HOME_DIR/deltoids.pid")"$'\n'"$FAKE_REPORT"$'\n'"$FAKE_STAY"
+  listen_to deltoids
   listen_to hc
   printf 'source %q\npath=(%q $path)\nalias v=nvim\nPS1="%%%% "\n' "$PLUGIN" "$BIN" > "$HOME_DIR/.zshrc"
   start_shell "${SHELL_FLAGS--l}"

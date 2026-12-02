@@ -82,6 +82,12 @@ TRAPTERM() {
 # restore.cmd: pi continues the last session, and nvim runs the typed line. The
 # shell removes the labels before it runs the line, so a program that fails at
 # once does not start again in the next shell.
+#
+# The tab-bar mod sets restore.cmd=deltoids on the deltoids terminal that it
+# opens. That terminal runs only deltoids, so the shell replaces itself with
+# deltoids. Unlike the other programs, deltoids keeps the label for the next
+# loss. When deltoids ends, the terminal ends, as before the loss. If deltoids
+# cannot start, the terminal also ends.
 _herdr_restore_relaunch() {
   add-zle-hook-widget -d line-init _herdr_restore_relaunch
   local -a labels=("${(@0)$($HOME/.local/bin/hc get $HC_TERMINAL_ID --json 2> /dev/null |
@@ -95,6 +101,11 @@ _herdr_restore_relaunch() {
     case ${${(Az)cmd}[1]} in
       (pi) BUFFER="pi --continue" ;;
       ($~_herdr_restore_nvim) BUFFER=$cmd ;;
+      (deltoids)
+        BUFFER="exec deltoids"
+        zle .accept-line
+        return
+        ;;
       (*) return ;;
     esac
   fi

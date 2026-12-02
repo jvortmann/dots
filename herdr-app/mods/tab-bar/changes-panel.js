@@ -25,8 +25,10 @@ async function openOrFocus(app, { root, on, program }) {
     app.run("pane.focus", { pane: split.pane });
   }
   // deltoids and its shell start with no pane, so that the window shows their
-  // two panes in the same frame.
-  const deltoids = await start(app, on, ["--no-parent", "--no-notify", "--cwd", root, "--", program]);
+  // two panes in the same frame. After a restart, Herdr gives a kept terminal a
+  // shell. The label tells that shell to run deltoids again
+  // (zsh/conf/plugins/herdr-restore.zsh).
+  const deltoids = await start(app, on, ["--no-parent", "--no-notify", "--label", "restore.cmd=deltoids", "--cwd", root, "--", program]);
   const { shell, pane } = await keepRight(app, deltoids, root, on);
   app.run("pane.rename", { pane, name: PANE });
   await keepUnder(app, pane, shell);

@@ -81,7 +81,7 @@ test("a click on Changes in a repo starts deltoids at the git root of the focuse
       'exec ["sh",["-c","exec \\"${SHELL:-/bin/sh}\\" -lic \\"command -v deltoids\\""],{"on":null}]',
       "draw",
       "draw",
-      'exec ["/home/u/.local/bin/hc",["run","--bg","--json","--no-parent","--no-notify","--cwd","/repo","--","/opt/homebrew/bin/deltoids"]]',
+      'exec ["/home/u/.local/bin/hc",["run","--bg","--json","--no-parent","--no-notify","--label","restore.cmd=deltoids","--cwd","/repo","--","/opt/homebrew/bin/deltoids"]]',
       'exec ["/home/u/.local/bin/hc",["run","--bg","--json","--parent","t9","--no-notify","--cwd","/repo"]]',
     ].join("\n"),
   );
@@ -105,7 +105,7 @@ test("a click on Changes with a focused terminal block of another machine opens 
   assert.deepEqual(app.calls.slice(4, 7), [
     'run ["space.select",{"id":"s2"}]',
     'run ["pane.focus",{"pane":"mini/p2"}]',
-    'exec ["/home/u/.local/bin/hc",["run","--bg","--json","--on","mini","--no-parent","--no-notify","--cwd","/srv/repo","--","/opt/homebrew/bin/deltoids"]]',
+    'exec ["/home/u/.local/bin/hc",["run","--bg","--json","--on","mini","--no-parent","--no-notify","--label","restore.cmd=deltoids","--cwd","/srv/repo","--","/opt/homebrew/bin/deltoids"]]',
   ]);
 });
 
@@ -169,7 +169,7 @@ test("the changes command of ctrl-a g in a repo starts deltoids at the git root 
   const app = await drawnIn("/repo/src", { code: 0, stdout: "/repo\n", stderr: "" });
   app.send("changes");
   await new Promise((done) => setImmediate(done));
-  assert.equal(app.calls.includes('exec ["/home/u/.local/bin/hc",["run","--bg","--json","--no-parent","--no-notify","--cwd","/repo","--","/opt/homebrew/bin/deltoids"]]'), true);
+  assert.equal(app.calls.includes('exec ["/home/u/.local/bin/hc",["run","--bg","--json","--no-parent","--no-notify","--label","restore.cmd=deltoids","--cwd","/repo","--","/opt/homebrew/bin/deltoids"]]'), true);
 });
 
 test("the changes command outside git shows how to get the Changes button", async () => {
