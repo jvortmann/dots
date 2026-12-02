@@ -131,6 +131,17 @@ function test_lg_ends_no_commit_row_with_spaces() {
   assert_same "0" "$(in_clone lgt | without_colors | command grep -cE '[0-9a-f]{7}.* $')"
 }
 
+function test_the_aliases_live_in_their_own_file_and_resolve_as_before_the_move() {
+  assert_same "$(< "$ROOT/tests/git/config_aliases.txt")" \
+    "$(GIT_CONFIG_NOSYSTEM=1 in_clone config --get-regexp '^alias\.')"
+  assert_same "" "$(git config --file "$CONFIG" --no-includes --get-regexp '^alias\.')"
+}
+
+function test_the_move_of_the_aliases_keeps_every_other_setting_in_its_order() {
+  assert_same "$(< "$ROOT/tests/git/config_settings.txt")" \
+    "$(git config --file "$CONFIG" --no-includes --list | command grep -v '^include\.path=alias$')"
+}
+
 function test_px_pushes_as_git_push_does_with_its_arguments_when_the_target_is_not_trunk() {
   in_clone branch -q feature
   in_clone commit -q --allow-empty -m "Not pushed"
