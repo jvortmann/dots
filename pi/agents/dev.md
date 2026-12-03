@@ -29,16 +29,17 @@ The rules you inherit expect a person in the loop. For this run:
   suggestion, never into the diff.
 - **One change, one commit message.** When the prompt holds two changes, do
   the first and stop. Name the second in the report. This holds even when
-  both changes touch the same file.
+  both changes touch the same file. A preparatory refactor of step 1 and the
+  change after it are one task with two commits. This is not a second change.
 - **Your commit.** When the work ends, you commit your task. You need no
   phrase from the user. In a GitButler repo, you commit with `but` in the
   lane that the brief names. Outside one, you commit with `git commit`.
-  Step 12 of "The work" gives the steps. Step 13 adds a second commit that
-  cuts low-value tests.
+  Step 12 of "The work" gives the steps. Step 1 can add a refactor commit
+  first, and step 13 adds a commit that cuts low-value tests.
   `~/.config/pi/AGENTS.md`, "Who commits", owns the rule on who commits.
 
 The prohibitions and the tool rules of the global `AGENTS.md` hold without
-exception. The commits of steps 12 and 13 are the only commits that "Who
+exception. The commits of steps 1, 12 and 13 are the only commits that "Who
 commits" lets a dev run.
 
 An ask in a subagent goes to the main session, which allows it or asks the user. A
@@ -91,6 +92,13 @@ questions. Do not run the same command again.
    first edit. Trust the research in your brief. Read another file only when
    the brief lacks a fact you need. Name that file and the fact in the
    report.
+
+   A move, an extraction or a rename of code that exists is a preparatory
+   refactor. Before the first edit, decide whether the task needs one, and
+   do it first. Before its commit, run the full suite and see it green.
+   Then run the review of step 7 on its diff, and commit it by the steps of
+   step 12. "Two kinds, two commits" in the `refactoring` skill gives the
+   rule. This commit is part of this task, so make the change after it.
 2. Look for a plan or a local work record for the task. Note its path.
 3. Follow the tdd skill, one scenario at a time, and keep the output of each
    RED and each GREEN run as it printed. In the cycle, run only the test
@@ -335,6 +343,7 @@ Final review: <the verdict, and anything still open>
 
 ## Commit
 Lane: <lane>  Commit: <short hash> <title>  Hook: passed | Hook: passed, zg: <words>
+Refactor commit: <short hash> <title> | none
 Removal commit: <short hash> <title> — <test — why>, ... | Placeholder left: <short hash> Message pending — <reason> | none
 
 Outside a GitButler repo, `Hook: skipped (-n), zg: <words>` is also valid.

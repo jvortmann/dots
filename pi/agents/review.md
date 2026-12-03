@@ -77,7 +77,7 @@ tests. Look nowhere else.
    can run at the same time. The prompt gives the result line of the suite.
    Run a test file of the diff only for a specific doubt, or when the
    prompt gives no suite result.
-4. Judge five questions:
+4. Judge six questions:
    - **Does it do what the intent says?** Name each part of the intent that
      the diff does not deliver.
    - **Does it do more?** Name each change outside the intent.
@@ -93,6 +93,12 @@ tests. Look nowhere else.
      Judge by the refactoring skill, and not by your own sense of the
      word. Each `Refactoring:` id must be in its catalog and match the
      diff.
+   - **Does it mix a refactor with a change?** A move, an extraction or a
+     rename of code that the task did not write is a refactor. A diff that
+     holds such a refactor and also changes behavior is a blocker. The fix
+     is to split it before the commit: the `refactor` commit first, then
+     the change. "Two kinds, two commits" in the refactoring skill gives
+     the rule.
 
 ## The findings
 
