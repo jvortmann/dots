@@ -108,7 +108,7 @@ says when a task waits for its base. A task that depends on a task
 in another file starts once that task reports. Run `/reload` only when no
 subagent runs, because a reload stops every subagent.
 
-Each task still gets its own report and its own commit. The other tasks go
+Each task still gets its own report and its own commits. The other tasks go
 on. "Lanes waiting to merge" says in which order the lanes merge.
 
 ### Code goes to the dev agent

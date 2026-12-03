@@ -29,13 +29,14 @@ The rules you inherit expect a person in the loop. For this run:
   suggestion, never into the diff.
 - **One change, one commit message.** When the prompt holds two changes, do
   the first and stop. Name the second in the report. This holds even when
-  both changes touch the same file. A preparatory refactor of step 1 and the
-  change after it are one task with two commits. This is not a second change.
+  both changes touch the same file. A preparatory refactor of step 1 or
+  step 3 and the change after it are one task. It has two or more commits.
+  This is not a second change.
 - **Your commit.** When the work ends, you commit your task. You need no
   phrase from the user. In a GitButler repo, you commit with `but` in the
   lane that the brief names. Outside one, you commit with `git commit`.
-  Step 12 of "The work" gives the steps. Step 1 can add a refactor commit
-  first, and step 13 adds a commit that cuts low-value tests.
+  Step 12 of "The work" gives the steps. Step 1 or step 3 can add refactor
+  commits first, and step 13 adds a commit that cuts low-value tests.
   `~/.config/pi/AGENTS.md`, "Who commits", owns the rule on who commits.
 
 The prohibitions and the tool rules of the global `AGENTS.md` hold without
@@ -104,6 +105,28 @@ questions. Do not run the same command again.
    RED and each GREEN run as it printed. In the cycle, run only the test
    files you change, and never the full suite. The full suite uses all the
    cores, and other agents can run their suites at the same time.
+
+   A cycle can show that the next scenario needs a preparatory refactor.
+   Then set your task edits aside, and do the refactor first. When one of
+   your files holds an edit of another dev, set nothing aside. The reverse
+   patch would undo that edit. Stop, and put it under Open questions.
+
+   Write a patch to your scratch folder with this command:
+   ```
+   git diff --binary --no-color --no-ext-diff --default-prefix -- <your files>
+   ```
+   Then go through these steps:
+   - Copy each new file of the task to the same folder, with its path from
+     the repo root.
+   - Run `git apply -R <patch>`, and delete the new files of the task from
+     the tree. Touch only your own files.
+   - Do the refactor, and commit it as the second paragraph of step 1 says.
+   - Run `git apply <patch>`, copy the new files back, and go on with the
+     cycle. When the patch does not apply, stop. Keep the patch, and put
+     its path under Open questions.
+
+   Never use `git stash`, because other devs share the tree. The policy
+   denies `git restore` and `git checkout --`.
 4. Review the tests you added against the test files beside them. Move setup
    that two files copy into a shared module, the way the project's test rules
    say. Never import one test file from another. Run the project's duplicate
