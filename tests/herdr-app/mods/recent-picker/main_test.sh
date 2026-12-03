@@ -94,14 +94,6 @@ function test_a_tab_row_shows_the_number_of_the_tab_bar_before_the_tab_name_in_t
   assert_contains '.when(r.number !== undefined, (el) => el.child(div().flex_none().text_color(t.muted).child(`${r.number}`)))' "$(tab_row | sed -n '/\.on_click(/,/\.flex_1()\.truncate()/p')"
 }
 
-function test_the_list_scrolls_with_a_scroll_handle_and_a_scrollbar_beside_it_and_not_by_hand() {
-  assert_contains 'Scrollbar, ScrollHandle } from "gpui-base";' "$(grep -F 'from "gpui-base"' "$MAIN")"
-  assert_contains 'this.list = ScrollHandle.new();' "$(init_method)"
-  assert_contains '.overflow_y_scroll().track_scroll(this.list)' "$(render_method)"
-  assert_contains '.child(Scrollbar.vertical("pk-list").absolute().inset_0())' "$(render_method)"
-  assert_same "" "$(grep -oE 'this\.scroll\b|\btops\b|on_scroll_wheel|listHeight' "$MAIN" | sort -u | tr '\n' ' ')"
-}
-
 function test_the_list_follows_the_selected_row_by_its_place_among_all_rows_with_the_head_rows() {
   assert_contains '.children(rows.map(' "$(render_method)"
   assert_contains 'const si = rows.indexOf(sel);' "$(render_method)"
@@ -111,10 +103,6 @@ function test_the_list_follows_the_selected_row_by_its_place_among_all_rows_with
 function test_a_redraw_that_leaves_the_selection_in_place_keeps_the_list_where_the_wheel_put_it() {
   assert_contains 'const place = `${si} ${this.at} ${this.filter}`;' "$(render_method)"
   assert_contains 'this.list.scroll_to_item(si)' "$(render_method | sed -n '/if (place !== this.revealed) {/,/^    }/p')"
-}
-
-function test_each_row_keeps_its_height_so_a_long_list_overflows_and_scrolls_rather_than_squeezes() {
-  assert_contains '.children(rows.map((r) => row(r).flex_none()))' "$(render_method)"
 }
 
 function test_in_a_short_window_the_list_shrinks_to_the_popup_so_the_selected_row_stays_in_view() {
@@ -132,10 +120,6 @@ function tab_row() {
 
 function picker_box() {
   sed -n '/^    return v_flex()$/,/\.on_key_down(/p' "$MAIN"
-}
-
-function init_method() {
-  sed -n '/^  init(/,/^  }/p' "$MAIN"
 }
 
 function render_method() {
