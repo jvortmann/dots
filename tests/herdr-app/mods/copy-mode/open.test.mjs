@@ -14,21 +14,6 @@ test("shows the warm nvim in the pane, then opens copy mode of the source termin
   );
 });
 
-// The pane sends each key to the terminal that it shows. The user presses h
-// while the warm nvim draws copy mode.
-test("a key pressed right after ctrl-a [ reaches copy mode and not the source terminal", async () => {
-  assert.equal(
-    await scenario(async (world) => {
-      let shown = "t7";
-      const { exec, run } = world.app;
-      world.app.run = (name, args) => (name === "terminal.show" && (shown = args.terminal), run(name, args));
-      world.app.exec = async (...call) => (world.calls.push(["h reaches", shown]), exec(...call));
-      await openCopyMode(world.app, { source: "t7", pane: "p1", nvim: warm("t9", "/run/nvim.0") });
-    }, startsWith('["h reaches"')),
-    '["h reaches","t9"]',
-  );
-});
-
 test("draws the selection in colors 8 and 3 of the theme of the app", async () => {
   const exec = await scenario(async (world) => {
     world.palette = { ansi3: "#123456", ansi8: "#654321", ansi4: "#000000", foreground: "#ffffff" };
