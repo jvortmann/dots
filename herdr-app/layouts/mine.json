@@ -6,6 +6,7 @@
   "traffic_lights": [-100, -100],
   "background": "canvas",
   "divider": { "width": 1, "color": "border" },
+  "link_handlers": ["open-in-nvim"],
   "children": [
     {
       "id": "sidebar",

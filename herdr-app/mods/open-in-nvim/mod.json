@@ -1,0 +1,1 @@
+{ "place": "none", "title": "Open in nvim", "link_handlers": [{ "kind": "file", "pattern": "." }] }
