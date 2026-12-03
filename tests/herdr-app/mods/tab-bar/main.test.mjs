@@ -13,7 +13,8 @@ const herdr = `
   export const exec = record("exec");
   export const run = record("run");
   export const notify = record("notify");
-  export const checking = () => true;
+  export const setBadge = record("setBadge");
+  export const checking = () => app()?.checking ?? true;
   export const props = () => app()?.props ?? null;
   ${NEXT_COMMAND}
   export const spaces = () => app().spaces ?? [], panes = () => app().panes ?? [], focused = () => app().focused ?? null;
@@ -184,14 +185,69 @@ test("the changes command outside git shows how to get the Changes button", asyn
 });
 
 test("the agent list in the popup shows the time since each agent changed state", () => {
-  const agent = { address: "t1", status: "working", since: Date.now() - 5 * 60000 - 1000, space_name: "dots", tab_name: "1", program: { name: "pi", icon: null } };
-  globalThis.app = { commands: [], calls: [], ids: [], clicks: {}, colored: [], drawn: [], waiting: () => {}, agents: [agent], props: { popup: "agents", height: 300 } };
+  const app = listDrawn({ address: "t1", status: "working", since: Date.now() - 5 * 60000 - 1000, space_name: "dots", tab_name: "1" });
+  assert.equal(app.drawn.map(String).some((cell) => cell.endsWith('.child("5m")')), true);
+});
+
+test("the Dock icon shows how many agents need you", () => {
+  assert.deepEqual(badgesOf([BLOCKED, WORKING]), ['setBadge ["1"]']);
+});
+
+test("the Dock icon drops its count once no agent needs you", () => {
+  assert.deepEqual(badgesOf([BLOCKED], [WORKING]), ['setBadge ["1"]', "setBadge [null]"]);
+});
+
+test("the bar sets the count of the Dock icon only when the count changes", () => {
+  assert.deepEqual(badgesOf([BLOCKED], [BLOCKED, WORKING], [BLOCKED]), ['setBadge ["1"]']);
+});
+
+test("a new bar clears the count that an earlier bar left on the Dock icon", () => {
+  assert.deepEqual(badgesOf([WORKING]), ["setBadge [null]"]);
+});
+
+test("a check of the mod sets no count on the Dock icon", () => {
+  assert.deepEqual(badgesOf({ checking: true }, [BLOCKED]), []);
+});
+
+test("the agent list in the popup sets no count on the Dock icon", () => {
+  const app = listDrawn(WORKING, { checking: false });
+  assert.deepEqual(app.calls.filter((call) => call.startsWith("setBadge")), []);
+});
+
+const BLOCKED = { address: "t1", status: "blocked" };
+const WORKING = { address: "t2", status: "working" };
+
+// Draws the agent list of the popup with one agent. It gives the app with the
+// calls and the cells.
+function listDrawn(agent, more = {}) {
+  globalThis.app = { commands: [], calls: [], ids: [], clicks: {}, colored: [], drawn: [], waiting: () => {}, agents: [{ program: { name: "pi", icon: null }, ...agent }], props: { popup: "agents", height: 300 }, ...more };
   const cx = { spawn: () => {}, timer: { after: () => {}, every: () => {} }, focus_handle: () => ({}), notify: () => {} };
   const list = new TabBar();
   list.init({}, cx);
   list.render(cx);
-  assert.equal(globalThis.app.drawn.map(String).some((cell) => cell.endsWith('.child("5m")')), true);
-});
+  return globalThis.app;
+}
+
+// Draws the bar once for each list of agents, as the app does when the agents
+// change. It gives each setBadge call of the bar.
+function badgesOf(...lists) {
+  const { checking = false } = Array.isArray(lists[0]) ? {} : lists.shift();
+  globalThis.app = {
+    checking, commands: [], calls: [], ids: [], clicks: {}, colored: [], waiting: () => {},
+    exec: () => Promise.resolve({ code: 1, stdout: "", stderr: "" }),
+    spaces: [{ id: "s1", name: "dots", active: true, machine: null, folder: "/home", tabs: [{ id: "t1", index: 1, name: "1", named: false, active: true }] }],
+    panes: [{ pane: "p1", tab: "t1", terminal: "t1a", cwd: "/tmp", focused: true }],
+    focused: { space: "s1", tab: "t1", pane: "p1", cwd: "/tmp" },
+  };
+  const cx = { spawn: () => {}, timer: { after: () => {} }, notify: () => {} };
+  const bar = new TabBar();
+  bar.init({}, cx);
+  for (const list of lists) {
+    globalThis.app.agents = list;
+    bar.render(cx);
+  }
+  return globalThis.app.calls.filter((call) => call.startsWith("setBadge"));
+}
 
 // Draws the bar with the focused pane in the folder. It draws the bar again
 // after git gives the result. It gives the app with the calls and the elements.

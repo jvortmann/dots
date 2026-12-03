@@ -3,7 +3,8 @@
 // idle, then the agents that need you, the Changes button, the machine label and
 // the time. A click on the count opens the agent list above it, and so does alt-a
 // (tab-bar.agents). A click on the Changes button opens or focuses deltoids, and
-// so does ctrl-a g (tab-bar.changes).
+// so does ctrl-a g (tab-bar.changes). The Dock icon of the app shows how many
+// agents need you.
 // In the open list, alt-a closes it: keys.json runs overlay.close for mod:tab-bar,
 // because the list has the keyboard. Typed text searches the list, ctrl-j and
 // ctrl-k move like the arrows, and Tab and shift-Tab change the filter tab. Esc
@@ -46,7 +47,7 @@
 
 import { View, div, svg } from "gpui-kit";
 import { h_flex, v_flex, InputState } from "gpui-base";
-import { spaces, panes, focused, agents, terminals, run, theme, openOverlay, closeOverlay, props, window as win, shared, setShared, nextCommand, notify, exec, hc, checking, appHome, home, readTextFile, writeTextFile, settings } from "herdr";
+import { spaces, panes, focused, agents, terminals, run, theme, openOverlay, closeOverlay, props, window as win, shared, setShared, nextCommand, notify, exec, hc, checking, setBadge, appHome, home, readTextFile, writeTextFile, settings } from "herdr";
 import { tabText } from "./label.js";
 import { agentHead, agentRows, ROW, HEAD } from "./agent-list.js";
 import { filterRows, filterCounts, nextFilter, pickedFilter, filterOfCommand, rowOf } from "./search.js";
@@ -466,6 +467,17 @@ export default class TerminalsBar extends View {
     });
   }
 
+  // The last call of setBadge wins, and the badge is gone after a restart of
+  // the app. So the bar sets it at its first draw and then only when the count
+  // changes. The list copy and a check of the mod do not set it.
+  showNeeds(list) {
+    const needs = list.filter((a) => a.status === "blocked").length;
+    const badge = needs ? String(needs) : null;
+    if (checking() || badge === this.badge) return;
+    this.badge = badge;
+    setBadge(badge);
+  }
+
   render(cx) {
     if (this.listing) return this.renderList();
     for (const drawn of this.draws.splice(0)) drawn();
@@ -475,12 +487,13 @@ export default class TerminalsBar extends View {
     const t = theme();
     this.paintPi(cx, t.ansi13);
     const C = colors(t);
+    const list = agents();
+    this.showNeeds(list);
     const space = spaces().find((p) => p.active);
     if (!space) return div();
     const all = panes();
     const w = win() ?? {};
     const records = terminals();
-    const list = agents();
     const place = this.deltoidsPlace(all);
 
     const tab = (c) => {
