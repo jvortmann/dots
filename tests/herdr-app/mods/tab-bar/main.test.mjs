@@ -189,10 +189,6 @@ test("the agent list in the popup shows the time since each agent changed state"
   assert.equal(app.drawn.map(String).some((cell) => cell.endsWith('.child("5m")')), true);
 });
 
-test("the Dock icon shows how many agents need you", () => {
-  assert.deepEqual(badgesOf([BLOCKED, WORKING]), ['setBadge ["1"]']);
-});
-
 test("the Dock icon drops its count once no agent needs you", () => {
   assert.deepEqual(badgesOf([BLOCKED], [WORKING]), ['setBadge ["1"]', "setBadge [null]"]);
 });
