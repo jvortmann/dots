@@ -1,1 +1,7 @@
-{ "place": "none", "title": "Copy mode" }
+{
+  "place": "none",
+  "title": "Copy mode",
+  "palette": [
+    { "title": "Copy mode", "command": "copy-mode.open", "group": "Terminal", "words": "scrollback select text tmux nvim" }
+  ]
+}

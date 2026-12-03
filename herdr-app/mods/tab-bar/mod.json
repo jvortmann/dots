@@ -1,1 +1,11 @@
-{ "place": "none", "title": "Tab bar", "cloned_from": { "name": "terminals-bar", "version": "0.1.16" } }
+{
+  "place": "none",
+  "title": "Tab bar",
+  "cloned_from": { "name": "terminals-bar", "version": "0.1.16" },
+  "palette": [
+    { "title": "Back to last tab", "command": "tab-bar.last-tab", "group": "Tab", "words": "previous recent toggle tmux" },
+    { "title": "Show changes", "command": "tab-bar.changes", "group": "Pane", "words": "deltoids git diff review" },
+    { "title": "Go to agent…", "command": "tab-bar.agents", "group": "Agent", "words": "agents list status needs you blocked working done" },
+    { "title": "Swap light and dark theme", "command": "tab-bar.swap-theme", "group": "App", "words": "theme look color appearance" }
+  ]
+}

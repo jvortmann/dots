@@ -1,1 +1,9 @@
-{ "place": "none", "title": "Recent picker", "overlay": { "kind": "popup", "at": "top", "offset": 40, "width": 640, "height": 0.8 }, "cloned_from": { "name": "picker", "version": "0.1.16" } }
+{
+  "place": "none",
+  "title": "Recent picker",
+  "overlay": { "kind": "popup", "at": "top", "offset": 40, "width": 640, "height": 0.8 },
+  "cloned_from": { "name": "picker", "version": "0.1.16" },
+  "palette": [
+    { "title": "Go to recent space or tab…", "command": "mod.open", "args": { "name": "recent-picker" }, "group": "Tab", "words": "switch jump find picker agent" }
+  ]
+}
