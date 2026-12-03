@@ -39,15 +39,15 @@
 // Each tab keeps its number, as in tmux: the bar numbers each new tab and moves
 // it into number order, and select-N selects by number.
 //
-// The agent list shows the subagents of each agent under it, from the child
-// records. Only the open list reads them, with `hc get` every 2 seconds,
-// because terminals() and agents() do not carry them. It keeps them in shared
-// state, so that the bar can size the list. A popup cannot change its size, so
-// the list opens again in place when its height changes.
+// The agent list shows the subagents of each agent under it. It reads the
+// child records (OSC 7501) from terminals()[].records. A change of records
+// draws the list again, because the app renders a view that reads terminals()
+// again. A popup cannot change its size, so the list opens again in place when
+// its height changes.
 
 import { View, div, svg } from "gpui-kit";
 import { h_flex, v_flex, InputState } from "gpui-base";
-import { spaces, panes, focused, agents, terminals, run, theme, openOverlay, closeOverlay, props, window as win, shared, setShared, nextCommand, notify, exec, hc, checking, setBadge, appHome, home, readTextFile, writeTextFile, settings } from "herdr";
+import { spaces, panes, focused, agents, terminals, run, theme, openOverlay, closeOverlay, props, window as win, shared, setShared, nextCommand, notify, exec, checking, setBadge, appHome, home, readTextFile, writeTextFile, settings } from "herdr";
 import { tabText } from "./label.js";
 import { agentHead, agentRows, ROW, HEAD } from "./agent-list.js";
 import { filterRows, filterCounts, nextFilter, pickedFilter, filterOfCommand, rowOf } from "./search.js";
@@ -66,7 +66,6 @@ const HISTORY = "tab-bar.tab-history";
 const NUMBERS = "tab-bar.tab-numbers";
 const SPACES = "tab-bar.space-history";
 const AGENTS = "tab-bar.agent-history";
-const RECORDS = "tab-bar.agent-records";
 const COUNT_AT = "tab-bar.count-at";
 const LIST_WIDTH = 400;
 
@@ -141,13 +140,9 @@ function listHeight(count) {
   return 8 + HEAD + Math.min(Math.max(count, 1), 12) * ROW;
 }
 
-// The child records of a terminal, as OSC 7501 reports them.
-async function recordsOf(address) {
-  try {
-    return JSON.parse((await hc(["get", address, "--json"])).stdout).records ?? {};
-  } catch {
-    return {};
-  }
+// The child records of each terminal, as OSC 7501 reports them.
+function childRecords() {
+  return Object.fromEntries(terminals().map((t) => [t.address, t.records ?? {}]));
 }
 
 function windowButton(C, id, icon, command) {
@@ -218,7 +213,6 @@ export default class TerminalsBar extends View {
   initList(cx) {
     this.listing = true;
     this.chosen = props().chosen ?? 0;
-    this.records = shared(RECORDS) ?? {};
     this.query = props().query ?? "";
     this.filter = props().filter ?? "all";
     this.prefer = props().prefer ?? null;
@@ -234,36 +228,16 @@ export default class TerminalsBar extends View {
         if (wanted) this.pickFilter(pickedFilter(this.filter, wanted), cx);
       }
     });
-    if (!checking()) cx.timer.every(2000, (cx) => this.readRecords(cx));
-    if (!checking()) this.readRecords(cx);
-  }
-
-  readRecords(cx) {
-    if (this.reading) return;
-    this.reading = true;
-    cx.spawn(async (cx) => {
-      const records = Object.fromEntries(await Promise.all(agents().map(async (a) => [a.address, await recordsOf(a.address)])));
-      this.records = records;
-      if (JSON.stringify(records) !== JSON.stringify(shared(RECORDS))) setShared(RECORDS, records);
-      const { anchor, height, overlay } = props();
-      const count = agentList(agents(), records).length;
-      if (anchor && listHeight(count) !== height) {
-        closeOverlay(overlay);
-        openList(anchor, count, this.chosen, { query: this.query, filter: this.filter, prefer: this.prefer });
-        return;
-      }
-      this.reading = false;
-      cx.notify();
-    });
   }
 
   allRows() {
-    return agentList(agents(), this.records, Date.now(), shared(AGENTS) ?? []);
+    return agentList(agents(), childRecords(), Date.now(), shared(AGENTS) ?? []);
   }
 
   renderList() {
     const t = theme();
     const all = this.allRows();
+    this.fitHeight(all.length);
     const rows = filterRows(all, this.filter, this.query);
     return v_flex()
       .id("tm-agent-list")
@@ -273,6 +247,14 @@ export default class TerminalsBar extends View {
       .on_key_down((e, cx) => this.listKeyDown(e, rows, cx))
       .child(agentHead(t, this.input, this.filter, filterCounts(all, this.query), (f, cx) => this.pickFilter(f, cx)))
       .child(agentRows(t, rows, Math.min(this.chosen, rows.length - 1), (a) => this.goTo(a), all.length ? "No matches" : "No agents").h(props().height - HEAD));
+  }
+
+  fitHeight(count) {
+    const { anchor, height, overlay } = props();
+    if (!anchor || this.refitted || listHeight(count) === height) return;
+    this.refitted = true;
+    closeOverlay(overlay);
+    openList(anchor, count, this.chosen, { query: this.query, filter: this.filter, prefer: this.prefer });
   }
 
   pickFilter(filter, cx) {
@@ -397,7 +379,7 @@ export default class TerminalsBar extends View {
   openAgents() {
     const at = shared(COUNT_AT);
     const { width, height } = window.viewport_size();
-    const rows = agentList(agents(), shared(RECORDS) ?? {}, 0, shared(AGENTS) ?? []);
+    const rows = agentList(agents(), childRecords(), 0, shared(AGENTS) ?? []);
     const chosen = openingRow(rows);
     openList(at && { x: width - at.right - LIST_WIDTH, bottom: height - at.bottom - 6 }, rows.length, chosen, { prefer: rows[chosen]?.key ?? null });
   }
