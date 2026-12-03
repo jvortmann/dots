@@ -14,6 +14,7 @@ const herdr = `
   };
   export const run = (...args) => { record("run")(...args); return null; };
   export const panes = () => [{ pane: "p1", terminal: "t1", tab: "w1" }, { pane: "p2", terminal: "t2", tab: "w1" }];
+  export const spaces = () => [{ id: "s1", tabs: [{ id: "w1" }] }];
   export const terminals = () => [{ address: "t1", labels: {} }, { address: "t2", labels: app().server ? { "nvim.server": app().server } : {} }];
 `;
 fakeModules({ herdr });

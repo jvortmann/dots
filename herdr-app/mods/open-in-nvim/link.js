@@ -4,11 +4,11 @@
 // A stopped nvim keeps its label, and a send to it does not end. So the send
 // stops after one second, and the file opens in a new pane.
 
-import { exec, panes, run, terminals } from "herdr";
+import { exec, panes, run, spaces, terminals } from "herdr";
 import { open } from "./open.js";
 
 export async function handleLink({ link, source }) {
-  const step = open(link, source, panes(), terminals());
+  const step = open(link, source, panes(), terminals(), spaces());
   if (!step) return "pass";
   const type = await exec("/usr/bin/file", ["--brief", "--mime", step.file]);
   if (!/charset=(?!binary)|^inode\/x-empty/.test(type.stdout)) return "pass";
