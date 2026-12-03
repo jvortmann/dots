@@ -62,7 +62,8 @@
                   "focus": { "width": 1, "color": "accent" },
                   "radius": 0,
                   "gap": 1,
-                  "lone": true
+                  "lone": true,
+                  "veil": 0.6
                 }
               }
             },
