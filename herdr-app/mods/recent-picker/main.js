@@ -10,8 +10,8 @@
 // - The colors come from the theme only.
 
 import { View, div, svg } from "gpui-kit";
-import { v_flex, h_flex, InputState, Input } from "gpui-base";
-import { agents, panes, spaces, terminals, run, hc, theme, settings, props, closeOverlay, openOverlay, shared, setShared } from "herdr";
+import { v_flex, h_flex, InputState, Input, Scrollbar, ScrollHandle } from "gpui-base";
+import { agents, panes, spaces, terminals, run, hc, theme, props, closeOverlay, openOverlay, shared, setShared } from "herdr";
 import { recentSpaces, openingTab } from "./order.js";
 import { alpha } from "./alpha.js";
 import { programIcon } from "./program-icon.js";
@@ -58,7 +58,7 @@ export default class Picker extends View {
     this.input.focus();
     cx.timer.after(600, () => this.input.focus());
     this.at = null;
-    this.scroll = 0;
+    this.list = ScrollHandle.new();
     this.machines = [];
     this.handle = cx.focus_handle();
     cx.spawn(async (cx) => {
@@ -126,28 +126,14 @@ export default class Picker extends View {
     }
     this.at = Math.min(this.at, pickable.length - 1);
     const sel = pickable[this.at];
-    // One continuous strip: each row (and the group title before it) at a fixed
-    // y. Scrolling moves the strip only as far as it takes to keep the selected
-    // row in view, so the arrows can't run the selection off the list.
-    const H = { head: 29, new: 36, ctx: 32, space: 32 };
-    const tops = [];
-    let y = 0;
-    rows.forEach((r) => { tops.push(y); y += H[r.kind] ?? 32; });
-    const total = y;
-    const height = Math.min(320, this.listHeight ?? 320);
-    const fixed = total > height;
-    const maxScroll = Math.max(0, total - height);
-    this.scroll = Math.max(0, Math.min(this.scroll, maxScroll));
+    // Each row, a group title too, is one child of the list, so the row's index in rows is its child index.
+    // Bring the selected row into view only when it moves, so a redraw does not undo the wheel.
     const si = rows.indexOf(sel);
-    if (si >= 0) {
-      if (tops[si] < this.scroll) this.scroll = tops[si];
-      if (tops[si] + (H[sel.kind] ?? 32) > this.scroll + height) this.scroll = tops[si] + (H[sel.kind] ?? 32) - height;
+    const place = `${si} ${this.at} ${this.filter}`;
+    if (place !== this.revealed) {
+      this.revealed = place;
+      if (si >= 0) this.list.scroll_to_item(si);
     }
-    const place = (el, i) =>
-      fixed
-        ? el.absolute().left(0).right(0).top(tops[i] - this.scroll).bottom(height - (tops[i] + (H[rows[i].kind] ?? 32) - this.scroll))
-        : el;
-    const visible = (i) => !fixed || (tops[i] + (H[rows[i].kind] ?? 32) > this.scroll && tops[i] < this.scroll + height);
 
     const row = (r) => {
       if (r.kind === "head") {
@@ -234,25 +220,11 @@ export default class Picker extends View {
           .child(svg("mods/workspace-chrome/search.svg").size(15).text_color(t.dim))
           .child(Input.new(this.input).flex_1().h_full().text_size(13).text_color(t.foreground)),
       )
+      // overflow_y_scrollbar() under max_h does not scroll, so the bar is a Scrollbar beside a plain scroll area.
       .child(
-        v_flex()
-          .id("pk-list")
-          .on_size_change((size, cx) => {
-            this.listHeight = size.height / settings().zoom;
-            cx.notify();
-          })
-          .h(Math.min(320, total))
-          .min_h(0)
-          .mb(6)
-          .when(fixed, (el) =>
-            el.overflow_hidden().on_scroll_wheel((e, cx) => {
-              this.scroll = Math.max(0, Math.min(this.scroll - e.delta.y, maxScroll));
-              // The selection follows the wheel, so the next frame doesn't scroll back to it.
-              while (this.at < pickable.length - 1 && tops[rows.indexOf(pickable[this.at])] < this.scroll) this.at++;
-              while (this.at > 0 && tops[rows.indexOf(pickable[this.at])] + (H[pickable[this.at].kind] ?? 32) > this.scroll + height) this.at--;
-              cx.notify();
-            }))
-          .children(rows.map((r, i) => (visible(i) ? place(row(r), i) : null)).filter(Boolean)),
+        v_flex().relative().min_h(0).mb(6)
+          .child(v_flex().id("pk-list").max_h(320).min_h(0).overflow_y_scroll().track_scroll(this.list).children(rows.map((r) => row(r).flex_none())))
+          .child(Scrollbar.vertical("pk-list").absolute().inset_0()),
       );
   }
 }
