@@ -187,8 +187,13 @@ Change-type: feature
 See-also: https://example.com/spec
 ```
 
-- **`Work-item-id`** comes from `prepare-commit-msg` on a branch named after a
-  work item. Do not write it by hand, because the hook adds it at commit time.
+- **`Work-item-id`** comes from `prepare-commit-msg` on a branch whose name
+  has a ticket id. Only three name shapes count: `<ticket-id>-<description>`,
+  `<ticket-id>/<description>` and `<developer>/<ticket-id>-<description>`,
+  where the developer folder holds letters, digits, `.`, `_` or `-`. So
+  `JIRA-123-x`, `JIRA-123/x` and `jv/JIRA-123-x` all give `JIRA-123`, but
+  `jv/JIRA-123/x` and `a/b/JIRA-123-x` give none. Do not write it by hand,
+  because the hook adds it at commit time.
   In a GitButler repo the hook does not run. There, step 12 of `dev.md` adds
   it with `add-work-item-id` before the reword.
 - **`Refactoring`** goes on a `refactor` commit, and names the catalog id of

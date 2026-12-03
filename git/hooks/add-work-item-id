@@ -8,7 +8,9 @@ COMMIT_MSG_FILE=$2
 
 # This adds the Work item issue identification as a trailer to the commit message automatically (generic on tool, works with Jira, Github, Linear, etc)
 # For github need to somehow identify it and change the id to #id if that is not in the branch name
-ISSUE=$(echo "$BRANCH" | sed -rn "s#([[:lower:]]+/)?([[:alpha:]]+-[[:digit:]]+)[/-].*#\2#p")
+ID='[[:alpha:]]+-[[:digit:]]+'
+ISSUE=$(echo "$BRANCH" | sed -rn "s#^($ID)[/-].+#\1#p")
+[[ -n "$ISSUE" ]] || ISSUE=$(echo "$BRANCH" | sed -rn "s#^[[:alnum:]._-]+/($ID)-.+#\1#p")
 if [[ -n "$ISSUE" ]]; then
   #git interpret-trailers --in-place --where before --no-divider --trailer "Work-item-action: close|fix|resolve $ISSUE" "$COMMIT_MSG_FILE"
   git interpret-trailers --in-place --where before --no-divider --trailer "Work-item-id: ${ISSUE^^}" "$COMMIT_MSG_FILE"
