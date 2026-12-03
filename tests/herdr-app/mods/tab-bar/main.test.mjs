@@ -23,7 +23,7 @@ const herdr = `
   export const spaces = () => app().spaces ?? [], panes = () => app().panes ?? [], focused = () => app().focused ?? null;
   export const home = () => "/home/u", terminals = () => app().terminals ?? [], settings = () => app().look ?? {};
   export const agents = () => app()?.agents ?? [], theme = () => ({ border: "#073642" }),
-    window = () => null, shared = () => null, setShared = () => {},
+    window = () => null, shared = (key) => app()?.shared?.[key] ?? null, setShared = () => {},
     hc = () => {}, appHome = () => "", readTextFile = () => "", writeTextFile = () => {}, layout = () => null;
 `;
 // Each element records its id in app.ids, and its click in app.clicks under
@@ -41,13 +41,14 @@ const base = `
         if (method === "id") return (name) => { id = name; globalThis.app.ids.push(name); return self; };
         if (method === "on_click") return (click) => { globalThis.app.clicks[id] = click; return self; };
         if (method === "text_color") return () => { globalThis.app.colored.push(id); return self; };
+        if (method === "on_key_down") return (handle) => { globalThis.app.keyDown = handle; return self; };
         return () => self;
       },
     });
     return self;
   };
   export const h_flex = element, v_flex = element, Input = { new: element };
-  export const InputState = { new: () => ({ on: () => {}, focus: () => {}, value: () => "", set_value: () => {} }) };
+  export const InputState = { new: () => ({ on: (name, handle) => { globalThis.app.input = { ...globalThis.app.input, [name]: handle }; }, focus: () => {}, value: () => "", set_value: () => {} }) };
 `;
 fakeModules({ herdr, "gpui-base": base });
 const { default: TabBar } = await importWithFakeKit("../../../../herdr-app/mods/tab-bar/main.js");
@@ -228,6 +229,63 @@ test("a new bar clears the count that an earlier bar left on the Dock icon", () 
 
 test("a check of the mod sets no count on the Dock icon", () => {
   assert.deepEqual(badgesOf({ checking: true }, [BLOCKED]), []);
+});
+
+test("the chosen row of the open agent list follows the agent that gets the focus, so Enter goes to it", () => {
+  const app = listDrawn({ address: "t1", status: "working", focused: true }, { props: { popup: "agents", height: 300, chosen: 1 } });
+  const [first] = app.agents;
+  app.agents = [{ ...first, focused: false }, { ...first, address: "t2", focused: false }, { ...first, address: "t3", focused: true }];
+  app.redraw();
+  app.input.submit();
+  assert.equal(app.calls.at(-1), 'run ["agent.focus",{"terminal":"t3"}]');
+});
+
+test("the chosen row of the open agent list stays on the focused agent when the list sorts it first", () => {
+  const app = listDrawn({ address: "t1", status: "working", focused: true }, { props: { popup: "agents", height: 300, chosen: 1 } });
+  const [first] = app.agents;
+  app.agents = [{ ...first, focused: false }, { ...first, address: "t2", focused: false }, { ...first, address: "t3", focused: true }];
+  app.redraw();
+  app.shared = { "tab-bar.agent-history": ["t3", "t1", "t2"] };
+  app.redraw();
+  app.input.submit();
+  assert.equal(app.calls.at(-1), 'run ["agent.focus",{"terminal":"t3"}]');
+});
+
+test("after the focus moves, the arrows still move the chosen row of the open agent list", () => {
+  const app = listDrawn({ address: "t1", status: "working", focused: true }, { props: { popup: "agents", height: 300, chosen: 1 } });
+  const [first] = app.agents;
+  app.agents = [{ ...first, focused: false }, { ...first, address: "t2", focused: true }, { ...first, address: "t3", focused: false }];
+  app.redraw();
+  app.keyDown({ keystroke: "down" }, { stop_propagation: () => {}, notify: () => {} });
+  app.redraw();
+  app.input.submit();
+  assert.equal(app.calls.at(-1), 'run ["agent.focus",{"terminal":"t3"}]');
+});
+
+test("a filter that hides the agent that got the focus keeps the chosen row of the open agent list", () => {
+  const app = listDrawn({ address: "t1", status: "working", focused: true }, { props: { popup: "agents", height: 300, chosen: 1, prefer: "t2" } });
+  const [first] = app.agents;
+  app.agents = [{ ...first, focused: false }, { ...first, address: "t2", focused: false }, { ...first, address: "t3", status: "idle", focused: true }];
+  app.redraw();
+  app.clicks["tm-filter-working"](null, { notify: () => {} });
+  app.redraw();
+  app.input.submit();
+  assert.equal(app.calls.at(-1), 'run ["agent.focus",{"terminal":"t2"}]');
+});
+
+test("an agent list that opens again at a new height keeps its chosen row on the agent that got the focus", () => {
+  const props = { popup: "agents", anchor: { x: 10, bottom: 500 }, height: 102, chosen: 1, overlay: "o1" };
+  const app = listDrawn({ address: "t1", status: "working", focused: true }, { props });
+  const [first] = app.agents;
+  app.agents = [{ ...first, focused: false }, { ...first, address: "t2", focused: false }, { ...first, address: "t3", focused: true }];
+  app.terminals = [{ address: "t1", records: { "sub/a": { state: "working" } } }];
+  app.redraw();
+  const opened = JSON.parse(app.calls.find((c) => c.startsWith("openOverlay ")).slice("openOverlay ".length))[0].props;
+  const again = listDrawn(first, { agents: app.agents, terminals: app.terminals, props: { ...opened, overlay: "o2" } });
+  again.shared = { "tab-bar.agent-history": ["t3", "t1", "t2"] };
+  again.redraw();
+  again.input.submit();
+  assert.equal(again.calls.at(-1), 'run ["agent.focus",{"terminal":"t3"}]');
 });
 
 test("the agent list in the popup sets no count on the Dock icon", () => {

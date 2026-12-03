@@ -12,7 +12,11 @@
 // alt-l, alt-n, alt-w and alt-d pick All, Needs you, Working and Done, and the
 // key of the active filter goes back to All.
 // The list puts the agents in focus order, the focused agent first, and it opens
-// on the agent focused before. select-agent-N (alt-1..9) goes to agent N in tab
+// on the agent focused before. In the open list, each focus change moves the
+// chosen row to the agent that gets the focus. This includes cmd-] and cmd-[
+// (agent.next and agent.prev). An arrow key moves the chosen row away until the
+// next focus change. While a search or a filter hides that agent, the chosen
+// row stays where it is. Alt-1 to alt-9 (select-agent-N) go to agent N in tab
 // order, which is the number that its row shows.
 //
 // At each draw, the bar gives the app this tab order with setAgentOrder. So cmd-[
@@ -152,6 +156,10 @@ function childRecords() {
   return Object.fromEntries(terminals().map((t) => [t.address, t.records ?? {}]));
 }
 
+function focusedAgent() {
+  return agents().find((a) => a.focused)?.address ?? null;
+}
+
 function windowButton(C, id, icon, command) {
   return own(
     div()
@@ -223,6 +231,8 @@ export default class TerminalsBar extends View {
     this.query = props().query ?? "";
     this.filter = props().filter ?? "all";
     this.prefer = props().prefer ?? null;
+    this.seen = focusedAgent();
+    this.follow = props().follow ?? null;
     this.input = InputState.new({ placeholder: "Search agents", value: this.query });
     this.input.on("change", (_e, cx) => this.search(this.input.value(), cx));
     this.input.on("submit", () => this.goChosen());
@@ -244,8 +254,9 @@ export default class TerminalsBar extends View {
   renderList() {
     const t = theme();
     const all = this.allRows();
-    this.fitHeight(all.length);
     const rows = filterRows(all, this.filter, this.query);
+    this.followFocus(rows);
+    this.fitHeight(all.length);
     return v_flex()
       .id("tm-agent-list")
       .size_full()
@@ -256,12 +267,19 @@ export default class TerminalsBar extends View {
       .child(agentRows(t, rows, Math.min(this.chosen, rows.length - 1), (a) => this.goTo(a), all.length ? "No matches" : "No agents").h(props().height - HEAD));
   }
 
+  followFocus(rows) {
+    const now = focusedAgent();
+    if (now !== this.seen) this.follow = now;
+    this.seen = now;
+    if (rows.some((r) => r.key === this.follow)) this.chosen = rowOf(rows, this.follow);
+  }
+
   fitHeight(count) {
     const { anchor, height, overlay } = props();
     if (!anchor || this.refitted || listHeight(count) === height) return;
     this.refitted = true;
     closeOverlay(overlay);
-    openList(anchor, count, this.chosen, { query: this.query, filter: this.filter, prefer: this.prefer });
+    openList(anchor, count, this.chosen, { query: this.query, filter: this.filter, prefer: this.prefer, follow: this.follow });
   }
 
   pickFilter(filter, cx) {
@@ -299,6 +317,7 @@ export default class TerminalsBar extends View {
       if (rows[key.go]) this.goTo(rows[key.go]);
       return;
     }
+    this.follow = null;
     this.chosen = key.chosen;
     cx.notify();
   }
