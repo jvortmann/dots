@@ -3,12 +3,11 @@ import { test } from "node:test";
 import { route } from "../../../../herdr-app/mods/nav/route.js";
 
 test("a key in nvim goes on to nvim so that it moves between its own windows", () => {
-  assert.equal(routeOf("down", focus(), panesWith("nvim")), '{"exec":["/home/me/.local/bin/hc",["keys","t7","ctrl+j"]]}');
+  assert.equal(routeOf("down", focus(), panesWith("nvim")), '{"run":["terminal.send_key",{"keys":"ctrl-j","terminal":"t7"}]}');
 });
 
-// hc keys waits for 3 s of quiet after a key of the person, so a key goes to
-// the server that nvim gives in the label nvim.server. When that send fails,
-// nvim is gone, and the pane moves.
+// A key goes to the server that nvim gives in the label nvim.server. When
+// that send fails, nvim is gone, and the pane moves.
 test("a key in nvim goes to the server that nvim gives in its label", () => {
   assert.equal(
     routeOf("down", focus(), panesWith("nvim"), terminalsWith("/tmp/nv.sock")),
@@ -56,9 +55,9 @@ test("a key moves the pane in its direction while the panes do not list the focu
 
 // Gives, as JSON, what the nav mod does with the command while the focus is
 // the value of focused(), over the panes of panes() and the terminals of
-// terminals() (default: none). The home folder is /home/me.
+// terminals() (default: none).
 function routeOf(command, focused, panes, terminals = []) {
-  return JSON.stringify(route(command, focused, panes, terminals, "/home/me"));
+  return JSON.stringify(route(command, focused, panes, terminals));
 }
 
 // terminals(): terminal t8, and terminal t7 with the label nvim.server set to
