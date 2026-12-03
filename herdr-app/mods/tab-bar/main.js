@@ -50,7 +50,7 @@ import { spaces, panes, focused, agents, terminals, run, theme, openOverlay, clo
 import { tabText } from "./label.js";
 import { agentHead, agentRows, ROW, HEAD } from "./agent-list.js";
 import { filterRows, filterCounts, nextFilter, pickedFilter, filterOfCommand, rowOf } from "./search.js";
-import { agentsText, needsText, barStatuses, agentList, openingRow, listKey, machineLabel, timeText, untilNextMinute, stampChanges } from "./status.js";
+import { agentsText, needsText, barStatuses, agentList, openingRow, listKey, machineLabel, timeText, untilNextMinute } from "./status.js";
 import { observeTabs, observeSpaces, observeAgents, lastTab, tabToReturnTo } from "./history.js";
 import { programIcon } from "./program-icon.js";
 import { barMark } from "./status-mark.js";
@@ -67,8 +67,6 @@ const SPACES = "tab-bar.space-history";
 const AGENTS = "tab-bar.agent-history";
 const RECORDS = "tab-bar.agent-records";
 const COUNT_AT = "tab-bar.count-at";
-// In localStorage, so the times of the agent list outlive a restart.
-const CHANGES = "agent-changes";
 const LIST_WIDTH = 400;
 
 function colors(t) {
@@ -136,15 +134,6 @@ function openList(anchor, count, chosen = 0, state = {}) {
     props: { popup: "agents", anchor, height, chosen, ...state },
     at: anchor ? { x: anchor.x, y: anchor.bottom - height } : "pointer",
   });
-}
-
-function changesOf() {
-  try {
-    const changes = JSON.parse(localStorage.getItem(CHANGES) ?? "{}");
-    return changes && typeof changes === "object" && !Array.isArray(changes) ? changes : {};
-  } catch {
-    return {};
-  }
 }
 
 function listHeight(count) {
@@ -268,7 +257,7 @@ export default class TerminalsBar extends View {
   }
 
   allRows() {
-    return agentList(agents(), this.records, changesOf(), Date.now(), shared(AGENTS) ?? []);
+    return agentList(agents(), this.records, Date.now(), shared(AGENTS) ?? []);
   }
 
   renderList() {
@@ -407,7 +396,7 @@ export default class TerminalsBar extends View {
   openAgents() {
     const at = shared(COUNT_AT);
     const { width, height } = window.viewport_size();
-    const rows = agentList(agents(), shared(RECORDS) ?? {}, {}, 0, shared(AGENTS) ?? []);
+    const rows = agentList(agents(), shared(RECORDS) ?? {}, 0, shared(AGENTS) ?? []);
     const chosen = openingRow(rows);
     openList(at && { x: width - at.right - LIST_WIDTH, bottom: height - at.bottom - 6 }, rows.length, chosen, { prefer: rows[chosen]?.key ?? null });
   }
@@ -461,15 +450,6 @@ export default class TerminalsBar extends View {
     return after;
   }
 
-  // The bar stamps each change of state in its own storage, because a mod
-  // cannot read the storage of the sidebar. The agent list shows the time
-  // since the stamp.
-  stamp(list) {
-    const before = changesOf();
-    const after = stampChanges(before, list, Date.now());
-    if (JSON.stringify(after) !== JSON.stringify(before)) localStorage.setItem(CHANGES, JSON.stringify(after));
-  }
-
   // The app does not tint the pi icon of programs.json, because it is a
   // picture. So the bar writes the file in color 13 of the theme when that
   // color changes. Every mod then shows the new icon, and the app loads
@@ -501,7 +481,6 @@ export default class TerminalsBar extends View {
     const w = win() ?? {};
     const records = terminals();
     const list = agents();
-    this.stamp(list);
     const place = this.deltoidsPlace(all);
 
     const tab = (c) => {

@@ -1,5 +1,4 @@
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-const KEEP_GONE_MS = 30 * 86400000;
 
 // The time of the tmux status-right: `%a %d/%m/%y %R`.
 export function timeText(date) {
@@ -20,9 +19,9 @@ export function barStatuses(list) {
   return ["done", "working", "blocked"].filter((status) => list.some((a) => a.status === status));
 }
 
-export function agentList(list, records = {}, changed = {}, now = 0, history = []) {
+export function agentList(list, records = {}, now = 0, history = []) {
   const rank = (a) => (history.includes(a.address) ? history.indexOf(a.address) : history.length);
-  const numbered = list.map((a, i) => ({ ...a, key: a.address, number: i < 9 ? i + 1 : null, time: a.address in changed ? duration(now - changed[a.address].at) : "" }));
+  const numbered = list.map((a, i) => ({ ...a, key: a.address, number: i < 9 ? i + 1 : null, time: a.since == null ? "" : duration(now - a.since) }));
   return numbered.sort((a, b) => rank(a) - rank(b)).flatMap((a) => [a, ...childRows(a.address, records[a.address] ?? {})]);
 }
 
@@ -42,14 +41,6 @@ export function listKey(key, at, rows) {
   if (key === "up" || key === "ctrl-k") return { chosen: Math.max(0, chosen - 1) };
   if (key === "enter") return { go: chosen };
   return null;
-}
-
-export function stampChanges(changed, list, now) {
-  const state = (a) => (a.status === "done" ? "idle" : a.status);
-  const fresh = list.filter((a) => changed[a.address]?.s !== state(a));
-  const listed = new Set(list.map((a) => a.address));
-  const kept = Object.entries(changed).filter(([address, c]) => listed.has(address) || now - c.at <= KEEP_GONE_MS);
-  return { ...Object.fromEntries(kept), ...Object.fromEntries(fresh.map((a) => [a.address, { s: state(a), at: now }])) };
 }
 
 export function machineLabel(space, host) {

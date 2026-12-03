@@ -8,7 +8,6 @@ import {
   machineLabel,
   needsText,
   openingRow,
-  stampChanges,
   timeText,
   untilNextMinute,
 } from "../../../../herdr-app/mods/tab-bar/status.js";
@@ -119,54 +118,15 @@ test("the clock waits until the next minute starts", () => {
   assert.equal(untilNextMinute(new Date("2026-11-09T07:05:42.500")), 17500);
 });
 
-test("an agent seen first is stamped with its state and the time", () => {
-  assert.equal(JSON.stringify(stampChanges({}, [{ address: "t1", status: "working" }], 5)), '{"t1":{"s":"working","at":5}}');
-});
-
-test("an agent that keeps its state keeps its stamp", () => {
-  assert.equal(
-    JSON.stringify(stampChanges({ t1: { s: "working", at: 5 } }, [{ address: "t1", status: "working" }], 9)),
-    '{"t1":{"s":"working","at":5}}',
-  );
-});
-
-// A look at a done agent turns it idle, and a look is not the agent doing
-// anything. The stock sidebar counts the two as one state for this reason.
-test("an agent that goes from done to idle keeps its stamp", () => {
-  const done = stampChanges({}, [{ address: "t1", status: "done" }], 5);
-  assert.equal(JSON.stringify(stampChanges(done, [{ address: "t1", status: "idle" }], 9)), '{"t1":{"s":"idle","at":5}}');
-});
-
-test("an agent that changes its state is stamped again", () => {
-  assert.equal(
-    JSON.stringify(stampChanges({ t1: { s: "working", at: 5 } }, [{ address: "t1", status: "blocked" }], 9)),
-    '{"t1":{"s":"blocked","at":9}}',
-  );
-});
-
-// The list is empty right after a start, so only age makes a stamp go.
-test("the stamp of an agent that is gone goes after 30 days", () => {
-  assert.equal(
-    JSON.stringify(stampChanges({ old: { s: "idle", at: 0 }, new: { s: "idle", at: 2592000001 } }, [], 2592000002)),
-    '{"new":{"s":"idle","at":2592000001}}',
-  );
-});
-
-test("an agent still listed keeps a stamp older than 30 days", () => {
-  assert.equal(
-    JSON.stringify(stampChanges({ t1: { s: "idle", at: 0 } }, [{ address: "t1", status: "idle" }], 2592000002)),
-    '{"t1":{"s":"idle","at":0}}',
-  );
-});
-
 test("an agent row shows the time since its last change as the sidebar does", () => {
-  const stamps = { a: { at: 9e9 - 59999 }, b: { at: 9e9 - 5 * 60000 }, c: { at: 9e9 - 150 * 60000 }, d: { at: 9e9 - 80 * 3600000 } };
-  const rows = agentList(["a", "b", "c", "d"].map((address) => ({ address })), {}, stamps, 9e9);
+  const since = [9e9 - 59999, 9e9 - 5 * 60000, 9e9 - 150 * 60000, 9e9 - 80 * 3600000];
+  const rows = agentList(since.map((at, i) => ({ address: `t${i}`, since: at })), {}, 9e9);
   assert.equal(rows.map((a) => a.time).join(" "), "<1m 5m 2h 3d");
 });
 
-test("an agent row with no stamp shows no time", () => {
-  assert.equal(agentList([{ address: "a" }], {}, {}, 9e9)[0].time, "");
+// The core gives no time for a remote agent of an older core.
+test("an agent row with no time of its last change shows no time", () => {
+  assert.deepEqual(agentList([{ address: "a", since: null }, { address: "b" }], {}, 9e9).map((a) => a.time), ["", ""]);
 });
 
 // A subagent reports to its agent, so its done is no news, as in the stock
@@ -177,19 +137,19 @@ test("a child record in error reads as blocked and a done one as idle", () => {
 });
 
 test("the agents come by focus recency and the agents never focused last in tab order", () => {
-  const rows = agentList(["t1", "t2", "t3", "t4"].map((address) => ({ address })), {}, {}, 0, ["t3", "t1"]);
+  const rows = agentList(["t1", "t2", "t3", "t4"].map((address) => ({ address })), {}, 0, ["t3", "t1"]);
   assert.equal(rows.map((a) => a.address).join(" "), "t3 t1 t2 t4");
 });
 
 // alt-N goes to agent N in tab order, so the number of a row does not move
 // with the focus.
 test("an agent keeps the number of its place in tab order in the recency order", () => {
-  const rows = agentList(["t1", "t2", "t3", "t4"].map((address) => ({ address })), {}, {}, 0, ["t3", "t1"]);
+  const rows = agentList(["t1", "t2", "t3", "t4"].map((address) => ({ address })), {}, 0, ["t3", "t1"]);
   assert.equal(rows.map((a) => `${a.address}=${a.number}`).join(" "), "t3=3 t1=1 t2=2 t4=4");
 });
 
 test("the child rows of an agent follow it in the recency order", () => {
-  const rows = agentList([{ address: "t1" }, { address: "t2" }, { address: "t3" }], { t3: { "sub/a": {} } }, {}, 0, ["t3", "t1"]);
+  const rows = agentList([{ address: "t1" }, { address: "t2" }, { address: "t3" }], { t3: { "sub/a": {} } }, 0, ["t3", "t1"]);
   assert.equal(rows.map((r) => r.key).join(" "), "t3 t3:sub/a t1 t2");
 });
 

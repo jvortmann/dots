@@ -14,23 +14,26 @@ const herdr = `
   export const run = record("run");
   export const notify = record("notify");
   export const checking = () => true;
-  export const props = () => null;
+  export const props = () => app()?.props ?? null;
   ${NEXT_COMMAND}
   export const spaces = () => app().spaces ?? [], panes = () => app().panes ?? [], focused = () => app().focused ?? null;
   export const home = () => "/home/u", terminals = () => app().terminals ?? [], settings = () => app().look ?? {};
-  export const agents = () => [], theme = () => ({ border: "#073642" }),
+  export const agents = () => app()?.agents ?? [], theme = () => ({ border: "#073642" }),
     openOverlay = () => {}, closeOverlay = () => {}, window = () => null, shared = () => null, setShared = () => {},
     hc = () => {}, appHome = () => "", readTextFile = () => "", writeTextFile = () => {}, layout = () => null;
 `;
 // Each element records its id in app.ids, and its click in app.clicks under
 // that id. An element with a text color also records its id in app.colored.
+// Each child of an element goes to app.drawn, when the app has it.
 const base = `
   const element = () => {
     let id;
     const self = new Proxy({}, {
       get: (_, method) => {
         if (typeof method === "symbol" || method === "then") return undefined;
+        if (method === "toString") return () => "";
         if (method === "when") return (yes, build) => (yes ? build(self) : self);
+        if (method === "child" || method === "children") return (...a) => { globalThis.app.drawn?.push(...a.flat()); return self; };
         if (method === "id") return (name) => { id = name; globalThis.app.ids.push(name); return self; };
         if (method === "on_click") return (click) => { globalThis.app.clicks[id] = click; return self; };
         if (method === "text_color") return () => { globalThis.app.colored.push(id); return self; };
@@ -39,9 +42,9 @@ const base = `
     });
     return self;
   };
-  export const h_flex = element, v_flex = element, Input = {}, InputState = {};
+  export const h_flex = element, v_flex = element, Input = { new: element };
+  export const InputState = { new: () => ({ on: () => {}, focus: () => {}, value: () => "", set_value: () => {} }) };
 `;
-globalThis.localStorage = { getItem: () => null, setItem: () => {} };
 fakeModules({ herdr, "gpui-base": base });
 const { default: TabBar } = await importWithFakeKit("../../../../herdr-app/mods/tab-bar/main.js");
 
@@ -178,6 +181,16 @@ test("the changes command outside git shows how to get the Changes button", asyn
   app.send("changes");
   await new Promise((done) => setImmediate(done));
   assert.deepEqual(app.calls.slice(before), ['notify [{"title":"No changes to show","body":"Focus a pane in a git repo, on a machine with deltoids.","level":"info"}]']);
+});
+
+test("the agent list in the popup shows the time since each agent changed state", () => {
+  const agent = { address: "t1", status: "working", since: Date.now() - 5 * 60000 - 1000, space_name: "dots", tab_name: "1", program: { name: "pi", icon: null } };
+  globalThis.app = { commands: [], calls: [], ids: [], clicks: {}, colored: [], drawn: [], waiting: () => {}, agents: [agent], props: { popup: "agents", height: 300 } };
+  const cx = { spawn: () => {}, timer: { after: () => {}, every: () => {} }, focus_handle: () => ({}), notify: () => {} };
+  const list = new TabBar();
+  list.init({}, cx);
+  list.render(cx);
+  assert.equal(globalThis.app.drawn.map(String).some((cell) => cell.endsWith('.child("5m")')), true);
 });
 
 // Draws the bar with the focused pane in the folder. It draws the bar again
