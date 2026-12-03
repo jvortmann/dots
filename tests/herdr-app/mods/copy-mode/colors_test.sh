@@ -57,6 +57,18 @@ function test_keeps_the_colors_and_the_styles_of_the_terminal() {
   assert_contains $'\e[7mrev' "$screen"
 }
 
+# The app shows the warm nvim before copy mode opens in it. The mark on the
+# first row tells the test that nvim drew its screen.
+function test_draws_only_blanks_in_the_default_colors_before_copy_mode_opens() {
+  open_terminals 'printf "plain\n"'
+  in_scratch perl -e 'use POSIX; setsid(); alarm 5; exec @ARGV' \
+    nvim --server "$SERVER" --remote-expr "execute('call setline(1, \"standby\") | redraw')" > /dev/null
+  attach_until "$VIEW" standby > /dev/null || bashunit::fail "nvim drew no screen"
+  attach_until "$VIEW" $'\e(B' > "$WORK/screen" || bashunit::fail "the attach gave no first paint"
+
+  assert_same "" "$(grep -aoE $'~|\e\\[48;2;[0-9;]*m' "$WORK/screen" | sort -u)"
+}
+
 function test_draws_the_history_in_the_default_colors_of_the_app() {
   copy_mode_screen 'seq 1 150; printf "plain\n"' g g
 
@@ -110,7 +122,7 @@ copy_mode_screen() {
 # shows plain, the last word of the code. The first line of `hc events` lists
 # the terminals, and each later line is a change.
 open_terminals() {
-  local tag="bashunit-$RANDOM" events line
+  local code=$1 tag="bashunit-$RANDOM" events line
   SERVER=""
   mkfifo "$WORK/events"
   in_scratch perl -e 'use POSIX; setsid(); alarm 5; exec @ARGV' \

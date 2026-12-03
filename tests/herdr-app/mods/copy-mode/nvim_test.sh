@@ -62,6 +62,24 @@ function test_is_no_longer_ready_for_the_mod_once_copy_mode_opens() {
   assert_same "t5 copy-mode.standby=" "$(tail -1 "$SCRATCH/labels")"
 }
 
+# The app shows the warm nvim before the mod opens copy mode in it, so keys
+# can come first.
+function test_keeps_the_keys_that_come_before_the_open_for_copy_mode() {
+  fake pbcopy 'cat > "$SCRATCH/clipboard"; '"$FAKE_REPORT"
+  open_channel "$SCRATCH/bin/hc"
+  start_standby
+  read_reports 1
+  SERVER=$(label_value "t5 copy-mode.standby=")
+  exec {FAKE_CHANNEL}<&-
+  open_channel "$SCRATCH/bin/pbcopy"
+
+  nvim --server "$SERVER" --remote-send 'kVy' < /dev/null
+  nvim --server "$SERVER" --remote-expr 'v:lua.copy_mode_open("t7", {})' < /dev/null > /dev/null 2>&1
+  read_reports 1
+
+  assert_same "out b" "$(cat "$SCRATCH/clipboard")"
+}
+
 function test_counts_the_lines_from_the_cursor_to_the_last_line_as_the_cursor_moves() {
   press "k"
 

@@ -1,4 +1,5 @@
 local capture_first_paint, copied_text, fit_to, set_colors, show, show_position, standby
+local opened, colors = false, {}
 local position = vim.api.nvim_create_namespace("copy-mode.position")
 
 vim.o.modeline = false
@@ -7,6 +8,9 @@ vim.o.cmdheight = 0
 -- termguicolors keeps the exact true colors of the text.
 vim.o.termguicolors = true
 vim.o.startofline = true
+-- The app can show this nvim before copy mode opens in it, so the empty buffer
+-- shows no ~ rows.
+vim.o.fillchars = "eob: "
 
 vim.keymap.set("n", "q", "<cmd>qa!<cr>")
 vim.keymap.set("n", "<Esc>", "<cmd>qa!<cr>")
@@ -36,14 +40,15 @@ vim.api.nvim_create_autocmd("TextYankPost", {
   end,
 })
 
--- The mod calls it through the server of this nvim. The mod shows this
--- terminal when it returns. The selection and the chip take the colors fg and
--- bg of `selection`, which the mod takes from the theme of the app. It waits
--- `size_timeout` milliseconds for the size of the terminal, 2000 by default.
+-- The mod shows this terminal, and then calls it through the server of this
+-- nvim. The selection and the chip take the colors fg and bg of `selection`,
+-- which the mod takes from the theme of the app. It waits `size_timeout`
+-- milliseconds for the size of the terminal, 2000 by default.
 function _G.copy_mode_open(source, selection, size_timeout)
+  opened = true
   standby("")
-  set_colors(selection)
-  vim.api.nvim_create_autocmd("OptionSet", { pattern = "background", callback = function() set_colors(selection) end })
+  colors = selection
+  set_colors()
   local size = vim.system({ "hc", "get", "--json", source }, { timeout = size_timeout or 2000 })
   local paint = capture_first_paint(source)
   if paint == "" then vim.cmd("qa!") end
@@ -88,13 +93,13 @@ function fit_to(size)
 end
 
 -- Normal has no colors of its own, so text in the default colors shows the
--- colors of the app theme. The app shows this terminal after copy mode opens,
--- and nvim then reads the background of the app again. When that sets the
--- background option to light, nvim gives Normal and Visual their own light
--- colors, so copy mode sets them again.
-function set_colors(selection)
+-- colors of the app theme. When the app shows this terminal, nvim reads the
+-- background of the app again. When that sets the background option to light,
+-- nvim gives Normal and Visual their own light colors, so copy mode sets them
+-- again.
+function set_colors()
   vim.api.nvim_set_hl(0, "Normal", {})
-  vim.api.nvim_set_hl(0, "Visual", { fg = selection.fg, bg = selection.bg })
+  vim.api.nvim_set_hl(0, "Visual", { fg = colors.fg, bg = colors.bg })
 end
 
 function show(paint)
@@ -145,4 +150,15 @@ function standby(server)
   vim.system({ "hc", "label", vim.env.HC_TERMINAL_ID, "copy-mode.standby=" .. server })
 end
 
+set_colors()
+vim.api.nvim_create_autocmd("OptionSet", { pattern = "background", callback = set_colors })
 standby(vim.v.servername)
+-- The app shows this nvim before the mod opens copy mode in it. Until then,
+-- nvim waits here and keeps the keys that the user types. The wait still runs
+-- the call of the mod. It ends when that call returns, after copy mode has
+-- drawn, and then the kept keys act in copy mode. Ctrl-C ends it too.
+vim.schedule(function()
+  repeat
+    local _, why = vim.wait(3600000, function() return opened end, 3600000)
+  until why ~= -1
+end)

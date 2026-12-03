@@ -6,11 +6,26 @@ import { openCopyMode, Standby } from "../../../../herdr-app/mods/copy-mode/open
 const warm = (address, server) => ({ address, state: "live", labels: { "copy-mode.standby": server } });
 const never = new Promise(() => {});
 
-test("shows the warm nvim in the pane once it has opened copy mode", async () => {
+test("shows the warm nvim in the pane, then opens copy mode of the source terminal in it", async () => {
   assert.equal(
     await scenario(({ app }) => openCopyMode(app, { source: "t7", pane: "p1", nvim: warm("t9", "/run/nvim.0") })),
-    String.raw`["exec","nvim","--server","/run/nvim.0","--remote-expr","v:lua.copy_mode_open(\"t7\", {\"fg\":\"#002b36\",\"bg\":\"#b58900\"})"]
-["terminal.show",{"terminal":"t9","pane":"p1"}]`,
+    String.raw`["terminal.show",{"terminal":"t9","pane":"p1"}]
+["exec","nvim","--server","/run/nvim.0","--remote-expr","v:lua.copy_mode_open(\"t7\", {\"fg\":\"#002b36\",\"bg\":\"#b58900\"})"]`,
+  );
+});
+
+// The pane sends each key to the terminal that it shows. The user presses h
+// while the warm nvim draws copy mode.
+test("a key pressed right after ctrl-a [ reaches copy mode and not the source terminal", async () => {
+  assert.equal(
+    await scenario(async (world) => {
+      let shown = "t7";
+      const { exec, run } = world.app;
+      world.app.run = (name, args) => (name === "terminal.show" && (shown = args.terminal), run(name, args));
+      world.app.exec = async (...call) => (world.calls.push(["h reaches", shown]), exec(...call));
+      await openCopyMode(world.app, { source: "t7", pane: "p1", nvim: warm("t9", "/run/nvim.0") });
+    }, startsWith('["h reaches"')),
+    '["h reaches","t9"]',
   );
 });
 
@@ -22,12 +37,12 @@ test("draws the selection in colors 8 and 3 of the theme of the app", async () =
   assert.ok(exec.includes(String.raw`v:lua.copy_mode_open(\"t7\", {\"fg\":\"#654321\",\"bg\":\"#123456\"})`), exec);
 });
 
-test("shows nothing and says why when nvim cannot open copy mode", async () => {
+test("says why when nvim cannot open copy mode", async () => {
   assert.equal(
     await scenario(async (world) => {
       world.results.exec = { code: 2, stdout: "", stderr: "Lua: Vim:E5108: Lua: cannot read t7\nstack traceback:\n" };
       await openCopyMode(world.app, { source: "t7", pane: "p1", nvim: warm("t9", "/run/nvim.0") });
-    }, not(startsWith('["exec"', '["hc"'))),
+    }, not(startsWith('["exec"', '["hc"', '["terminal.show"'))),
     '["error","Lua: Vim:E5108: Lua: cannot read t7"]',
   );
 });

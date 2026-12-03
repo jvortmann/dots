@@ -5,9 +5,11 @@
 // The label in which a warm nvim gives the address of its server.
 const LABEL = "copy-mode.standby";
 
-// The warm nvim draws copy mode of the source terminal, and only then the app
-// shows it in the pane. So the pane keeps the keyboard and its focus accent.
+// The app shows the warm nvim in the pane first, so the keys that the user
+// types right after ctrl-a [ go to nvim and not to the source terminal. nvim
+// keeps them until copy mode has drawn the source terminal.
 export async function openCopyMode(app, { source, pane, nvim }) {
+  app.run("terminal.show", { terminal: nvim.address, pane });
   const t = app.theme();
   const selection = { fg: t.ansi8, bg: t.ansi3 };
   const result = await app.exec("nvim", ["--server", nvim.labels[LABEL], "--remote-expr", `v:lua.copy_mode_open(${JSON.stringify(source)}, ${JSON.stringify(selection)})`]);
@@ -15,7 +17,6 @@ export async function openCopyMode(app, { source, pane, nvim }) {
     await app.hc(["kill", nvim.address]);
     throw new Error((result.stderr || result.stdout || `nvim exited with code ${result.code}`).split("\n")[0]);
   }
-  app.run("terminal.show", { terminal: nvim.address, pane });
 }
 
 export class Standby {
