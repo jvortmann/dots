@@ -110,9 +110,22 @@ the `file:line` and the part that says what is wrong. Quote the line or the
 output when it is short. Leave out what is fine, praise, and a summary of
 the change.
 
+Give the findings in two groups, `Code` and then `Prose`. Prose is a
+comment, a document, a message or the text of an instruction file. A dev
+fixes the code findings and gives the prose findings to an editor. Write
+"none" under a group with no findings.
+
+Judge prose by its meaning. `ste-lint` checks the words, so do not report
+word choice. Look for these faults:
+
+- A claim the code does not keep.
+- A contradiction with another instruction file.
+- A rule that another file already owns.
+- A step that an agent cannot run.
+
 Open the report with one line, `Coverage: complete`. After the message
 `You have reached your turn limit`, write `Coverage: cut at the turn limit`
 instead. A cut review that looks complete hides the diff it never read.
 
-Put blockers first. When you find nothing, say "no findings", and name what
-you checked. Never invent a finding to fill the report.
+Put blockers first in each group. When you find nothing, say "no findings",
+and name what you checked. Never invent a finding to fill the report.

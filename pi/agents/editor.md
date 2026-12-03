@@ -101,8 +101,9 @@ Skip the review in three cases, and give the reason under Review in the report:
 
 - The text is for a person: a commit message, a pull request body, a plan, a
   README or a comment in code.
-- The brief says that the caller reviews the whole diff. A dev says so,
-  because it runs its own review.
+- The brief says to run no review, because a dev reviews the whole diff
+  itself. Such a brief asks for fixes to prose findings of its review, or for
+  the commit message and the record.
 - You have no Agent tool, or it refuses to start the review.
 
 Otherwise:

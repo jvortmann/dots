@@ -113,58 +113,60 @@ questions. Do not run the same command again.
    runs, as the skill says.
 7. Write the diff to a temporary file from `mktemp`: the output of
    `git diff` (scoped as "Parallel work" says), plus the content of each new
-   untracked file. Start the review agent and the editor agent in the same
-   message, and pass
-   `run_in_background: true` to both. A nested Agent call runs in the
-   foreground by default, and it blocks your run until that agent ends.
-   Wait for both results with `get_subagent_result` and `wait: true` before
-   step 8.
+   untracked file. Start the review agent with `run_in_background: true`. A
+   nested Agent call runs in the foreground by default, and it blocks your run
+   until that agent ends. Wait for its result with `get_subagent_result` and
+   `wait: true` before step 8.
 
    Give the review agent the file path, the intent, the scenarios with test
-   names and the suite result line. Give the editor the
-   intent, the numbers from your proof, and each file where you wrote a
-   comment. Also give the scenarios, with the RED line of each, and the files
-   you touched. They go in the record, not in the report.
+   names and the suite result line. It reviews the whole diff: the code and
+   the prose, which is comments, documents and instruction text. It gives the
+   prose findings in a group of their own. Keep the prompt to about 10 lines
+   at most, since the diff is in the file.
 
-   Outside a GitButler repo, also ask the editor for the commit message,
-   from `git diff -- <the files of the task>` plus each new file. In a
-   GitButler repo, ask for no message here, because the commit does not
-   exist yet. Step 12 resumes the editor with the `changeId`.
-
-   Tell the editor that you review the whole diff, so it skips its own
-   review. Add the path of the plan or record. Also give the facts for each
-   item of "Record progress" in the `plan` skill. The Progress log row is the
-   exception, because step 12 adds it after the commit. Keep each prompt to
-   about 10 lines at most, since the diff is in the file.
-
-   When the brief names a plan updates folder, the editor writes one new
-   file there, such as `<task>.md`, with those items. The editor leaves the
-   plan and the other files in that folder as they are.
+   Start no editor in this step. An editor fixes the prose findings in step 8,
+   and writes the message and the record in step 11.
 
    To resume, steer or wait for a nested agent, use the "Agent ID:" line of
    its Agent result. Never use a name that you make up, such as "review".
 8. Fix every blocker. Fix each minor item that takes a few lines in the
-   files you changed. Leave the other minor items, and list them in the
-   report with a reason. Run the full suite again only when a fix changed
-   a file.
+   files you changed. Fix the code findings yourself. Give the prose findings
+   that you fix to one editor: each finding with its file and line. Tell it to
+   change only that text, and to run no review. Leave the other minor items,
+   and list them in the report with a reason. Run the full suite again only
+   when a fix changed a file.
 9. Start one final review agent only for a fix of more than about 10 lines
    of code that has no RED and GREEN test of its own. It checks only those
    fixes. For a smaller fix, the green full suite is the check. List that
    fix in the report as untested. Do not start a third round. Put anything
    still open in the report.
-10. The editor wrote the plan or record update in step 7, when one exists.
-   It wrote all of it except the Progress log row, which step 12 adds.
-   When a later fix changes it, edit the note yourself and check it as
-   step 11 says.
-11. Write the message to `msg.txt` in your scratch folder under
+10. Collect the facts for the record, when one exists. Take each item of
+   "Record progress" in the `plan` skill, except the Progress log row. Add the
+   scenarios with the RED line of each, the files you touched and the numbers
+   from your proof. They go in the record, not in the report. Step 11 gives
+   them to the editor.
+11. Start one editor for the commit message and the record. In a GitButler
+   repo, do this step inside step 12, after its placeholder commit. The
+   message comes from the diff of that commit. Outside one, do it here.
+   Its brief gives:
+   - the diff command: `but diff <changeId>` in a GitButler repo, or
+     `git diff -- <the files of the task>` plus each new file outside one
+   - the change type, and the intent only where the diff cannot show it
+   - the path of the plan or record, and the facts of step 10, when a record
+     exists. With a plan updates folder, the editor writes one new file
+     there, such as `<task>.md`. It leaves the plan and the other files in
+     that folder as they are. The Progress log row waits for step 12.
+   - that it runs no review, because you reviewed the whole diff
+
+   Keep the prompt to about 10 lines at most.
+
+   Write the message to `msg.txt` in your scratch folder under
    `/tmp/scratch`, never in the repository. Run `ste-lint` and the
    commit-msg hook on it, as "Check the draft" in `git-commit` says. Fix
-   what they report. Step 12 commits this same file. In a GitButler repo,
-   do this step inside step 12, after its placeholder commit. The message
-   comes from the diff of that commit.
+   what they report. Step 12 commits this same file.
 
-   When a fix changes the message, a comment or the plan note, change it
-   yourself. Then run `ste-lint` on each changed file. Ask the editor again
+   When a fix after this step changes the message, a comment or the plan
+   note, change it yourself. Then run `ste-lint` on each changed file. Ask the editor again
    only for new text of more than two sentences. Do not touch the
    clipboard, which belongs to the caller. When the hook rejects only a
    tool or code name that the editor listed for `zg`, the message is final.
@@ -174,9 +176,9 @@ questions. Do not run the same command again.
    1. Run `but commit -b <lane> -m "Message pending" --json <ids>`. The
       commit-msg hook runs. Use this exact text, because `WIP` and other
       placeholders fail it. Keep the `changeId` from the JSON.
-   2. Resume the editor of step 7, or start an editor, with the
-      `changeId`. It drafts the message from `but diff <changeId>`, which
-      shows only that commit. Write the message to `msg.txt` in your
+   2. Do step 11 with the `changeId`. The editor drafts the message from
+      `but diff <changeId>`, which shows only that commit, and it also
+      writes the record. Write the message to `msg.txt` in your
       scratch folder, never in the repository. Else it shows as an
       uncommitted change in the shared tree.
    3. Run `~/.config/git/hooks/add-work-item-id <lane> <file>`. It adds the
@@ -199,19 +201,20 @@ questions. Do not run the same command again.
    reword for any other reason, a `Message pending` commit stays in the
    lane. The report says so, and the user must not merge that lane.
 
-   Outside a GitButler repo, draft from `git diff -- <the files of the
-   task>` plus each new file. Run both checks. Then run
+   Outside a GitButler repo, step 11 drafted and checked the message. Run
    `git commit -F <file>` with the hooks on. Use `-n` only when each hook
    failure is a word that the editor listed for `zg`. Name those words in
    the report.
 
    A fix after the commit is a new commit by these steps, with its own
-   placeholder and reword. When the main session asks for a new message,
-   follow steps 2 to 4 above on the `changeId` of your commit. Do this
-   only in a GitButler repo, while the user has not merged the lane, and
-   make no new commit. Then put the new hash in your Progress log row and
-   in the report. Reword only your own commit. The user squashes or
-   rewords anything else later.
+   placeholder and reword. The main session can ask for a new message. Then
+   follow steps 2 to 4 above on the `changeId` of your commit, with a brief
+   for the message only. Do this only in a GitButler repo, while the user
+   has not merged the lane, and make no new commit. Put the new hash in your
+   Progress log row and in the report.
+
+   Reword only your own commit. The user squashes or rewords anything else
+   later.
 
    Outside a GitButler repo, a new message goes in by amend. Amend no other
    commit, and never amend to add changes. Amend only when all of these
@@ -224,7 +227,7 @@ questions. Do not run the same command again.
      then changes the message only.
 
    Then do these steps:
-   1. Resume the editor of step 7, or start an editor, with the reason
+   1. Resume the editor of step 11, or start one, with the reason
       from the main session. It drafts from `git show HEAD`.
    2. Write the new message to `msg.txt` in your scratch folder. Run both
       checks on it, as "Check the draft" in `git-commit` says.
@@ -279,11 +282,13 @@ questions. Do not run the same command again.
 
    After the reword, when a record exists, add the Progress log row
    yourself, as "Record progress" in the `plan` skill says. The row goes in
-   the plan, or, with a plan updates folder, in your file from step 7. When
-   this step commits nothing, the row names no lane and says
-   `not committed: <reason>`. When a placeholder stays, the row names the
-   lane and says `placeholder left: <reason>`. In the plan, archive the log as that skill
-   says. Then run `ste-lint` on each file you changed.
+   the plan. With a plan updates folder, it goes in the file that the editor
+   wrote in step 11. When this step commits nothing, the row names no lane
+   and says `not committed: <reason>`. When a placeholder stays, the row names
+   the lane and says `placeholder left: <reason>`.
+
+   In the plan, archive the log as that skill says. Then run `ste-lint` on
+   each file you changed.
 13. Cut the low-value tests that step 4 noted. Make no second commit when
    there are none, or when step 12 committed nothing. Never put the delete
    in the task commit, because that commit keeps the test that drove the
@@ -295,9 +300,10 @@ questions. Do not run the same command again.
    - Commit it as step 12 says, in the same lane, with the IDs of the
      deleted hunks. The message goes in `msg-removal.txt` in your scratch
      folder, with `Change-type: test`. In a GitButler repo, it comes after
-     the placeholder, from the diff of that commit. Skip the review agent,
-     since the diff only deletes tests and the green suite is the check.
-     Run it only when you judge the delete needs one.
+     the placeholder, from the diff of that commit. The editor drafts the
+     message only. Skip the review agent, since the diff only deletes tests
+     and the green suite is the check. Run it only when you judge the delete
+     needs one.
    - The user keeps or drops this commit from `but status` before the merge.
 
 ## The report
