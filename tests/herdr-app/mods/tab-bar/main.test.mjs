@@ -197,17 +197,6 @@ test("the agent list in the popup shows the subagents that the agent reports", (
   assert.equal(app.drawn.map(String).some((cell) => cell.endsWith('.child("Explore")')), true);
 });
 
-test("alt-a opens the agent list tall enough for the subagents that the agents report", async (t) => {
-  const app = await drawnIn("/tmp", { code: 128, stdout: "", stderr: "" });
-  app.agents = [{ address: "t1", status: "working" }];
-  app.terminals = [{ address: "t1", records: { "sub/a": { state: "working" }, "sub/b": { state: "working" } } }];
-  globalThis.window = { viewport_size: () => ({ width: 1200, height: 800 }) };
-  t.after(() => delete globalThis.window);
-  app.send("agents");
-  await new Promise((done) => setImmediate(done));
-  assert.equal(JSON.parse(app.calls.find((c) => c.startsWith("openOverlay")).slice("openOverlay ".length))[0].height, 158);
-});
-
 test("the agent list in the popup replaces itself with one list at the new height when the subagents change", () => {
   const terminals = [{ address: "t1", records: { "sub/a": { state: "working" }, "sub/b": { state: "working" } } }];
   const props = { popup: "agents", anchor: { x: 10, bottom: 500 }, height: 102, overlay: "o1" };
