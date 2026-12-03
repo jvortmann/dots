@@ -171,16 +171,19 @@ questions. Do not run the same command again.
 12. Commit the task, with the hooks on. Never use `-n` for the
    placeholder. In a GitButler repo, which is a repo where `but` works, the
    order is:
-   1. Run `but commit -b <lane> -m "Message pending" --json <ids>`. The hook
-      runs. Use this exact text, because `WIP` and other placeholders fail
-      it. Keep the `changeId` from the JSON.
+   1. Run `but commit -b <lane> -m "Message pending" --json <ids>`. The
+      commit-msg hook runs. Use this exact text, because `WIP` and other
+      placeholders fail it. Keep the `changeId` from the JSON.
    2. Resume the editor of step 7, or start an editor, with the
       `changeId`. It drafts the message from `but diff <changeId>`, which
       shows only that commit. Write the message to `msg.txt` in your
       scratch folder, never in the repository. Else it shows as an
       uncommitted change in the shared tree.
-   3. Run both checks on the file, as "Check the draft" in `git-commit`
-      says. The hook must exit 0, or fail only on words for `zg`.
+   3. Run `~/.config/git/hooks/add-work-item-id <lane> <file>`. It adds the
+      `Work-item-id` trailer if the lane has a ticket id (see `git-commit`).
+      Then run both checks on the file, as "Check the draft" in
+      `git-commit` says. The commit-msg hook must exit 0, or fail only on
+      words for `zg`.
       `but reword` runs no hook, so these runs are the only checks. No
       line may start with `#`, as that skill says. Fix what they report.
    4. Run `but reword <changeId> -F <file> </dev/null`. Then read the new

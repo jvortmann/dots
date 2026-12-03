@@ -189,6 +189,8 @@ See-also: https://example.com/spec
 
 - **`Work-item-id`** comes from `prepare-commit-msg` on a branch named after a
   work item. Do not write it by hand, because the hook adds it at commit time.
+  In a GitButler repo the hook does not run. There, step 12 of `dev.md` adds
+  it with `add-work-item-id` before the reword.
 - **`Refactoring`** goes on a `refactor` commit, and names the catalog id of
   each refactoring it applies, such as `extractFunction`. Write one line for
   each. The ids are in the `refactoring` skill.
