@@ -134,6 +134,17 @@ to `dev`.
   `herdr-deltoids-gitbutler-10` for task #10. With no plan, it is
   `<short task slug>-<task id>`. The number is the id of the task in the task
   list, not a plan step number. A person can then map a lane to its task.
+
+  A ticket id starts the lane name when the session name or the current
+  branch starts with it: `JIRA-123-herdr-deltoids-gitbutler-10`. In a
+  GitButler repo, step 12 of `dev.md` then adds the `Work-item-id` trailer.
+  A subagent cannot read the session name, so the main session reads it with
+  `rg '"type":"session_info"' "$PI_SESSION_FILE" | tail -1`, in the field
+  `name`. Use the branch only in a plain repo, because a GitButler workspace
+  has the branch `gitbutler/workspace`, which holds no id. Take an id only
+  from a name that the user gave as a ticket, because the hook reads
+  `fix-1-typo` as `FIX-1`. When you are not sure, or the two places give
+  different ids, ask the user.
 - **What the brief leaves out** — `dev.md` and this file hold these, so the
   brief never repeats them:
   - the TDD cycle and the test scenarios
