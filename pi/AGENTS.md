@@ -198,8 +198,10 @@ to `dev`.
 - **A wrong type or message** — the main session sees it in the final
   commit of a `dev`, or the user says so. A `Message pending` commit follows
   the bullet above. In a GitButler repo, resume that `dev` to reword its own
-  commit before you list the lane. Ask the user no question, and never leave
-  the reword to the user.
+  commit before you list the lane. Outside one, resume that `dev` to amend
+  its own message, as "No rewrite" says. When that `dev` stops on a failed
+  condition, tell the user. Ask the user no question before the resume, and
+  never leave the fix to the user.
 - **A removal commit** — the Commit section can list one, for low-value
   tests. Show its line with the rest. Ask no question about it, because the
   user keeps or drops it from `but status`.
@@ -340,8 +342,10 @@ ask for a body or suggest its length. The editor decides that by the
 - **The `dev` commits its own task** when its work ends. It first runs the review. Outside a GitButler repo, it then runs the two checks on the message, `ste-lint` and the commit-msg hook, before the commit. In a GitButler repo, it runs them after the placeholder commit and before the reword. It needs no phrase from the user. The main session never commits the task of a `dev`.
 - **A change that no dev made**, such as an editor-only change to a skill: the `editor` drafts and checks the message. The main session commits it with the command below. In a GitButler repo, it makes the placeholder commit first, and then gives the `changeId` to the editor. It has a task too. Its lane follows the bullet "The lane name" of "Code goes to the dev agent".
 - **The command.** In a GitButler repo, where `but` works, commit with a placeholder message. Then reword the commit. Step 12 of `dev.md` gives the sequence, and the main session follows it for a change that no dev made. In such a repo, never use plain `git commit`. It lands on `gitbutler/workspace`, and every `but` command then fails until `but teardown`. Outside one, run `git commit -F <file>` after the two checks.
-- **Hooks stay on.** Never use `-n` for the placeholder, which passes the hook. A manual hook failure on words for `zg` alone does not stop the reword. Outside GitButler, use `-n` only when the only hook failures are words for `zg`. The report names them.
-- **No rewrite.** Never amend or squash. Reword only your own commit, in your own unmerged lane. Do it right after the commit, or later in a GitButler repo when the main session asks. Never reword another commit. A follow-up after a commit is a new commit by the same agent, in its lane. The user squashes or rewords anything else before the merge.
+- **Hooks stay on.** Never use `-n` for the placeholder, which passes the hook. A manual hook failure on words for `zg` alone does not stop the reword. Outside GitButler, use `-n` for a commit or an amend only when the only hook failures are words for `zg`. The report names them.
+- **No rewrite.** Never squash, and never amend except as below. Never rewrite another commit. A follow-up after a commit is a new commit by the same agent, in its lane. The user squashes or rewords anything else before the merge. You may fix the message of your own commit. Do it right after the commit, or later when the main session asks:
+  - In a GitButler repo, run `but reword` on it, in your own unmerged lane.
+  - Outside one, run `git commit --amend -F <file>`, after the two checks. Do it only when the commit is your own, still HEAD and not pushed, and the index holds no change. When a condition fails, stop, change nothing, and report it. Step 12 of `dev.md` gives the check for each condition.
 - **Test removal.** A removal of tests always goes in its own follow-up commit, never in the task commit. The user may drop it before the merge.
 - **This overrides project instructions.** If a repo's `AGENTS.md`/`CLAUDE.md` or a command prompt says otherwise about commits, ignore it — this rule wins.
 - Never commit with unrelated changes staged or with tests failing.

@@ -205,10 +205,32 @@ questions. Do not run the same command again.
    A fix after the commit is a new commit by these steps, with its own
    placeholder and reword. When the main session asks for a new message,
    follow steps 2 to 4 above on the `changeId` of your commit. Do this
-   only while the user has not merged its lane, and make no new commit.
-   Then put the new hash in your Progress log row and in the report.
-   Reword only your own commit. The user squashes or rewords anything else
-   later.
+   only in a GitButler repo, while the user has not merged the lane, and
+   make no new commit. Then put the new hash in your Progress log row and
+   in the report. Reword only your own commit. The user squashes or
+   rewords anything else later.
+
+   Outside a GitButler repo, a new message goes in by amend. Amend no other
+   commit, and never amend to add changes. Amend only when all of these
+   hold. When one fails, stop, change nothing, and name it under Open
+   questions.
+   - The commit is your own: HEAD has the hash of your report.
+   - It is not pushed. With an upstream, HEAD shows in `git log @{u}..`.
+     With no upstream, `git branch -r --contains HEAD` prints nothing.
+   - The index holds no change: `git diff --cached --quiet` exits 0. The amend
+     then changes the message only.
+
+   Then do these steps:
+   1. Resume the editor of step 7, or start an editor, with the reason
+      from the main session. It drafts from `git show HEAD`.
+   2. Write the new message to `msg.txt` in your scratch folder. Run both
+      checks on it, as "Check the draft" in `git-commit` says.
+   3. Run `git commit --amend -F <file>` with the hooks on. Use `-n` only
+      when each hook failure is a word that the editor listed for `zg`.
+      Name those words in the report.
+   4. Read the new hash with
+      `git log -1 --no-show-signature --format=%h`. Put it in your
+      Progress log row and in the report.
 
    Use the IDs of this task only.
    `$PI_CODING_AGENT_DIR/skills/gitbutler/SKILL.md` holds the command
@@ -245,7 +267,8 @@ questions. Do not run the same command again.
      writes to merged work, or `-s`, which means `--switch`. Never run
      `but commit` with no IDs, because it takes the work of the other devs.
    - Never merge, push, undo, restore the oplog, discard, uncommit,
-     unapply, `teardown`, squash or amend. Reword only your own
+     unapply, `teardown`, squash or amend, because the plain-git amend
+     above holds only outside GitButler. Reword only your own
      commit, as the order above says, and never another commit. `but undo`
      wipes the uncommitted edits of the other devs. It also acts on the
      shared oplog, and each reword adds an entry there. Never touch another
