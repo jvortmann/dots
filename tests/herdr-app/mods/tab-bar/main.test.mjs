@@ -14,6 +14,7 @@ const herdr = `
   export const run = record("run");
   export const notify = record("notify");
   export const setBadge = record("setBadge");
+  export const setAgentOrder = record("setAgentOrder");
   export const openOverlay = record("openOverlay");
   export const closeOverlay = record("closeOverlay");
   export const checking = () => app()?.checking ?? true;
@@ -234,6 +235,23 @@ test("the agent list in the popup sets no count on the Dock icon", () => {
   assert.deepEqual(app.calls.filter((call) => call.startsWith("setBadge")), []);
 });
 
+test("the bar gives the app the agents in the order of their numbers, for agent.next and agent.prev", () => {
+  assert.deepEqual(barCalls("setAgentOrder", [WORKING, BLOCKED]), ['setAgentOrder [["t2","t1"]]']);
+});
+
+test("the bar gives the order of the agents at each draw, so it takes the order back from the sidebar", () => {
+  assert.deepEqual(barCalls("setAgentOrder", [WORKING, BLOCKED], [WORKING, BLOCKED]), ['setAgentOrder [["t2","t1"]]', 'setAgentOrder [["t2","t1"]]']);
+});
+
+test("a check of the mod gives no order of the agents", () => {
+  assert.deepEqual(barCalls("setAgentOrder", { checking: true }, [WORKING, BLOCKED]), []);
+});
+
+test("the agent list in the popup gives no order of the agents", () => {
+  const app = listDrawn(WORKING, { checking: false });
+  assert.deepEqual(app.calls.filter((call) => call.startsWith("setAgentOrder")), []);
+});
+
 const BLOCKED = { address: "t1", status: "blocked" };
 const WORKING = { address: "t2", status: "working" };
 
@@ -252,6 +270,12 @@ function listDrawn(agent, more = {}) {
 // Draws the bar once for each list of agents, as the app does when the agents
 // change. It gives each setBadge call of the bar.
 function badgesOf(...lists) {
+  return barCalls("setBadge", ...lists);
+}
+
+// Draws the bar once for each list of agents. It gives each call of the bar
+// to the app function with the name.
+function barCalls(name, ...lists) {
   const { checking = false } = Array.isArray(lists[0]) ? {} : lists.shift();
   globalThis.app = {
     checking, commands: [], calls: [], ids: [], clicks: {}, colored: [], waiting: () => {},
@@ -267,7 +291,7 @@ function badgesOf(...lists) {
     globalThis.app.agents = list;
     bar.render(cx);
   }
-  return globalThis.app.calls.filter((call) => call.startsWith("setBadge"));
+  return globalThis.app.calls.filter((call) => call.startsWith(`${name} `));
 }
 
 // Draws the bar with the focused pane in the folder. It draws the bar again

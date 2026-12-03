@@ -15,6 +15,13 @@
 // on the agent focused before. select-agent-N (alt-1..9) goes to agent N in tab
 // order, which is the number that its row shows.
 //
+// At each draw, the bar gives the app this tab order with setAgentOrder. So cmd-[
+// and cmd-] (agent.prev and agent.next) follow the row numbers too. While the
+// sidebar shows, its stock agents mod also sets an order, by priority, at each
+// draw. The last draw wins. After the sidebar hides, the next draw of the bar
+// takes the order back.
+// The list copy (popup) and a check of the mod do not set the order.
+//
 // A key has no position, so the count keeps its place from the pointer, a press
 // or a move over it. It stores the place in shared state, as distances from the
 // right and bottom edges of the window. Before the pointer has been there, the
@@ -47,7 +54,7 @@
 
 import { View, div, svg } from "gpui-kit";
 import { h_flex, v_flex, InputState } from "gpui-base";
-import { spaces, panes, focused, agents, terminals, run, theme, openOverlay, closeOverlay, props, window as win, shared, setShared, nextCommand, notify, exec, checking, setBadge, appHome, home, readTextFile, writeTextFile, settings } from "herdr";
+import { spaces, panes, focused, agents, terminals, run, theme, openOverlay, closeOverlay, props, window as win, shared, setShared, nextCommand, notify, exec, checking, setBadge, setAgentOrder, appHome, home, readTextFile, writeTextFile, settings } from "herdr";
 import { tabText } from "./label.js";
 import { agentHead, agentRows, ROW, HEAD } from "./agent-list.js";
 import { filterRows, filterCounts, nextFilter, pickedFilter, filterOfCommand, rowOf } from "./search.js";
@@ -460,6 +467,11 @@ export default class TerminalsBar extends View {
     setBadge(badge);
   }
 
+  orderAgents(list) {
+    if (checking()) return;
+    setAgentOrder(agentList(list).filter((a) => a.number).sort((a, b) => a.number - b.number).map((a) => a.address));
+  }
+
   render(cx) {
     if (this.listing) return this.renderList();
     for (const drawn of this.draws.splice(0)) drawn();
@@ -471,6 +483,7 @@ export default class TerminalsBar extends View {
     const C = colors(t);
     const list = agents();
     this.showNeeds(list);
+    this.orderAgents(list);
     const space = spaces().find((p) => p.active);
     if (!space) return div();
     const all = panes();
