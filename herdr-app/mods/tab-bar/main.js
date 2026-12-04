@@ -33,7 +33,8 @@
 // A key has no position, so the count keeps its place from the pointer, a press
 // or a move over it. It stores the place in shared state, as distances from the
 // right and bottom edges of the window. Before the pointer has been there, the
-// list opens at the pointer.
+// list opens at the pointer. When it opens again at a new height, its top edge
+// stays at that point, also after the pointer moves.
 //
 // deltoids opens in a split on the right of the shown tab. A small shell sits
 // under it (changes-panel.js does the open). With the split open, a click or
@@ -142,7 +143,8 @@ function own(el, press = () => {}) {
     }).on_mouse_down("right", (_e, cx) => cx.stop_propagation());
 }
 
-// The anchor holds the left edge and the bottom edge of the list, above the agent count.
+// The anchor holds the left edge of the list, and either its bottom edge,
+// above the agent count, or its top edge, at the pointer.
 function openList(anchor, count, chosen = 0, state = {}) {
   const height = listHeight(count);
   openOverlay({
@@ -151,7 +153,7 @@ function openList(anchor, count, chosen = 0, state = {}) {
     width: LIST_WIDTH,
     height,
     props: { popup: "agents", anchor, height, chosen, ...state },
-    at: anchor ? { x: anchor.x, y: anchor.bottom - height } : "pointer",
+    at: { x: anchor.x, y: "bottom" in anchor ? anchor.bottom - height : anchor.top },
   });
 }
 
@@ -417,7 +419,9 @@ export default class TerminalsBar extends View {
     const order = shared(AGENTS) ?? [];
     const rows = agentList(agents(), childRecords(), 0, order);
     const chosen = openingRow(rows);
-    openList(at && { x: width - at.right - LIST_WIDTH, bottom: height - at.bottom - 6 }, rows.length, chosen, { prefer: rows[chosen]?.key ?? null, order });
+    const pointer = window.mouse_position();
+    const anchor = at ? { x: width - at.right - LIST_WIDTH, bottom: height - at.bottom - 6 } : { x: pointer.x, top: pointer.y };
+    openList(anchor, rows.length, chosen, { prefer: rows[chosen]?.key ?? null, order });
   }
 
   placeCount(bounds) {

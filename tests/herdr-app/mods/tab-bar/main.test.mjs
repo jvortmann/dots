@@ -208,6 +208,32 @@ test("the agent list in the popup replaces itself with one list at the new heigh
   assert.deepEqual(overlays, ['closeOverlay ["o1"]', "open 158"]);
 });
 
+test("an agent list that opens at the pointer opens again in the same place at a new height when an agent starts", () => {
+  const pi = { program: { name: "pi", icon: null }, status: "working" };
+  const agents = [{ ...pi, address: "t1", focused: true }];
+  const bar = barDrawn(agents, {});
+  bar.clicks["tm-agents"]();
+  const [first] = JSON.parse(bar.calls.find((c) => c.startsWith("openOverlay ")).slice("openOverlay ".length));
+  const list = listDrawn(agents[0], { agents, props: { ...first.props, overlay: "o1" } });
+  globalThis.window = { viewport_size: () => ({ width: 1000, height: 800 }), mouse_position: () => ({ x: 600, y: 700 }) };
+  list.agents = [...agents, { ...pi, address: "t2" }];
+  list.redraw();
+  const overlays = list.calls.filter((c) => /^(open|close)Overlay /.test(c)).map((c) => {
+    if (!c.startsWith("open")) return c;
+    const [spec] = JSON.parse(c.slice("openOverlay ".length));
+    return `open ${spec.height} ${JSON.stringify(spec.at)}`;
+  });
+  assert.deepEqual([`open ${first.height} ${JSON.stringify(first.at)}`, ...overlays], ['open 102 {"x":300,"y":200}', 'closeOverlay ["o1"]', 'open 130 {"x":300,"y":200}']);
+});
+
+test("an agent list above the agent count opens again at a new height with its bottom edge in the same place", () => {
+  const terminals = [{ address: "t1", records: { "sub/a": { state: "working" }, "sub/b": { state: "working" } } }];
+  const props = { popup: "agents", anchor: { x: 10, bottom: 500 }, height: 102, overlay: "o1" };
+  const app = listDrawn({ address: "t1", status: "working" }, { terminals, props });
+  const [spec] = JSON.parse(app.calls.find((c) => c.startsWith("openOverlay ")).slice("openOverlay ".length));
+  assert.deepEqual(spec.at, { x: 10, y: 342 });
+});
+
 test("the agent list in the popup at the height of its rows does not open again", () => {
   const terminals = [{ address: "t1", records: { "sub/a": { state: "working" }, "sub/b": { state: "working" } } }];
   const props = { popup: "agents", anchor: { x: 10, bottom: 500 }, height: 158, overlay: "o1" };
@@ -363,7 +389,7 @@ function listDrawn(agent, more = {}) {
 // Draws the bar once with the agents and the shared state, in a window of
 // 1000 by 800. It gives the app with the calls and the clicks.
 function barDrawn(agents, shared) {
-  globalThis.window = { viewport_size: () => ({ width: 1000, height: 800 }) };
+  globalThis.window = { viewport_size: () => ({ width: 1000, height: 800 }), mouse_position: () => ({ x: 300, y: 200 }) };
   globalThis.app = {
     checking: false, commands: [], calls: [], ids: [], clicks: {}, colored: [], waiting: () => {}, agents, shared,
     exec: () => Promise.resolve({ code: 1, stdout: "", stderr: "" }),
