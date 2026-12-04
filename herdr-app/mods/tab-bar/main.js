@@ -12,12 +12,16 @@
 // alt-l, alt-n, alt-w and alt-d pick All, Needs you, Working and Done, and the
 // key of the active filter goes back to All.
 // The list puts the agents in focus order, the focused agent first, and it opens
-// on the agent focused before. In the open list, each focus change moves the
-// chosen row to the agent that gets the focus. This includes cmd-] and cmd-[
-// (agent.next and agent.prev). An arrow key moves the chosen row away until the
-// next focus change. While a search or a filter hides that agent, the chosen
-// row stays where it is. Alt-1 to alt-9 (select-agent-N) go to agent N in tab
-// order, which is the number that its row shows.
+// on the agent focused before. The rows keep that order while the list is open,
+// also when it opens again at a new height. An agent that starts goes last, and
+// an agent that ends drops out. The next open sorts by focus again.
+//
+// In the open list, each focus change moves the chosen row to the agent that
+// gets the focus. This includes cmd-] and cmd-[ (agent.next and agent.prev). An
+// arrow key moves the chosen row away until the next focus change. While a
+// search or a filter hides that agent, the chosen row stays where it is. Alt-1
+// to alt-9 (select-agent-N) go to agent N in tab order, which is the number that
+// its row shows.
 //
 // At each draw, the bar gives the app this tab order with setAgentOrder. So cmd-[
 // and cmd-] (agent.prev and agent.next) follow the row numbers too. While the
@@ -233,6 +237,7 @@ export default class TerminalsBar extends View {
     this.prefer = props().prefer ?? null;
     this.seen = focusedAgent();
     this.follow = props().follow ?? null;
+    this.order = props().order ?? shared(AGENTS) ?? [];
     this.input = InputState.new({ placeholder: "Search agents", value: this.query });
     this.input.on("change", (_e, cx) => this.search(this.input.value(), cx));
     this.input.on("submit", () => this.goChosen());
@@ -248,7 +253,7 @@ export default class TerminalsBar extends View {
   }
 
   allRows() {
-    return agentList(agents(), childRecords(), Date.now(), shared(AGENTS) ?? []);
+    return agentList(agents(), childRecords(), Date.now(), this.order);
   }
 
   renderList() {
@@ -279,7 +284,7 @@ export default class TerminalsBar extends View {
     if (!anchor || this.refitted || listHeight(count) === height) return;
     this.refitted = true;
     closeOverlay(overlay);
-    openList(anchor, count, this.chosen, { query: this.query, filter: this.filter, prefer: this.prefer, follow: this.follow });
+    openList(anchor, count, this.chosen, { query: this.query, filter: this.filter, prefer: this.prefer, follow: this.follow, order: this.order });
   }
 
   pickFilter(filter, cx) {
@@ -405,9 +410,10 @@ export default class TerminalsBar extends View {
   openAgents() {
     const at = shared(COUNT_AT);
     const { width, height } = window.viewport_size();
-    const rows = agentList(agents(), childRecords(), 0, shared(AGENTS) ?? []);
+    const order = shared(AGENTS) ?? [];
+    const rows = agentList(agents(), childRecords(), 0, order);
     const chosen = openingRow(rows);
-    openList(at && { x: width - at.right - LIST_WIDTH, bottom: height - at.bottom - 6 }, rows.length, chosen, { prefer: rows[chosen]?.key ?? null });
+    openList(at && { x: width - at.right - LIST_WIDTH, bottom: height - at.bottom - 6 }, rows.length, chosen, { prefer: rows[chosen]?.key ?? null, order });
   }
 
   placeCount(bounds) {

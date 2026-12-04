@@ -288,6 +288,52 @@ test("an agent list that opens again at a new height keeps its chosen row on the
   assert.equal(again.calls.at(-1), 'run ["agent.focus",{"terminal":"t3"}]');
 });
 
+test("the open agent list keeps the order it had when it opened while the focus moves", () => {
+  const pi = { program: { name: "pi", icon: null }, status: "working" };
+  const agents = [{ ...pi, address: "t1", focused: true }, { ...pi, address: "t2" }, { ...pi, address: "t3" }];
+  const app = listDrawn(agents[0], { agents, shared: { "tab-bar.agent-history": ["t1", "t3", "t2"] } });
+  app.agents = [{ ...agents[0], focused: false }, { ...agents[1], focused: true }, agents[2]];
+  app.shared = { "tab-bar.agent-history": ["t2", "t1", "t3"] };
+  app.ids = [];
+  app.redraw();
+  assert.deepEqual(app.ids.filter((id) => id.startsWith("tm-list-")), ["tm-list-t1", "tm-list-t3", "tm-list-t2"]);
+});
+
+test("in the open agent list, an agent that starts goes last and an agent that ends drops out", () => {
+  const pi = { program: { name: "pi", icon: null }, status: "working" };
+  const agents = [{ ...pi, address: "t1", focused: true }, { ...pi, address: "t2" }, { ...pi, address: "t3" }];
+  const app = listDrawn(agents[0], { agents, shared: { "tab-bar.agent-history": ["t2", "t1", "t3"] } });
+  app.agents = [{ ...agents[0], focused: false }, agents[2], { ...pi, address: "t4", focused: true }];
+  app.shared = { "tab-bar.agent-history": ["t4", "t1", "t3"] };
+  app.ids = [];
+  app.redraw();
+  assert.deepEqual(app.ids.filter((id) => id.startsWith("tm-list-")), ["tm-list-t1", "tm-list-t3", "tm-list-t4"]);
+});
+
+test("an agent list that opens again at a new height keeps the order it had when it first opened", () => {
+  const pi = { program: { name: "pi", icon: null }, status: "working" };
+  const agents = [{ ...pi, address: "t1", focused: true }, { ...pi, address: "t2" }, { ...pi, address: "t3" }];
+  const props = { popup: "agents", anchor: { x: 10, bottom: 500 }, height: 158, chosen: 1, overlay: "o1" };
+  const app = listDrawn(agents[0], { agents, props, shared: { "tab-bar.agent-history": ["t2", "t1", "t3"] } });
+  app.terminals = [{ address: "t1", records: { "sub/a": { state: "working" } } }];
+  app.shared = { "tab-bar.agent-history": ["t3", "t2", "t1"] };
+  app.redraw();
+  const opened = JSON.parse(app.calls.find((c) => c.startsWith("openOverlay ")).slice("openOverlay ".length))[0].props;
+  const again = listDrawn(agents[0], { agents, terminals: app.terminals, shared: app.shared, props: { ...opened, overlay: "o2" } });
+  assert.deepEqual(again.ids.filter((id) => id.startsWith("tm-list-")), ["tm-list-t2", "tm-list-t1", "tm-list-t1:sub/a", "tm-list-t3"]);
+});
+
+test("the agent list opens on the agent focused before, also when the focus history changes before the list starts", () => {
+  const pi = { program: { name: "pi", icon: null }, status: "working" };
+  const agents = [{ ...pi, address: "t1", focused: true }, { ...pi, address: "t2" }, { ...pi, address: "t3" }];
+  const bar = barDrawn(agents, { "tab-bar.agent-history": ["t1", "t3", "t2"] });
+  bar.clicks["tm-agents"]();
+  const opened = JSON.parse(bar.calls.find((c) => c.startsWith("openOverlay ")).slice("openOverlay ".length))[0].props;
+  const list = listDrawn(agents[0], { agents, shared: { "tab-bar.agent-history": ["t1", "t2", "t3"] }, props: { ...opened, overlay: "o1" } });
+  list.input.submit();
+  assert.equal(list.calls.at(-1), 'run ["agent.focus",{"terminal":"t3"}]');
+});
+
 test("the agent list in the popup sets no count on the Dock icon", () => {
   const app = listDrawn(WORKING, { checking: false });
   assert.deepEqual(app.calls.filter((call) => call.startsWith("setBadge")), []);
@@ -322,6 +368,24 @@ function listDrawn(agent, more = {}) {
   list.init({}, cx);
   list.render(cx);
   globalThis.app.redraw = () => list.render(cx);
+  return globalThis.app;
+}
+
+// Draws the bar once with the agents and the shared state, in a window of
+// 1000 by 800. It gives the app with the calls and the clicks.
+function barDrawn(agents, shared) {
+  globalThis.window = { viewport_size: () => ({ width: 1000, height: 800 }) };
+  globalThis.app = {
+    checking: false, commands: [], calls: [], ids: [], clicks: {}, colored: [], waiting: () => {}, agents, shared,
+    exec: () => Promise.resolve({ code: 1, stdout: "", stderr: "" }),
+    spaces: [{ id: "s1", name: "dots", active: true, machine: null, folder: "/home", tabs: [{ id: "t1", index: 1, name: "1", named: false, active: true }] }],
+    panes: [{ pane: "p1", tab: "t1", terminal: "t1a", cwd: "/tmp", focused: true }],
+    focused: { space: "s1", tab: "t1", pane: "p1", cwd: "/tmp" },
+  };
+  const cx = { spawn: () => {}, timer: { after: () => {} }, notify: () => {} };
+  const bar = new TabBar();
+  bar.init({}, cx);
+  bar.render(cx);
   return globalThis.app;
 }
 
