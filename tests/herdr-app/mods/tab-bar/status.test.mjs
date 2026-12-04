@@ -6,6 +6,7 @@ import {
   barStatuses,
   listKey,
   machineLabel,
+  needsCount,
   needsText,
   openingRow,
   timeText,
@@ -24,6 +25,10 @@ test("counts every agent", () => {
 
 test("counts the agents that need you", () => {
   assert.equal(needsText([{ status: "blocked" }, { status: "working" }, { status: "blocked" }]), "2 needs you");
+});
+
+test("counts only the blocked agents as the ones that need you", () => {
+  assert.equal(needsCount([{ status: "blocked" }, { status: "working" }, { status: "idle" }, { status: "blocked" }]), 2);
 });
 
 test("says nothing of needs while no agent is blocked", () => {

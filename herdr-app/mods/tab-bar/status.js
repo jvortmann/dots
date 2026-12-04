@@ -10,8 +10,12 @@ export function agentsText(list) {
   return `${list.length} agents`;
 }
 
+export function needsCount(list) {
+  return list.filter((a) => a.status === "blocked").length;
+}
+
 export function needsText(list) {
-  const needs = list.filter((a) => a.status === "blocked").length;
+  const needs = needsCount(list);
   return needs ? `${needs} needs you` : "";
 }
 

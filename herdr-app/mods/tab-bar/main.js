@@ -70,7 +70,7 @@ import { spaces, panes, focused, agents, terminals, run, theme, openOverlay, clo
 import { tabText } from "./label.js";
 import { agentHead, agentRows, ROW, HEAD } from "./agent-list.js";
 import { filterRows, filterCounts, nextFilter, pickedFilter, filterOfCommand, rowOf } from "./search.js";
-import { agentsText, needsText, barStatuses, agentList, openingRow, listKey, machineLabel, timeText, untilNextMinute } from "./status.js";
+import { agentsText, needsCount, needsText, barStatuses, agentList, openingRow, listKey, machineLabel, timeText, untilNextMinute } from "./status.js";
 import { observeTabs, observeSpaces, observeAgents, lastTab, tabToReturnTo } from "./history.js";
 import { programIcon } from "./program-icon.js";
 import { barMark } from "./status-mark.js";
@@ -489,7 +489,7 @@ export default class TerminalsBar extends View {
   // the app. So the bar sets it at its first draw and then only when the count
   // changes. The list copy and a check of the mod do not set it.
   showNeeds(list) {
-    const needs = list.filter((a) => a.status === "blocked").length;
+    const needs = needsCount(list);
     const badge = needs ? String(needs) : null;
     if (checking() || badge === this.badge) return;
     this.badge = badge;
