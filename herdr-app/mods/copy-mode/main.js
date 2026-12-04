@@ -4,7 +4,7 @@
 
 import { View, div } from "gpui-kit";
 import { appHome, checking, exec, focused, hc, home, nextCommand, notify, run, terminals, theme } from "herdr";
-import { Standby, openCopyMode } from "./open.js";
+import { CopyModes, Standby, openCopyMode } from "./open.js";
 
 const app = {
   exec,
@@ -20,6 +20,7 @@ const app = {
 export default class CopyMode extends View {
   init(_props, cx) {
     this.standby = new Standby(app, `${appHome()}/mods/copy-mode/view.sh`);
+    this.copies = new CopyModes(app);
     cx.spawn(async (cx) => {
       for (;;) {
         if ((await nextCommand()) !== "open") continue;
@@ -43,11 +44,15 @@ export default class CopyMode extends View {
     this.keepWarm(cx);
     const nvim = await this.standby.take(cx.sleep(3000));
     await openCopyMode(app, { source, pane, nvim });
+    this.copies.opened(pane, nvim.address);
   }
 
-  // The app renders the mod again each time the terminals change.
+  // The app renders the mod again each time the terminals change. It renders
+  // the mod again on a focus change only because render reads focused(). Keep
+  // that read, or check() misses a focus change.
   render(cx) {
     this.keepWarm(cx);
+    this.copies.check(focused()).catch(fail);
     return div().size_full();
   }
 

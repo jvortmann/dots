@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { openCopyMode, Standby } from "../../../../herdr-app/mods/copy-mode/open.js";
+import { CopyModes, openCopyMode, Standby } from "../../../../herdr-app/mods/copy-mode/open.js";
 
 // A warm nvim, and a time limit that never ends.
 const warm = (address, server) => ({ address, state: "live", labels: { "copy-mode.standby": server } });
 const never = new Promise(() => {});
+// The nvim of a copy mode that is open.
+const copy = (address) => ({ address, state: "live", labels: {} });
 
 test("shows the warm nvim in the pane, then opens copy mode of the source terminal in it", async () => {
   assert.equal(
@@ -198,6 +200,75 @@ test("closing ends a warm nvim that was not ready in time", async () => {
       await standby.close();
     }, startsWith('["hc","kill"')),
     '["hc","kill","t8"]\n["hc","kill","t9"]',
+  );
+});
+
+test("ends the nvim of copy mode once its pane shows another terminal", async () => {
+  assert.equal(
+    await scenario(async ({ app, listed }) => {
+      listed.push(copy("t9"));
+      const copies = new CopyModes(app);
+      copies.opened("p1", "t9");
+      await copies.check({ pane: "p1", shown: null });
+    }),
+    '["hc","kill","t9"]',
+  );
+});
+
+test("keeps the nvim of copy mode while its pane shows it", async () => {
+  assert.equal(
+    await scenario(async ({ app }) => {
+      const copies = new CopyModes(app);
+      copies.opened("p1", "t9");
+      await copies.check({ pane: "p1", shown: "t9" });
+    }),
+    "",
+  );
+});
+
+test("ends the nvim of copy mode once", async () => {
+  assert.equal(
+    await scenario(async ({ app, listed }) => {
+      listed.push(copy("t9"));
+      const copies = new CopyModes(app);
+      copies.opened("p1", "t9");
+      await copies.check({ pane: "p1", shown: null });
+      await copies.check({ pane: "p1", shown: null });
+    }),
+    '["hc","kill","t9"]',
+  );
+});
+
+test("keeps the nvim of copy mode while the window has no focus", async () => {
+  assert.equal(
+    await scenario(async ({ app }) => {
+      const copies = new CopyModes(app);
+      copies.opened("p1", "t9");
+      await copies.check(null);
+    }),
+    "",
+  );
+});
+
+test("keeps the nvim of copy mode while another pane has the focus", async () => {
+  assert.equal(
+    await scenario(async ({ app }) => {
+      const copies = new CopyModes(app);
+      copies.opened("p1", "t9");
+      await copies.check({ pane: "p2", shown: null });
+    }),
+    "",
+  );
+});
+
+test("leaves alone the nvim of copy mode that q already ended", async () => {
+  assert.equal(
+    await scenario(async ({ app }) => {
+      const copies = new CopyModes(app);
+      copies.opened("p1", "t9");
+      await copies.check({ pane: "p1", shown: null });
+    }),
+    "",
   );
 });
 

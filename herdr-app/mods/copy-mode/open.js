@@ -19,6 +19,32 @@ export async function openCopyMode(app, { source, pane, nvim }) {
   }
 }
 
+// The copy nvim of each pane. A pane.focus onto the pane in copy mode shows the
+// source terminal again. This holds for a focus by pane id, by terminal, or one
+// that comes back. The nvim would then run on hidden, so this class ends it. A
+// focus move to another pane, pane.go and a tab switch keep copy mode shown.
+export class CopyModes {
+  constructor(app) {
+    this.app = app;
+    this.nvims = new Map();
+  }
+
+  opened(pane, nvim) {
+    this.nvims.set(pane, nvim);
+  }
+
+  // The mod calls it at each render with focused(). When the focused pane shows
+  // another terminal than its nvim, it ends that nvim, once. It skips the kill
+  // when the app no longer lists the nvim as live, because q or Esc can have
+  // ended it already.
+  async check(focus) {
+    const nvim = this.nvims.get(focus?.pane);
+    if (!nvim || focus.shown === nvim) return;
+    this.nvims.delete(focus.pane);
+    if (this.app.terminals().some((t) => t.address === nvim && t.state === "live")) await this.app.hc(["kill", nvim]);
+  }
+}
+
 export class Standby {
   constructor(app, view) {
     this.app = app;
