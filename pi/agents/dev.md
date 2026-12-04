@@ -96,10 +96,12 @@ questions. Do not run the same command again.
 
    A move, an extraction or a rename of code that exists is a preparatory
    refactor. Before the first edit, decide whether the task needs one, and
-   do it first. Before its commit, run the full suite and see it green.
-   Then run the review of step 7 on its diff, and commit it by the steps of
-   step 12. "Two kinds, two commits" in the `refactoring` skill gives the
-   rule. This commit is part of this task, so make the change after it.
+   do it first, with one commit for each refactoring. Before each commit,
+   run the full suite and see it green. Then run the review of step 7 on its
+   diff, and commit it by the steps of step 12. "Two kinds, two commits" in
+   the `refactoring` skill gives the rule, and says when refactorings need
+   each other. These commits are part of this task, so make the change
+   after them.
 2. Look for a plan or a local work record for the task. Note its path.
 3. Follow the tdd skill, one scenario at a time, and keep the output of each
    RED and each GREEN run as it printed. In the cycle, run only the test
@@ -154,6 +156,13 @@ questions. Do not run the same command again.
    the prose, which is comments, documents and instruction text. It gives the
    prose findings in a group of their own. Keep the prompt to about 10 lines
    at most, since the diff is in the file.
+
+   For a `refactor` commit, give the review the catalog id of each
+   refactoring that the commit holds. Take the ids from the brief or the
+   plan step, or choose them before the first edit. The review checks each
+   hunk against that list. A hunk with no matching id is a blocker. So are
+   two refactorings that do not need each other, as "Two kinds, two
+   commits" says. Split the commit, then review each part.
 
    Start no editor in this step. An editor fixes the prose findings in step 8,
    and writes the message and the record in step 11.
