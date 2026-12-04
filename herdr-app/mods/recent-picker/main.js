@@ -12,7 +12,7 @@
 
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input, Scrollbar, ScrollHandle } from "gpui-base";
-import { agents, panes, spaces, terminals, run, hc, theme, props, closeOverlay, openOverlay, shared, setShared } from "herdr";
+import { agents, panes, spaces, terminals, run, hc, checking, theme, props, closeOverlay, openOverlay, shared, setShared } from "herdr";
 import { recentSpaces, openingTab } from "./order.js";
 import { alpha } from "./alpha.js";
 import { programIcon } from "./program-icon.js";
@@ -62,7 +62,7 @@ export default class Picker extends View {
     this.list = ScrollHandle.new();
     this.machines = [];
     this.handle = cx.focus_handle();
-    cx.spawn(async (cx) => {
+    if (!checking()) cx.spawn(async (cx) => {
       try {
         const r = await hc(["machine", "ls", "--json"]);
         if (r.code === 0) this.machines = (JSON.parse(r.stdout).machines ?? []).filter((m) => m.state === "connected" && !m.temporary).map((m) => m.name);
