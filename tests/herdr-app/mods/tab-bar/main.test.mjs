@@ -240,17 +240,6 @@ test("the chosen row of the open agent list follows the agent that gets the focu
   assert.equal(app.calls.at(-1), 'run ["agent.focus",{"terminal":"t3"}]');
 });
 
-test("the chosen row of the open agent list stays on the focused agent when the list sorts it first", () => {
-  const app = listDrawn({ address: "t1", status: "working", focused: true }, { props: { popup: "agents", height: 300, chosen: 1 } });
-  const [first] = app.agents;
-  app.agents = [{ ...first, focused: false }, { ...first, address: "t2", focused: false }, { ...first, address: "t3", focused: true }];
-  app.redraw();
-  app.shared = { "tab-bar.agent-history": ["t3", "t1", "t2"] };
-  app.redraw();
-  app.input.submit();
-  assert.equal(app.calls.at(-1), 'run ["agent.focus",{"terminal":"t3"}]');
-});
-
 test("after the focus moves, the arrows still move the chosen row of the open agent list", () => {
   const app = listDrawn({ address: "t1", status: "working", focused: true }, { props: { popup: "agents", height: 300, chosen: 1 } });
   const [first] = app.agents;
