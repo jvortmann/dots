@@ -87,7 +87,7 @@ and what shape it takes.
 1. **Create the full task list** — use `TaskCreate` to create ALL tasks before starting
 2. **Validate against the TDD rules** — for each task: does it embed its own RED/GREEN cycle? Is there a standalone "write tests" task? (If so, merge it.) Does any task describe implementation without RED/GREEN? Are tasks structured by behavior/workflow rather than by file/artifact?
 3. **Wire the edges** — after the validation, because a merge of tasks makes an edge stale. Set the "Blocked by" lines of the `plan` skill with `TaskUpdate addBlockedBy`, once the ids exist. The main session confirms the edges and seams at step 4, because the Plan agent cannot ask
-4. **Present the task list**, with its edges and its testing seams, and **wait for explicit approval** — never proceed without it
+4. **Present the task list**, with its edges and its testing seams. Then ask for approval, as "Ask with the tool" says. **Wait for explicit approval** — never proceed without it
 
 Every piece of work gets a task before its first edit. That includes a request made mid-conversation that is not in the list. The task records what you do. Delete a task that you find you do not need, and do not leave it open.
 
@@ -98,7 +98,7 @@ Every piece of work gets a task before its first edit. That includes a request m
 3. **Commit** — the `dev` commits the task, as Commits → Who commits says. The main session commits only a change that no dev made
 4. **Update the plan or the local work record** after every task, whenever one exists for the work. It can live anywhere, so look for it. Record the items that "Record progress" in the `plan` skill gives. When `dev` ran the task, `dev` writes that record, and the main agent checks its Record line. Do it after the commit, so the record names the commit
 5. **Mark the task completed** (`TaskUpdate`), present results, and **STOP**
-6. **Ask permission** — "May I proceed with the next task: [description]?" — then wait
+6. **Ask permission**, as "Ask with the tool" says — "May I proceed with the next task: [description]?" — then wait
 
 When the user approves parallel work for a set of tasks, that approval
 covers the whole set. Start each task as soon as the tasks it depends on
@@ -174,7 +174,7 @@ to `dev`.
   needs the result. A nested Agent call runs in the foreground by default.
 - **Stop a subagent** — no tool stops an agent that the Agent tool started.
   `TaskStop` stops only a bash task or an agent that `TaskExecute` started.
-  Send the stop with `steer_subagent`. When the agent goes on, ask the user
+  Send the stop with `steer_subagent`. When the agent goes on, tell the user
   to stop it with `x` in `/agents`.
 - **Parallel devs** — when several `dev` agents work in one tree, the brief
   of each lists the files that it may change and names the plan updates
@@ -272,9 +272,12 @@ session.
 
 ### Ask with the tool
 
-Use the `ask_user_question` tool for a decision that belongs to a task or a
-plan. That covers a choice between approaches, a question of design or scope,
-and which option to keep. Put the option you recommend first.
+Put every question to the user through the `ask_user_question` tool, so that
+it does not get buried in the earlier text. That covers a decision, a choice
+between approaches, a question of design or scope, and which option to keep.
+It covers permission to go on, the choice of the next task, and a yes or no
+confirmation. A question that `dev` reported counts too. Put the option you
+recommend first.
 
 When the user asks a question, answer it in a message of its own. The
 question often comes as the answer to an option of the tool. Write text only,
@@ -283,16 +286,23 @@ text of a message that holds a call, so the user sees only the question
 window. Put the next question in a later message, after the answer. Never ask
 the same question again before the user sees the answer.
 
-Step 6 applies to permission to go on and to the choice of the next task. Ask
-them in plain text. Ask in plain text also when the session has no interface
-and the tool returns an error.
+Content that the user must see before a question goes in a text-only message
+first. That covers a task list, a result and a report of `dev`. Send the
+`ask_user_question` call in a later message. Short content can go in the
+question text of the tool instead.
+
+When the user dismisses the question, stop and wait. Do not ask it again,
+and do not go on.
+
+Ask in plain text only when the tool returns an error or the session has no
+interface. A subagent has no user to ask, so it follows "As a subagent".
 
 ### Never
 
 - ❌ Start a new/next task without explicit permission
 - ❌ Assume permission to continue
 - ❌ Batch multiple tasks together without checkpoints
-- ❌ Ask a decision about a task or a plan in plain text while the `ask_user_question` tool works
+- ❌ In the main session, ask the user any question in plain text while the `ask_user_question` tool works
 
 ### As a subagent
 
