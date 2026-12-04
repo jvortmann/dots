@@ -11,7 +11,7 @@
       "shortcut": "alt+u"
     },
     "file-home": {
-      "list": "fd --type f --hidden --no-ignore-vcs --follow --exclude .git --exclude node_modules --exclude Desktop --exclude Documents --exclude Downloads --exclude Library --exclude Movies --exclude Music --exclude Pictures --exclude .Trash --max-depth 5 . \"$HOME\" | sed \"s|^$HOME|~|\"",
+      "list": "{ for f in \"$HOME\"/.*; do [ -f \"$f\" ] && printf '%s\\n' \"$f\"; done; fd --type f --hidden --no-ignore-vcs --exclude .git --exclude node_modules --exclude pi/sessions --exclude .DS_Store --max-depth 5 . \"$HOME/.dots/\" \"$HOME/.config/\" \"$HOME/prj/\"; } | sed -e \"s|^$HOME/prj/config/dots/|~/.dots/|\" -e \"s|^$HOME|~|\" | awk '!seen[$0]++'",
       "action": "@{{selected}}",
       "shortcut": "alt+h"
     }
