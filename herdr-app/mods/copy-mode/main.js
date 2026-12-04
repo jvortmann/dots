@@ -21,14 +21,18 @@ export default class CopyMode extends View {
   init(_props, cx) {
     this.standby = new Standby(app, `${appHome()}/mods/copy-mode/view.sh`);
     this.copies = new CopyModes(app);
+    this.opening = Promise.resolve();
     cx.spawn(async (cx) => {
       for (;;) {
-        if ((await nextCommand()) !== "open") continue;
-        try {
-          await this.open(cx);
-        } catch (error) {
-          fail(error);
-        }
+        const command = await nextCommand();
+        // A warm nvim sends `ready` after it sets its label. An open that
+        // waits for a warm nvim then goes on, also when no window renders.
+        if (command === "ready") this.standby.ready();
+        if (command !== "open") continue;
+        // One open runs at a time, so a second ctrl-a [ finds copy mode open.
+        // The loop does not wait for the open. It can still get the `ready`
+        // of the warm nvim that the open waits for.
+        this.opening = this.opening.then(() => this.open(cx)).catch(fail);
       }
     });
   }
@@ -43,6 +47,9 @@ export default class CopyMode extends View {
     }
     this.keepWarm(cx);
     const nvim = await this.standby.take(cx.sleep(3000));
+    // Start the next warm nvim now, so it is ready when copy mode ends. A
+    // covered window does not render, so a render can come too late.
+    this.keepWarm(cx);
     await openCopyMode(app, { source, pane, nvim });
     this.copies.opened(pane, nvim.address);
   }

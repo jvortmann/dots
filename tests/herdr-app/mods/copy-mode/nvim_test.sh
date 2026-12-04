@@ -12,7 +12,8 @@ function set_up() {
   SCRATCH=$(bashunit::temp_dir "copy-mode")
   mkdir -p "$SCRATCH/bin"
   fake pbcopy 'cat > "$SCRATCH/clipboard"'
-  fake herdr-app 'printf "%s\n" "$*" >> "$SCRATCH/herdr-app"; '"$FAKE_REPORT"
+  # Each nvim tells the mod that it is ready. Only the test of that call sees it.
+  fake herdr-app 'case $2 in copy-mode.ready) exit ;; esac; printf "%s\n" "$*" >> "$SCRATCH/herdr-app"; '"$FAKE_REPORT"
   # The fake attach ends after the first paint, so copy mode reads it at once.
   # The real attach stays open, and copy mode waits for 30 ms of quiet.
   # leaves_out_output_that_comes_after_the_first_paint covers that wait.
@@ -37,6 +38,17 @@ function test_tells_the_mod_where_its_server_listens() {
   SERVER=$(label_value "t5 copy-mode.standby=")
 
   assert_same "2" "$(nvim --server "$SERVER" --remote-expr '1+1' < /dev/null)"
+}
+
+function test_tells_the_mod_that_it_is_ready_after_it_gives_its_server() {
+  fake herdr-app 'printf "%s after %s\n" "$*" "$(cat "$SCRATCH/labels")" >> "$SCRATCH/herdr-app"; '"$FAKE_REPORT"
+  open_channel "$SCRATCH/bin/herdr-app"
+  start_standby
+
+  read_reports 1
+  SERVER=$(label_value "t5 copy-mode.standby=")
+
+  assert_same "do copy-mode.ready after t5 copy-mode.standby=$SERVER" "$(cat "$SCRATCH/herdr-app")"
 }
 
 function test_opens_copy_mode_on_the_terminal_the_mod_names() {

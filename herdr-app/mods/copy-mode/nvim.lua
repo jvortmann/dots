@@ -147,13 +147,15 @@ end
 
 -- The label tells the mod where the server of this nvim listens. An empty
 -- server removes the label.
-function standby(server)
-  vim.system({ "hc", "label", vim.env.HC_TERMINAL_ID, "copy-mode.standby=" .. server })
+function standby(server, on_exit)
+  vim.system({ "hc", "label", vim.env.HC_TERMINAL_ID, "copy-mode.standby=" .. server }, {}, on_exit)
 end
 
 set_colors()
 vim.api.nvim_create_autocmd("OptionSet", { pattern = "background", callback = set_colors })
-standby(vim.v.servername)
+-- Tell the mod after the label call ends, so that an open that waits for
+-- this nvim goes on.
+standby(vim.v.servername, function() vim.system({ "herdr-app", "do", "copy-mode.ready" }) end)
 -- The app shows this nvim before the mod opens copy mode in it. Until then,
 -- nvim waits here and keeps the keys that the user types. The wait still runs
 -- the call of the mod. It ends when that call returns, after copy mode has

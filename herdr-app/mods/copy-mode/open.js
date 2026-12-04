@@ -67,7 +67,8 @@ export class Standby {
   }
 
   // Returns a ready warm nvim, and gives it to an open that waits. The mod
-  // calls it each time the terminals change.
+  // calls it each time the terminals change. It also calls it when a warm
+  // nvim sends the command `ready` after it sets its label.
   ready() {
     const [nvim] = this.warm();
     if (nvim) {
