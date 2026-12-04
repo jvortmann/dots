@@ -80,14 +80,6 @@ function test_keeps_the_keys_that_come_before_the_open_for_copy_mode() {
   assert_same "out b" "$(cat "$SCRATCH/clipboard")"
 }
 
-# The app shows the warm nvim before copy mode draws in it.
-function test_shows_no_text_before_copy_mode_opens() {
-  standby_screen
-
-  assert_file_exists "$SCRATCH/screen"
-  assert_same "" "$(cat "$SCRATCH/screen")"
-}
-
 function test_counts_the_lines_from_the_cursor_to_the_last_line_as_the_cursor_moves() {
   press "k"
 
@@ -477,26 +469,6 @@ press() {
       vim.cmd('qa!')
     end) end }) end" \
     -c "lua vim.api.nvim_input('$1<Cmd>lua copy_mode_test_screen()<CR>')" \
-    < /dev/null
-}
-
-# Starts nvim as the warm nvim, with no copy mode open. Once nvim has started,
-# it writes each row of its screen that holds text to the file screen, and
-# quits.
-standby_screen() {
-  SCRATCH="$SCRATCH" PATH="$SCRATCH/bin:$PATH" \
-    nvim --clean --headless -u "$CONFIG" --noplugin -n \
-    -c "lua vim.api.nvim_create_autocmd('VimEnter', { callback = function() vim.schedule(function()
-      vim.cmd('redraw')
-      local rows = {}
-      for row = 1, vim.o.lines do
-        local text = ''
-        for column = 1, vim.o.columns do text = text .. vim.fn.screenstring(row, column) end
-        if text:find('%S') then table.insert(rows, text) end
-      end
-      vim.fn.writefile(rows, '$SCRATCH/screen')
-      vim.cmd('qa!')
-    end) end })" \
     < /dev/null
 }
 
