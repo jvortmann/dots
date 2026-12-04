@@ -57,10 +57,16 @@ Whose code the refactor touches decides where it goes.
   It gets no `Refactoring:` trailer, because that code was never committed
   in another shape.
 - **Preparatory**, you restructure code that already exists, so that the
-  new behavior is easy to add. It is its own step and its own commit, before
-  the feature. The type is `refactor`, and a `Refactoring:` trailer names the
-  catalog id of each refactoring, such as `extractFunction`, one on each
-  line.
+  new behavior is easy to add. It is its own step, before the feature. The
+  type is `refactor`. A `Refactoring:` trailer names the catalog id of each
+  refactoring in the diff, such as `extractFunction`, one on each line.
+
+Do not be shy on commits. A preparatory commit holds one catalog
+refactoring. It holds several only when they need each other, so that
+neither can stand alone. A hunk that no trailer line covers means the commit
+needs a split. A refactoring that changes where a value comes from, such as
+`replaceParameterWithQuery`, gets its own commit. This holds even when the
+tests show no difference.
 
 The order of a preparatory refactor comes from Kent Beck, as quoted in
 https://martinfowler.com/articles/preparatory-refactoring-example.html:
