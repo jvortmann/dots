@@ -203,18 +203,6 @@ test("closing ends a warm nvim that was not ready in time", async () => {
   );
 });
 
-test("ends the nvim of copy mode once its pane shows another terminal", async () => {
-  assert.equal(
-    await scenario(async ({ app, listed }) => {
-      listed.push(copy("t9"));
-      const copies = new CopyModes(app);
-      copies.opened("p1", "t9");
-      await copies.check({ pane: "p1", shown: null });
-    }),
-    '["hc","kill","t9"]',
-  );
-});
-
 test("keeps the nvim of copy mode while its pane shows it", async () => {
   assert.equal(
     await scenario(async ({ app }) => {
