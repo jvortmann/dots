@@ -1,4 +1,8 @@
 [theme]
-# Fixed, not "auto": deltoids 0.20.0 reads the reply of the terminal as keys, so d opens Discard. Go back to auto when upstream fixes it (plans/deltoids-light-dark-themes.md, step 1).
+# Fixed, not "auto": deltoids reads the terminal reply as keys, so d opens the Discard dialog. This occurs in 0.20.0, and the 0.21.0 changelog lists no fix. Go back to auto when upstream fixes it (plans/deltoids-improvements.md, step 35).
 mode = "dark"
-# No syntax_theme: 0.20.0 has one for both modes, and plans/deltoids-light-dark-themes.md adds two.
+# No syntax_theme key: 0.21.0 has one syntax theme for both modes. Step 36 of plans/deltoids-improvements.md adds a light and dark pair.
+
+[tui]
+# Since 0.21.0, the GitButler view needs this key. The key is global, so it applies to every repository, also plain git ones. There the TUI calls `but`, which writes GitButler data into .git: a .git/gitbutler folder and gitbutler.project.* keys in .git/config.
+vcs = "gitbutler"
