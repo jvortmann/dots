@@ -59,6 +59,10 @@
 // draws the list again, because the app renders a view that reads terminals()
 // again. A popup cannot change its size, so the list opens again in place when
 // its height changes.
+//
+// Each agent row shows the time since the state of the agent last changed. The
+// time comes from agents()[].since, in epoch ms that the app gives. When since
+// is null, as for a remote agent on an older core, the row shows no time.
 
 import { View, div, svg } from "gpui-kit";
 import { h_flex, v_flex, InputState } from "gpui-base";

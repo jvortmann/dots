@@ -6,6 +6,7 @@
 // - It has no busy-first sort and no "earlier" fold.
 // - On t.canvas, the chosen row looks like the shown tab of the tab bar.
 // - The text is 13 px.
+// - The list has a scroll bar. The wheel does not move the selection.
 // - The icons are as in the tab bar.
 // - The colors come from the theme only.
 
