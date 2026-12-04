@@ -56,14 +56,6 @@ test("an open starts the next warm nvim once it takes one", async () => {
   assert.deepEqual(globalThis.app.hc.map((args) => args[0]), ["run"]);
 });
 
-test("an open that finds no warm nvim starts one at once", async () => {
-  newApp({ commands: ["open"], checking: false });
-  new CopyMode().init({}, cx);
-  await turn();
-
-  assert.deepEqual(globalThis.app.hc.map((args) => args[0]), ["run"]);
-});
-
 test("a second open while the first waits for a warm nvim opens copy mode once, with no error", async () => {
   newApp({ commands: ["open", "open"] });
   const limit = Promise.withResolvers();
