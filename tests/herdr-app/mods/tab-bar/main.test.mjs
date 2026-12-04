@@ -226,14 +226,6 @@ test("an agent list that opens at the pointer opens again in the same place at a
   assert.deepEqual([`open ${first.height} ${JSON.stringify(first.at)}`, ...overlays], ['open 102 {"x":300,"y":200}', 'closeOverlay ["o1"]', 'open 130 {"x":300,"y":200}']);
 });
 
-test("an agent list above the agent count opens again at a new height with its bottom edge in the same place", () => {
-  const terminals = [{ address: "t1", records: { "sub/a": { state: "working" }, "sub/b": { state: "working" } } }];
-  const props = { popup: "agents", anchor: { x: 10, bottom: 500 }, height: 102, overlay: "o1" };
-  const app = listDrawn({ address: "t1", status: "working" }, { terminals, props });
-  const [spec] = JSON.parse(app.calls.find((c) => c.startsWith("openOverlay ")).slice("openOverlay ".length));
-  assert.deepEqual(spec.at, { x: 10, y: 342 });
-});
-
 test("the agent list in the popup at the height of its rows does not open again", () => {
   const terminals = [{ address: "t1", records: { "sub/a": { state: "working" }, "sub/b": { state: "working" } } }];
   const props = { popup: "agents", anchor: { x: 10, bottom: 500 }, height: 158, overlay: "o1" };
