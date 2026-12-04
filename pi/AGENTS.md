@@ -128,8 +128,9 @@ to `dev`.
   follows the Parallel devs bullet.
 
   When the task moves, extracts or renames code that exists, the brief says
-  so. It asks for a preparatory `refactor` commit first and then the change,
-  as "Two kinds, two commits" in the `refactoring` skill says.
+  so. It names the refactorings it expects by catalog id. It asks for one
+  `refactor` commit for each, unless they need each other. Then it asks for
+  the change, as "Two kinds, two commits" in the `refactoring` skill says.
 - **The lane name** is `<plan>-<task id>`, such as
   `herdr-deltoids-gitbutler-10` for task #10. With no plan, it is
   `<short task slug>-<task id>`. The number is the id of the task in the task
