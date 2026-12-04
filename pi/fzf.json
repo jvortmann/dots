@@ -4,6 +4,16 @@
       "list": "fd --type f --hidden --no-ignore-vcs --exclude .git --exclude node_modules",
       "action": "@{{selected}}",
       "shortcut": "@"
+    },
+    "file-up": {
+      "list": "fd --type f --hidden --exclude .git --exclude node_modules --max-depth 4 . ..",
+      "action": "@{{selected}}",
+      "shortcut": "alt+u"
+    },
+    "file-home": {
+      "list": "fd --type f --hidden --exclude .git --exclude node_modules --exclude Desktop --exclude Documents --exclude Downloads --exclude Library --exclude Movies --exclude Music --exclude Pictures --exclude .Trash --max-depth 3 . \"$HOME\" | sed \"s|^$HOME|~|\"",
+      "action": "@{{selected}}",
+      "shortcut": "alt+h"
     }
   }
 }
