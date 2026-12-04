@@ -13,7 +13,7 @@ colors_as_set_by_the_file() {
     source "$1"
     for name in RED GREEN YELLOW BLUE CYAN AMBER STEEL_BLUE SEA_GREEN \
       MEDIUM_PURPLE DEEP_PINK DEEP_SKY_BLUE DARK_ORANGE DODGER_BLUE \
-      DARK_SEA_GREEN LIGHT_GOLDENROD DEEP_RED TAN BOLD RESET; do
+      DARK_SEA_GREEN LIGHT_GOLDENROD DEEP_RED TAN NAVAJO_WHITE BOLD RESET; do
       print -r -- "$name=${(q+)${(P)name}}"
     done
   ' _ "$COLORS"
@@ -25,7 +25,7 @@ colors_as_tput_prints_them() {
     for name code in RED 1 GREEN 2 YELLOW 3 BLUE 4 CYAN 6 AMBER 214 \
       STEEL_BLUE 68 SEA_GREEN 85 MEDIUM_PURPLE 97 DEEP_PINK 125 \
       DEEP_SKY_BLUE 38 DARK_ORANGE 166 DODGER_BLUE 27 DARK_SEA_GREEN 71 \
-      LIGHT_GOLDENROD 221 DEEP_RED 160 TAN 180; do
+      LIGHT_GOLDENROD 221 DEEP_RED 160 TAN 180 NAVAJO_WHITE 223; do
       value="%{$(tput setaf $code)%}"
       print -r -- "$name=${(q+)value}"
     done

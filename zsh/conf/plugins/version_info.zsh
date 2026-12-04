@@ -96,6 +96,7 @@ tool_color() {
   local tool=$1
 
   case $tool in
+    bun)     echo "$NAVAJO_WHITE" ;;
     clojure) echo "$STEEL_BLUE" ;;
     deno)    echo "$SEA_GREEN" ;;
     elixir)  echo "$MEDIUM_PURPLE" ;;

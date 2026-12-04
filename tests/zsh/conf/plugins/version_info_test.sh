@@ -90,6 +90,10 @@ function test_the_right_prompt_shows_the_tools_of_the_folder_it_moves_to() {
   assert_contains "[python:3.10" "$output"
 }
 
+function test_the_bun_version_shows_in_navajo_white() {
+  assert_contains $'\e[38;5;223m%}[bun:1.2.3]' "$(in_plugin_zsh 'format_version bun 1.2.3')"
+}
+
 # One prompt draw, as zsh does it: the precmd functions, then the right prompt.
 DRAW='for f in $precmd_functions; do $f; done; print -r -- "${(e)RPROMPT}"'
 
