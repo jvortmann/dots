@@ -9,8 +9,9 @@ vim.o.cmdheight = 0
 vim.o.termguicolors = true
 vim.o.startofline = true
 -- The app can show this nvim before copy mode opens in it, so the empty buffer
--- shows no ~ rows.
+-- shows no ~ rows and no intro.
 vim.o.fillchars = "eob: "
+vim.opt.shortmess:append("I")
 
 vim.keymap.set("n", "q", "<cmd>qa!<cr>")
 vim.keymap.set("n", "<Esc>", "<cmd>qa!<cr>")
