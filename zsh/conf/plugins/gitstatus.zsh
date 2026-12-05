@@ -15,6 +15,7 @@ _GIT_PROMPT_UNTRACKED="%{$BLUE%}•%{$RESET%}"
 _GIT_PROMPT_MODIFIED="%{$YELLOW%}•%{$RESET%}"
 _GIT_PROMPT_DELETED="%{$RED%}•%{$RESET%}"
 _GIT_PROMPT_STAGED="%{$GREEN%}•%{$RESET%}"
+_GIT_PROMPT_RSTAT_FAILED="%{$RED%}[rstat:CODE]%{$RESET%}"
 
 
 # Emoji shown in place of the path when inside a linked git worktree, since
@@ -52,12 +53,14 @@ cwd_prompt_string() {
 }
 
 # If inside a Git repository with a commit, print its branch and state. When
-# rstat is on the PATH and exits with 0, print its line. Else one git call
+# rstat is on the PATH, print its line. When rstat fails, print its exit code
+# in red, and its error shows above the prompt. With no rstat, one git call
 # gives the branch, the counts against the upstream and the files. Match its
 # lines with zsh patterns, not grep, because a pattern starts no new process.
 git_prompt_string() {
-  local line
-  if (( $+commands[rstat] )) && line=$(rstat --shell zsh 2> /dev/null); then
+  if (( $+commands[rstat] )); then
+    local line
+    line=$(rstat --shell zsh) || line=${_GIT_PROMPT_RSTAT_FAILED//CODE/$?}
     print -r -- "$line"
     return
   fi

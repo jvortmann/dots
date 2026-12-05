@@ -149,10 +149,23 @@ function test_git_prompt_starts_rstat_once_for_the_zsh_shell() {
   assert_same "--shell zsh" "$(cat "$calls")"
 }
 
-function test_git_prompt_reads_git_when_rstat_fails() {
-  fake_rstat 'echo partial; echo broken >&2; exit 1'
+function test_git_prompt_shows_the_exit_code_of_rstat_in_red_when_rstat_fails() {
+  fake_rstat 'echo partial; exit 3'
 
-  assert_same "[main]" "$(in_plugin_zsh "$SHOW")"
+  assert_same "$(in_plugin_zsh 'print -r -- "%{$RED%}[rstat:3]%{$RESET%}"')" \
+    "$(in_plugin_zsh git_prompt_string)"
+}
+
+function test_git_prompt_shows_the_error_of_rstat_when_rstat_fails() {
+  fake_rstat 'echo "rstat: cannot read the index" >&2; exit 3'
+
+  assert_same "rstat: cannot read the index" \
+    "$(in_plugin_zsh 'git_prompt_string 2>&1 > /dev/null')"
+}
+
+function test_git_prompt_shows_exit_code_127_when_the_hash_of_rstat_is_stale() {
+  assert_same "$(in_plugin_zsh 'print -r -- "%{$RED%}[rstat:127]%{$RESET%}"')" \
+    "$(in_plugin_zsh "hash rstat=${REPO@Q}/gone/rstat; git_prompt_string")"
 }
 
 in_repo() {
