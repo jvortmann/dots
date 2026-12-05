@@ -5,12 +5,15 @@ DEFAULTS="$ROOT/zsh/conf/defaults"
 COLORS="$ROOT/zsh/conf/lib/colors"
 PLUGIN="$ROOT/zsh/conf/plugins/gitstatus.zsh"
 HOMEBREW_ZSH=/opt/homebrew/bin/zsh
+PLUGIN_PATH=/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin
+# shellcheck source=../../../fakes/fakes.sh
+source "$ROOT/tests/fakes/fakes.sh"
 
 # Run a command in the test repository, in a zsh that loads only the defaults,
 # the colors and the plugin, in the order of zsh/init.zsh.
 in_plugin_zsh() {
   (cd "$REPO" && env -i HOME="$HOME" USER="$USER" TERM=xterm-256color \
-    PATH=/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin "$HOMEBREW_ZSH" -f -c \
+    PATH=${FAKE_BIN:+$FAKE_BIN:}$PLUGIN_PATH "$HOMEBREW_ZSH" -f -c \
     "source ${DEFAULTS@Q}; source ${COLORS@Q}; source ${PLUGIN@Q}; $1" < /dev/null 2> /dev/null)
 }
 
@@ -24,7 +27,10 @@ MARKS='s=$(git_prompt_string 2>&1); for m in MERGING DELETED UNTRACKED MODIFIED 
 function set_up() {
   [[ -f $PLUGIN ]] || bashunit::fail "missing the file under test: $PLUGIN"
   [[ -x $HOMEBREW_ZSH ]] || bashunit::skip "needs Homebrew zsh"
+  [[ -z $(PATH=$PLUGIN_PATH command -v rstat) ]] ||
+    bashunit::fail "rstat is on $PLUGIN_PATH, so the tests skip the git code"
   REPO=$(bashunit::temp_dir "gitstatus")
+  FAKE_BIN=""
   in_repo init -q -b main
   printf 'one\n' > "$REPO/kept.txt"
   printf 'two\n' > "$REPO/gone.txt"
@@ -127,6 +133,28 @@ function test_git_prompt_runs_git_once() {
   assert_same "1" "$(wc -l < "$calls" | tr -d ' ')"
 }
 
+function test_git_prompt_shows_the_line_of_rstat_when_rstat_is_on_the_path() {
+  fake_rstat 'printf "[fake][line]\n"'
+
+  assert_same "[fake][line]" "$(in_plugin_zsh git_prompt_string)"
+}
+
+function test_git_prompt_starts_rstat_once_for_the_zsh_shell() {
+  local calls
+  calls=$(bashunit::temp_file "rstat_calls")
+  fake_rstat "$(printf 'echo "$*" >> %q' "$calls")"
+
+  in_plugin_zsh git_prompt_string > /dev/null
+
+  assert_same "--shell zsh" "$(cat "$calls")"
+}
+
+function test_git_prompt_reads_git_when_rstat_fails() {
+  fake_rstat 'echo partial; echo broken >&2; exit 1'
+
+  assert_same "[main]" "$(in_plugin_zsh "$SHOW")"
+}
+
 in_repo() {
   git -C "$REPO" -c user.name=Test -c user.email=test@example.com \
     -c commit.gpgsign=false -c core.hooksPath=/dev/null "$@"
@@ -136,6 +164,13 @@ track_upstream() {
   git init -q --bare "$REPO.remote"
   in_repo remote add origin "$REPO.remote"
   in_repo push -q -u origin main 2> /dev/null
+}
+
+# Puts a fake rstat, which runs the shell code in $1, first on the PATH of
+# the prompt.
+fake_rstat() {
+  FAKE_BIN=$(bashunit::temp_dir "bin")
+  fake_program "$FAKE_BIN" rstat "$1"
 }
 
 push_from_another_clone() {

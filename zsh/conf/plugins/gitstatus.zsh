@@ -51,11 +51,17 @@ cwd_prompt_string() {
   fi
 }
 
-# If inside a Git repository with a commit, print its branch and state. One
-# git call gives the branch, the counts against the upstream and the files.
-# Match its lines with zsh patterns, not grep, because a pattern starts no
-# new process.
+# If inside a Git repository with a commit, print its branch and state. When
+# rstat is on the PATH and exits with 0, print its line. Else one git call
+# gives the branch, the counts against the upstream and the files. Match its
+# lines with zsh patterns, not grep, because a pattern starts no new process.
 git_prompt_string() {
+  local line
+  if (( $+commands[rstat] )) && line=$(rstat --shell zsh 2> /dev/null); then
+    print -r -- "$line"
+    return
+  fi
+
   local -a lines=("${(@f)$(git status --porcelain=v2 --branch 2> /dev/null)}")
   local head=${${(M)lines:#\# branch.head *}#\# branch.head }
   [[ -z $head || -n ${(M)lines:#\# branch.oid \(initial\)} ]] && return
