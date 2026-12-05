@@ -49,11 +49,13 @@ When every scenario passes:
    never as "should work".
 8. **Load the `git-commit` skill, and commit** — AGENTS.md, "Who
    commits", says who runs the commit, and in which order. In a GitButler
-   repo, the message comes after a placeholder commit.
-9. **Cut the low-value tests** — after the task commit, delete each test of
-   the task that is low-value by the `testing` skill. Commit the delete as a
-   follow-up commit of its own, never in the task commit. The user keeps or
-   drops it before the merge.
+   repo, the message comes after a placeholder commit. A task with several
+   slices lands as a series of small commits, each one working alone. Step 12
+   of `~/.config/pi/agents/dev.md` gives the cuts.
+9. **Cut the low-value tests** — after the last task commit, delete each
+   test of the task that is low-value by the `testing` skill. Commit the
+   delete as a follow-up commit of its own, never in the task's commits. The
+   user keeps or drops it before the merge.
 
 ## One slice at a time
 
@@ -105,7 +107,7 @@ the assertion.
 - ✅ **See it fail for the right reason** — a test that never failed proves nothing, and nor does a setup error
 - ✅ **Run the whole test file**, never a single test
 - ✅ **Write the minimum that passes** — leave the rest for the next scenario
-- ✅ **One task holds** its scenarios, its implementation, and one passing task commit
+- ✅ **One task holds** its scenarios, its implementation, and its passing commits. A small task has one, a larger task a series
 - ✅ **A task can hold several scenarios** — the success, the errors, the edges
 
 ## NEVER
@@ -150,7 +152,7 @@ Baby step 3:
 
 After every scenario passes:
   6. Commit with the right Change-type, or hand the message over, as
-     AGENTS.md "Who commits" says
+     AGENTS.md "Who commits" says. A larger task lands as a series of small commits
 ```
 
 ## The test itself

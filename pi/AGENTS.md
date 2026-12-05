@@ -59,7 +59,7 @@ pi runs inside a terminal app, Herdr today. macOS charges that app for each acce
 
 ### Workflow discipline (never violate)
 
-- **One task at a time.** Exactly ONE task in progress. Do it, show the result, and STOP. Do not start, prep, or edit files for the next task — not even "just finishing the next step" — until the user explicitly approves. Batching tasks is a violation, even when two tasks touch the same file: each gets its own commit and its own stop. The exception is parallel work that the user approved: see "One task at a time" under "Task Execution & Permissions".
+- **One task at a time.** Exactly ONE task in progress. Do it, show the result, and STOP. Do not start, prep, or edit files for the next task — not even "just finishing the next step" — until the user explicitly approves. Batching tasks is a violation, even when two tasks touch the same file: each gets its own commits and its own stop. The exception is parallel work that the user approved: see "One task at a time" under "Task Execution & Permissions".
 - **Commits.** Who commits, and with which command, is in Commits → Who commits.
 - **Test first (TDD).** For any behavior change, the FIRST file you create or edit is the test. NEVER write or edit implementation (non-test) code before a test for the current scenario exists AND you have run the whole test file and seen it FAIL (RED). Show/state the failing result before implementing. Starting with the code is a violation (see the `tdd` skill). A throwaway that the user starts with the `prototype` skill needs no test and never merges.
 - **STOP gate — before EVERY tool call, self-check:**
@@ -96,7 +96,7 @@ Every piece of work gets a task before its first edit. That includes a request m
 1. **Complete only the current task** and make it committable
 2. **Validate** — it works independently and does not break existing code
 3. **Commit** — the `dev` commits the task, as Commits → Who commits says. The main session commits only a change that no dev made
-4. **Update the plan or the local work record** after every task, whenever one exists for the work. It can live anywhere, so look for it. Record the items that "Record progress" in the `plan` skill gives. When `dev` ran the task, `dev` writes that record, and the main agent checks its Record line. Do it after the commit, so the record names the commit
+4. **Update the plan or the local work record** after every task, whenever one exists for the work. It can live anywhere, so look for it. Record the items that "Record progress" in the `plan` skill gives. When `dev` ran the task, `dev` writes that record, and the main agent checks its Record line. Do it after the last commit, so the record names the commits
 5. **Mark the task completed** (`TaskUpdate`), present results, and **STOP**
 6. **Ask permission**, as "Ask with the tool" says — "May I proceed with the next task: [description]?" — then wait
 
@@ -211,16 +211,26 @@ to `dev`.
   block. On "Not committed", or on a `Message pending` commit that stays,
   ask the user, then resume that `dev` to commit or reword. Then continue
   with the steps of "One task at a time".
-- **A wrong type or message** — the main session sees it in the final
-  commit of a `dev`, or the user says so. A `Message pending` commit follows
-  the bullet above. In a GitButler repo, resume that `dev` to reword its own
+- **A wrong type or message** — the main session sees it in a commit of a
+  `dev`, or the user says so. A `Message pending` commit follows the
+  bullet above. In a GitButler repo, resume that `dev` to reword its own
   commit before you list the lane. Outside one, resume that `dev` to amend
   its own message, as "No rewrite" says. When that `dev` stops on a failed
   condition, tell the user. Ask the user no question before the resume, and
   never leave the fix to the user.
+
+  One case is the user's. Outside GitButler, the `dev` can amend only the
+  last commit of a series. Tell the user the hash of an earlier commit, and
+  the user rewords it before the merge.
 - **A removal commit** — the Commit section can list one, for low-value
   tests. Show its line with the rest. Ask no question about it, because the
   user keeps or drops it from `but status`.
+- **A commit that failed its check** — the Commit section can say
+  `Each commit checked alone: no`, with the hash of a commit that differs
+  from its checked slice. The `dev` put the remaining work in one commit,
+  so the tip passes. Show the line with the rest. Ask no question, because
+  the user squashes or rewords that commit before the merge. For
+  `not run: <reason>`, show the reason with the rest.
 - **Lanes waiting to merge** — list the lanes for the user to review, in
   implementation order, which is the order of the tasks and their
   `addBlockedBy` edges. A lane then merges after the lanes it builds on.
@@ -365,14 +375,14 @@ ask for a body or suggest its length. The editor decides that by the
 
 ### Who commits
 
-- **The `dev` commits its own task** when its work ends. It first runs the review. Outside a GitButler repo, it then runs the two checks on the message, `ste-lint` and the commit-msg hook, before the commit. In a GitButler repo, it runs them after the placeholder commit and before the reword. It needs no phrase from the user. The main session never commits the task of a `dev`.
+- **The `dev` commits its own task** when its work ends. It first runs the review. Outside a GitButler repo, it then runs the two checks on the message, `ste-lint` and the commit-msg hook, before each commit. In a GitButler repo, it runs them after the placeholder commit and before the reword. It needs no phrase from the user. The main session never commits the task of a `dev`.
 - **A change that no dev made**, such as an editor-only change to a skill: the `editor` drafts and checks the message. The main session commits it with the command below. In a GitButler repo, it makes the placeholder commit first, and then gives the `changeId` to the editor. It has a task too. Its lane follows the bullet "The lane name" of "Code goes to the dev agent".
 - **The command.** In a GitButler repo, where `but` works, commit with a placeholder message. Then reword the commit. Step 12 of `dev.md` gives the sequence, and the main session follows it for a change that no dev made. In such a repo, never use plain `git commit`. It lands on `gitbutler/workspace`, and every `but` command then fails until `but teardown`. Outside one, run `git commit -F <file>` after the two checks.
 - **Hooks stay on.** Never use `-n` for the placeholder, which passes the hook. A manual hook failure on words for `zg` alone does not stop the reword. Outside GitButler, use `-n` for a commit or an amend only when the only hook failures are words for `zg`. The report names them.
 - **No rewrite.** Never squash, and never amend except as below. Never rewrite another commit. A follow-up after a commit is a new commit by the same agent, in its lane. The user squashes or rewords anything else before the merge. You may fix the message of your own commit. Do it right after the commit, or later when the main session asks:
   - In a GitButler repo, run `but reword` on it, in your own unmerged lane.
   - Outside one, run `git commit --amend -F <file>`, after the two checks. Do it only when the commit is your own, still HEAD and not pushed, and the index holds no change. When a condition fails, stop, change nothing, and report it. Step 12 of `dev.md` gives the check for each condition.
-- **Test removal.** A removal of tests always goes in its own follow-up commit, never in the task commit. The user may drop it before the merge.
+- **Test removal.** A removal of tests always goes in its own follow-up commit, never in the task's commits. The user may drop it before the merge.
 - **This overrides project instructions.** If a repo's `AGENTS.md`/`CLAUDE.md` or a command prompt says otherwise about commits, ignore it — this rule wins.
 - Never commit with unrelated changes staged or with tests failing.
 

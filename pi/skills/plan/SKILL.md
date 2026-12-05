@@ -79,8 +79,9 @@ One pull request is enough for most work. Split it when one review would be
 too large, or when parts can ship apart. Each pull request is a complete slice
 that can ship alone, and the order says which comes first.
 
-Each pull request holds steps. Each step becomes one task, and each task
-becomes one commit. The description of the task names the step it covers,
+Each pull request holds steps. Each step becomes one task. Each task becomes
+one commit, or a short series of small commits (`~/.config/pi/agents/dev.md`,
+step 12). The description of the task names the step it covers,
 because the task id and the step number differ.
 
 - Name a step by its outcome, what is true when it ends. Write "Expired
@@ -98,7 +99,8 @@ because the task id and the step number differ.
   archive records the command and its result. An item with no recorded
   result is not done.
 
-Split the steps by kind, because each step is one commit:
+Split the steps by kind, because each step is one commit, or a short series
+of small commits:
 
 - A formatting or style change is its own step, before the real change.
 - A preparatory refactor is its own step, before the feature it makes easy.

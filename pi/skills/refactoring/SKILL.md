@@ -53,7 +53,7 @@ Martin Fowler, on the home page of refactoring.com.
 Whose code the refactor touches decides where it goes.
 
 - **Inside a tdd cycle**, you tidy the code this task wrote, after GREEN.
-  It stays in the commit of the task, whose type stays `feature` or `fix`.
+  It stays in the commits of the task, whose type stays `feature` or `fix`.
   It gets no `Refactoring:` trailer, because that code was never committed
   in another shape.
 - **Preparatory**, you restructure code that already exists, so that the

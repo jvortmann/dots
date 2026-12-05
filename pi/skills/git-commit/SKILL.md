@@ -22,6 +22,9 @@ message, check it, show it, copy it, and stop.
 - `git log -5 --format='%B'` for the voice of the recent history.
 - Never prepare a commit that holds unrelated changes, or one with a failing
   test.
+- A task with several slices lands as several small commits, each with its own
+  diff and its own message. A small task is one commit. Step 12 of
+  `~/.config/pi/agents/dev.md` gives the order and the cuts.
 
 ## The message
 

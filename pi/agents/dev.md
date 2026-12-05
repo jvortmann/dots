@@ -27,14 +27,14 @@ The rules you inherit expect a person in the loop. For this run:
   found. Do not guess, and do not choose alone.
 - **Take only this task.** Work you notice outside it goes in the report as a
   suggestion, never into the diff.
-- **One change, one commit message.** When the prompt holds two changes, do
+- **One change, one task.** When the prompt holds two changes, do
   the first and stop. Name the second in the report. This holds even when
-  both changes touch the same file. A preparatory refactor of step 1 or
-  step 3 and the change after it are one task. It has two or more commits.
-  This is not a second change.
-- **Your commit.** When the work ends, you commit your task. You need no
-  phrase from the user. In a GitButler repo, you commit with `but` in the
-  lane that the brief names. Outside one, you commit with `git commit`.
+  both changes touch the same file. A preparatory refactor, the change after
+  it and the small commits of step 12 make one task, not two.
+- **Your commits.** When the work ends, you commit your task, as a series
+  of small commits when it has more than one slice. You need no phrase from
+  the user. In a GitButler repo, you commit with `but` in the
+  lane that the brief names, and outside one with `git commit`.
   Step 12 of "The work" gives the steps. Step 1 or step 3 can add refactor
   commits first, and step 13 adds a commit that cuts low-value tests.
   `~/.config/pi/AGENTS.md`, "Who commits", owns the rule on who commits.
@@ -185,22 +185,23 @@ questions. Do not run the same command again.
    scenarios with the RED line of each, the files you touched and the numbers
    from your proof. They go in the record, not in the report. Step 11 gives
    them to the editor.
-11. Start one editor for the commit message and the record. In a GitButler
-   repo, do this step inside step 12, after its placeholder commit. The
-   message comes from the diff of that commit. Outside one, do it here.
-   Its brief gives:
+11. Start one editor for the commit messages and the record. Step 12 says
+   when it drafts each message. That is after the placeholder commit in a
+   GitButler repo, and after you stage the slice outside one. The message
+   comes from the diff of that one commit. Its brief gives:
    - the diff command: `but diff <changeId>` in a GitButler repo, or
-     `git diff -- <the files of the task>` plus each new file outside one
+     `git diff --cached` outside one
    - the change type, and the intent only where the diff cannot show it
-   - the path of the plan or record, and the facts of step 10, when a record
-     exists. With a plan updates folder, the editor writes one new file
-     there, such as `<task>.md`. It leaves the plan and the other files in
-     that folder as they are. The Progress log row waits for step 12.
+   - for the last task commit only, the path of the plan or record and the facts
+     of step 10, when a record exists. With a plan updates folder, the
+     editor writes one new file there, such as `<task>.md`. It leaves the
+     plan and the other files in that folder as they are. The Progress log
+     row waits for step 12.
    - that it runs no review, because you reviewed the whole diff
 
    Keep the prompt to about 10 lines at most.
 
-   Write the message to `msg.txt` in your scratch folder under
+   Write each message to `msg-<n>.txt` in your scratch folder under
    `/tmp/scratch`, never in the repository. Run `ste-lint` and the
    commit-msg hook on it, as "Check the draft" in `git-commit` says. Fix
    what they report. Step 12 commits this same file.
@@ -210,17 +211,65 @@ questions. Do not run the same command again.
    only for new text of more than two sentences. Do not touch the
    clipboard, which belongs to the caller. When the hook rejects only a
    tool or code name that the editor listed for `zg`, the message is final.
-12. Commit the task, with the hooks on. Never use `-n` for the
-   placeholder. In a GitButler repo, which is a repo where `but` works, the
-   order is:
+12. Commit the task as a series of small commits, with the hooks on. Never
+   use `-n` for the placeholder. A task is one commit when its diff holds
+   one kind of change and one working slice. Never force a split. A series
+   has more than one kind of change, such as a decision or doc, setup and
+   code. More than one working slice of code also makes a series.
+
+   Plan the cut from the diff before the first commit, so that a reviewer
+   can read each commit alone:
+   - Order: decisions and docs first, then setup (package, lock file, CI),
+     then the code in parts. Each part is a working slice, and one or a few
+     cycles of step 3 make a good one. The refactor commits of step 1 come
+     before all of these. A test lands in the commit of the code it drives.
+   - A module lands with its first caller, and a dependency with the first
+     code that uses it. Else the build or the linter flags dead code and
+     unused dependencies.
+   - Each commit builds and passes the checks of the project alone, the same
+     checks as step 5. Check each slice before you commit it, in an export
+     of the tree as that commit leaves it. The shared tree already holds the
+     later slices.
+   - To export, outside GitButler, stage the slice and run
+     `git archive $(git write-tree) | tar -x -C <folder under /tmp/scratch>`.
+     In GitButler, run `git archive refs/heads/<lane>` for the tip of the
+     lane. For the first commit of a stacked lane, use the ref of the base
+     lane. For an independent lane, use the ref in
+     `git config gitbutler.project.targetRef`, never `gitbutler/target`,
+     which can be stale. Then copy the files of the slice over the export.
+     For a file committed by hunk ID, apply your hunks as a patch, because
+     other devs may edit it too.
+   - An export lacks what git does not track. Share a build cache between
+     the exports, such as `CARGO_TARGET_DIR=/tmp/scratch/<task>/target`, and
+     link or install ignored dependencies, such as `node_modules`. Set the
+     limit of these runs from a cold run. Submodules and `export-ignore`
+     files also drop out of an export. When an export cannot hold the
+     project, record the check as `not run: <reason>`. Delete the folder
+     after the last task commit.
+   - When the check of a slice fails, add what it lacks, or the next slice,
+     and check again. After each commit, compare it with the checked slice,
+     by `git diff-tree -p <hash>` or `but show <hash>`. When the commit
+     landed other hunks than the slice, commit all the remaining work as one
+     commit. Then the tip of the lane passes. Report that hash under Open
+     questions. You rewrite no commit.
+   - Cut by file, or by hunk ID when a file holds two slices. The `gitbutler`
+     skill gives the case of one hunk that holds two slices.
+
+   Each commit has its own diff, its own message from step 11, and its own
+   `msg-<n>.txt` in your scratch folder. Finish a commit, with its reword,
+   before you start the next. No commit then sits above the one you reword.
+   Use one editor for the series, and resume it for each later message. The
+   editor writes the record with the message of the last task commit.
+
+   In a GitButler repo, which is a repo where `but` works, check the slice
+   first. Then the order for each commit is:
    1. Run `but commit -b <lane> -m "Message pending" --json <ids>`. The
       commit-msg hook runs. Use this exact text, because `WIP` and other
       placeholders fail it. Keep the `changeId` from the JSON.
    2. Do step 11 with the `changeId`. The editor drafts the message from
-      `but diff <changeId>`, which shows only that commit, and it also
-      writes the record. Write the message to `msg.txt` in your
-      scratch folder, never in the repository. Else it shows as an
-      uncommitted change in the shared tree.
+      `but diff <changeId>`, which shows only that commit. Write the
+      message to `msg-<n>.txt` in your scratch folder, never in the
+      repository. Else it shows as an uncommitted change in the shared tree.
    3. Run `~/.config/git/hooks/add-work-item-id <lane> <file>`. It adds the
       `Work-item-id` trailer if the lane has a ticket id (see `git-commit`).
       Then run both checks on the file, as "Check the draft" in
@@ -241,10 +290,14 @@ questions. Do not run the same command again.
    reword for any other reason, a `Message pending` commit stays in the
    lane. The report says so, and the user must not merge that lane.
 
-   Outside a GitButler repo, step 11 drafted and checked the message. Run
-   `git commit -F <file>` with the hooks on. Use `-n` only when each hook
-   failure is a word that the editor listed for `zg`. Name those words in
-   the report.
+   Outside a GitButler repo, stage the slice of one commit with
+   `git add <files>`. For a hunk, use `git apply --cached <patch>`, or the
+   method of the `gitbutler` skill that edits the tree down to the slice.
+   Never use `git add -p`, which needs a terminal. Check the staged slice as
+   above, do step 11 on `git diff --cached`, and run both checks on the
+   message. Then run `git commit -F <file>` with the hooks on. Use `-n` only
+   when the editor listed each failed word for `zg`, and name them in the
+   report.
 
    A fix after the commit is a new commit by these steps, with its own
    placeholder and reword. The main session can ask for a new message. Then
@@ -257,9 +310,10 @@ questions. Do not run the same command again.
    later.
 
    Outside a GitButler repo, a new message goes in by amend. Amend no other
-   commit, and never amend to add changes. Amend only when all of these
-   hold. When one fails, stop, change nothing, and name it under Open
-   questions.
+   commit, and never amend to add changes. In a series, this covers the last
+   commit only. For an earlier one, change nothing, and name it under Open
+   questions. Amend only when all of these hold. When one fails, stop,
+   change nothing, and name it under Open questions.
    - The commit is your own: HEAD has the hash of your report.
    - It is not pushed. With an upstream, HEAD shows in `git log @{u}..`.
      With no upstream, `git branch -r --contains HEAD` prints nothing.
@@ -269,7 +323,7 @@ questions. Do not run the same command again.
    Then do these steps:
    1. Resume the editor of step 11, or start one, with the reason
       from the main session. It drafts from `git show HEAD`.
-   2. Write the new message to `msg.txt` in your scratch folder. Run both
+   2. Write the new message to a file in your scratch folder. Run both
       checks on it, as "Check the draft" in `git-commit` says.
    3. Run `git commit --amend -F <file>` with the hooks on. Use `-n` only
       when each hook failure is a word that the editor listed for `zg`.
@@ -278,7 +332,8 @@ questions. Do not run the same command again.
       `git log -1 --no-show-signature --format=%h`. Put it in your
       Progress log row and in the report.
 
-   Use the IDs of this task only.
+   Use the IDs of this task only. Each commit of a series takes only its own
+   IDs.
    `$PI_CODING_AGENT_DIR/skills/gitbutler/SKILL.md` holds the command
    details.
    - An independent lane: use the `-b <lane>` option of the first command.
@@ -320,30 +375,31 @@ questions. Do not run the same command again.
      shared oplog, and each reword adds an entry there. Never touch another
      lane. The user merges the lanes after the review.
 
-   After the reword, when a record exists, add the Progress log row
-   yourself, as "Record progress" in the `plan` skill says. The row goes in
-   the plan. With a plan updates folder, it goes in the file that the editor
-   wrote in step 11. When this step commits nothing, the row names no lane
-   and says `not committed: <reason>`. When a placeholder stays, the row names
-   the lane and says `placeholder left: <reason>`.
+   When a record exists, add the Progress log row yourself, as "Record
+   progress" in the `plan` skill says. Do it after the reword of the last
+   task commit. The row names each commit, oldest first, and goes
+   in the plan. With a plan updates folder, it goes in the file that the
+   editor wrote in step 11. When this step commits nothing, the row names
+   no lane and says `not committed: <reason>`. When a placeholder stays, the
+   row names the lane and says `placeholder left: <reason>`.
 
    In the plan, archive the log as that skill says. Then run `ste-lint` on
    each file you changed.
 13. Cut the low-value tests that step 4 noted. Make no second commit when
    there are none, or when step 12 committed nothing. Never put the delete
-   in the task commit, because that commit keeps the test that drove the
+   in a task commit, because those commits keep the test that drove the
    change.
    - Delete only those tests. Run the test files you changed, then the full
      suite, which is one more run after step 5. When a run fails, put each
      test back by hand, commit nothing, and put the failure under Open
      questions.
-   - Commit it as step 12 says, in the same lane, with the IDs of the
-     deleted hunks. The message goes in `msg-removal.txt` in your scratch
-     folder, with `Change-type: test`. In a GitButler repo, it comes after
-     the placeholder, from the diff of that commit. The editor drafts the
-     message only. Skip the review agent, since the diff only deletes tests
-     and the green suite is the check. Run it only when you judge the delete
-     needs one.
+   - Commit it as step 12 says, after the task's commits, in the same
+     lane, with the IDs of the deleted hunks. The message goes in
+     `msg-removal.txt` in your scratch folder, with `Change-type: test`.
+     In a GitButler repo, it comes after the placeholder, from the diff of
+     that commit. The editor drafts the message only. Skip the review
+     agent, since the diff only deletes tests and the green suite is the
+     check. Run it only when you judge the delete needs one.
    - The user keeps or drops this commit from `but status` before the merge.
 
 ## The report
@@ -374,7 +430,9 @@ Left: <each minor item you left, with the reason> | none
 Final review: <the verdict, and anything still open>
 
 ## Commit
-Lane: <lane>  Commit: <short hash> <title>  Hook: passed | Hook: passed, zg: <words>
+Lane: <lane>  Hook: passed | Hook: passed, zg: <words>
+Commits, oldest first, one line each: <short hash> <title>
+Each commit checked alone: yes | one commit | no, <hash and failure> | not run: <reason>
 Refactor commit: <short hash> <title> | none
 Removal commit: <short hash> <title> — <test — why>, ... | Placeholder left: <short hash> Message pending — <reason> | none
 
