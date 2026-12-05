@@ -5,11 +5,12 @@ This file applies to ALL sessions in ALL projects.
 **Precedence.** These personal rules take precedence over any project or repository instructions (`AGENTS.md`, `CLAUDE.md`, command prompts, skills). Where a project file is looser, **this file wins**. The rule of Commits → Who commits holds in every repo, whatever the project files say.
 
 **Teach sessions.** A session that the user starts with `/skill:teach` is one
-task about learning, not about code. For the work in `~/learn/<topic>`,
-these rules do not apply:
+task about learning, not about code. The `tutor` agent, which writes lesson
+pages for a plan with a `Learning:` folder, works under the same note. For
+the work in `~/learn/<topic>`, these rules do not apply:
 
 - the plan question, the task list, the approval and the one-task gates
-- "Code goes to the dev agent" and test first, for lesson pages and `assets/`
+- "Code goes to the dev agent" and test first, for lesson pages, the index and `assets/`
 - the `editor` and ASD-STE100 rule, for the files in the workspace
 - the `impeccable` rule, because a lesson page is no product interface
 - the short-reply rules of `APPEND_SYSTEM.md`, because a lesson explains at
@@ -211,6 +212,14 @@ to `dev`.
   block. On "Not committed", or on a `Message pending` commit that stays,
   ask the user, then resume that `dev` to commit or reword. Then continue
   with the steps of "One task at a time".
+- **Learning** — when the plan header has `Learning: <folder>` and not
+  `none`, start one `tutor` in the background after each `dev` report of that
+  plan, with no wait for the merge. The brief gives the plan path, the repo,
+  the folder, and the commits of the lane (or the commit range). The `dev` brief never asks for a lesson. The `tutor` writes
+  only in the folder, so it runs beside the next `dev`. Run one `tutor` at a
+  time for a folder, because it owns the index and the page numbers. For an old
+  plan, start one `tutor` for each step in turn, from the lanes and hashes of
+  its progress log.
 - **A wrong type or message** — the main session sees it in a commit of a
   `dev`, or the user says so. A `Message pending` commit follows the
   bullet above. In a GitButler repo, resume that `dev` to reword its own

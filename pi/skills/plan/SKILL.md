@@ -48,9 +48,16 @@ Every plan opens with its metadata, so a reader sees its state at a glance:
 - **Source**: <link to the ticket or issue, or "none">
 - **Related**: <linked work with its relation, or "none">
 - **Branch**: <branch, or "not yet">
+- **Learning**: <~/learn/<topic>, or "none">
 ```
 
 Keep the status line to one word. The detail goes in the current focus.
+
+`Learning` is optional, and a missing line means `none`. A folder turns on
+lesson pages: a `tutor` agent writes one page for each finished step from its
+commits. `~/.config/pi/AGENTS.md`, "Code goes to the dev agent", says who starts
+it. No step or "Done when" item mentions a lesson. One edit of this line then
+runs the same plan with or without learning.
 
 Then the body, in the minimal shape by default:
 
