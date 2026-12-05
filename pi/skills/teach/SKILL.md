@@ -86,6 +86,28 @@ memory. It gives the user one win that the next lesson builds on.
 - Remind the user to ask you follow-up questions.
 - Open the file for the user when a command can do it.
 
+### Shared assets
+
+The skill folder holds `assets/`, at `$PI_CODING_AGENT_DIR/skills/teach/assets/`.
+It has highlight.js 11.12.0, common build: `highlight.min.js`,
+`highlight-theme.css` and `LICENSE-highlight.js.txt`. The theme is dark: a
+`pre` of `#e8e6e3` on `#1e1f22`.
+
+- Copy the three files into `~/learn/<topic>/assets/`, next to the shared
+  stylesheet.
+- Link them in each page with relative paths, so the page works offline from
+  `file://`. This snippet is for a page in `lessons/` or `reference/`. A page
+  at the workspace root uses `assets/` in place of `../assets/`.
+  ```html
+  <link rel="stylesheet" href="../assets/highlight-theme.css">
+  <script defer src="../assets/highlight.min.js"></script>
+  <script>addEventListener("DOMContentLoaded", () => hljs.highlightAll());</script>
+  ```
+- Give each `<pre><code>` a `class="language-<x>"`. Use a language of the
+  common build, such as `rust`, `python`, `toml`, `json`, `yaml`, `diff` or
+  `text`. Use `bash` for a script or a list of commands. Use `shell` for a
+  terminal session with `$` prompts and output. Inline `<code>` stays plain.
+
 ## Quizzes
 
 - Give every answer of a question the same length in words, and in
