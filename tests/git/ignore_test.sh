@@ -67,6 +67,10 @@ function test_ignores_the_files_that_the_herdr_app_writes_into_the_window_mod() 
   assert_same "herdr-app/mods/window/gpui-kit.d.ts" "$(ignored herdr-app/mods/window/gpui-kit.d.ts)"
 }
 
+function test_ignores_the_crash_log_that_pi_writes() {
+  assert_same "pi/crashes.json" "$(ignored pi/crashes.json)"
+}
+
 ignored() {
   git -C "$REPO" -c core.excludesFile="$IGNORE" check-ignore "$1"
 }
