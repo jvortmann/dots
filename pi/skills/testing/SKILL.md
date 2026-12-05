@@ -121,6 +121,20 @@ for (const [key, value] of Object.entries(expected)) {
 }
 ```
 
+## A test lives in a file of its own
+
+Never put a test inline in the source file it tests. Follow the test-file
+convention of the language, such as `*_test.sh` or `*.test.mjs`. When the
+instructions of the project say otherwise, follow them.
+
+- **Rust:** a test of the public API goes in `tests/`. A unit test of private
+  code goes in a sibling file. `foo.rs` holds `#[cfg(test)] mod tests;` and
+  the body lives in `foo/tests.rs`. Never write an inline `mod tests { ... }`.
+  Do not widen the public API only for a test.
+- **A task finds an inline test** in a file it touches. Move it to its own
+  file first, in a `refactor` commit before the change. "Two kinds, two
+  commits" in the `refactoring` skill says why.
+
 ## Design for a test
 
 - **Accept a dependency, do not create it.** `processOrder(order, gateway)`
