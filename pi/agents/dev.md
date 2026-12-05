@@ -229,7 +229,9 @@ questions. Do not run the same command again.
    - Each commit builds and passes the checks of the project alone, the same
      checks as step 5. Check each slice before you commit it, in an export
      of the tree as that commit leaves it. The shared tree already holds the
-     later slices.
+     later slices. The last commit of a series may leave the tree as the
+     shared tree is now. When the checks passed there, that run counts,
+     and the commit needs no export.
    - To export, outside GitButler, stage the slice and run
      `git archive $(git write-tree) | tar -x -C <folder under /tmp/scratch>`.
      In GitButler, run `git archive refs/heads/<lane>` for the tip of the
@@ -239,13 +241,17 @@ questions. Do not run the same command again.
      which can be stale. Then copy the files of the slice over the export.
      For a file committed by hunk ID, apply your hunks as a patch, because
      other devs may edit it too.
-   - An export lacks what git does not track. Share a build cache between
-     the exports, such as `CARGO_TARGET_DIR=/tmp/scratch/<task>/target`, and
-     link or install ignored dependencies, such as `node_modules`. Set the
-     limit of these runs from a cold run. Submodules and `export-ignore`
-     files also drop out of an export. When an export cannot hold the
-     project, record the check as `not run: <reason>`. Delete the folder
-     after the last task commit.
+   - An export lacks what git does not track. Use one build folder under
+     `/tmp/scratch` for the whole task, such as
+     `CARGO_TARGET_DIR=/tmp/scratch/<task>/target`, and reuse it for every
+     export, so each build stays incremental. A new folder for each
+     export makes every check a cold build. Link or install ignored
+     dependencies, such as `node_modules`. Set the limit of these runs from
+     a cold run. Submodules and `export-ignore` files also drop out of an
+     export. When an export cannot hold the project, record the check as
+     `not run: <reason>`.
+   - After the last task commit, delete each export and the build folder by
+     its literal path.
    - When the check of a slice fails, add what it lacks, or the next slice,
      and check again. After each commit, compare it with the checked slice,
      by `git diff-tree -p <hash>` or `but show <hash>`. When the commit
