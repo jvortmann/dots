@@ -187,10 +187,11 @@ questions. Do not run the same command again.
    them to the editor.
 11. Start one editor for the commit messages and the record. Step 12 says
    when it drafts each message. That is after the placeholder commit in a
-   GitButler repo, and after you stage the slice outside one. The message
-   comes from the diff of that one commit. Its brief gives:
+   GitButler repo, and after you stage the slice outside one. Each message
+   comes from the diff of one commit. Its brief gives:
    - the diff command: `but diff <changeId>` in a GitButler repo, or
-     `git diff --cached` outside one
+     `git diff --cached` outside one. For a series in a GitButler repo, give
+     one command and one `msg-<n>.txt` for each commit
    - the change type, and the intent only where the diff cannot show it
    - for the last task commit only, the path of the plan or record and the facts
      of step 10, when a record exists. With a plan updates folder, the
@@ -262,13 +263,18 @@ questions. Do not run the same command again.
      skill gives the case of one hunk that holds two slices.
 
    Each commit has its own diff, its own message from step 11, and its own
-   `msg-<n>.txt` in your scratch folder. Finish a commit, with its reword,
-   before you start the next. No commit then sits above the one you reword.
-   Use one editor for the series, and resume it for each later message. The
-   editor writes the record with the message of the last task commit.
+   `msg-<n>.txt` in your scratch folder. Outside a GitButler repo, finish a
+   commit before you start the next. Resume the one editor of the series for
+   each later message. In a GitButler repo, one editor call drafts the
+   messages of the whole series, as the text below says. The editor writes
+   the record with the message of the last task commit.
 
-   In a GitButler repo, which is a repo where `but` works, check the slice
-   first. Then the order for each commit is:
+   In a GitButler repo, which is a repo where `but` works, check each
+   slice first. With more than one commit, make all the placeholder commits
+   first, and keep each `changeId`. Then do sub-step 2 one time, as one
+   `editor` call for all the commits. It drafts and checks one file
+   `msg-<n>.txt` for each commit, from one `but diff <changeId>` for each.
+   Then do sub-steps 3 and 4 for each commit. With one commit, the order is:
    1. Run `but commit -b <lane> -m "Message pending" --json <ids>`. The
       commit-msg hook runs. Use this exact text, because `WIP` and other
       placeholders fail it. Keep the `changeId` from the JSON.
@@ -290,6 +296,7 @@ questions. Do not run the same command again.
    A reword changes the hash of the commit and of each commit above it.
    That includes commits in the stacked lanes of other devs. The change id
    stays. Record and report only the hash that you read after the reword.
+   In a series, read each hash with sub-step 4 after the last reword.
 
    When step 3 fails only on words that the editor listed for `zg`, reword
    anyway. Name those words in the report. When you stop before the
@@ -307,8 +314,8 @@ questions. Do not run the same command again.
 
    A fix after the commit is a new commit by these steps, with its own
    placeholder and reword. The main session can ask for a new message. Then
-   follow steps 2 to 4 above on the `changeId` of your commit, with a brief
-   for the message only. Do this only in a GitButler repo, while the user
+   follow sub-steps 2 to 4 of the one-commit order. Use the `changeId` of
+   your commit, with a brief for the message only. Do this only in a GitButler repo, while the user
    has not merged the lane, and make no new commit. Put the new hash in your
    Progress log row and in the report.
 
