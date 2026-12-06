@@ -91,47 +91,27 @@ function test_after_a_swap_to_light_the_real_git_config_gives_delta_the_light_th
     "$(HOME="$HOME_DIR" git config -f "$ROOT/git/config" --includes delta.syntax-theme)"
 }
 
-# Without a fixed mode in its config, deltoids runs on auto, and auto opens its
-# Discard dialog by itself.
-function test_after_each_swap_deltoids_reads_the_fixed_mode_of_the_new_theme() {
-  mkdir -p "$DOTS/deltoids"
-  cp "$ROOT/deltoids/setup.sh" "$ROOT/deltoids/config.toml" "$DOTS/deltoids/"
-  HOME="$HOME_DIR" "$DOTS/deltoids/setup.sh" > /dev/null 2>&1 < /dev/null
-
-  swap_theme_from_to dark light
-  local after_light
-  after_light=$(deltoids_mode "$HOME_DIR")
-  swap_theme_from_to light dark
-
-  assert_same "light dark" "$after_light $(deltoids_mode "$HOME_DIR")"
-}
-
-# The swap writes the config of deltoids again from the template. The pair must
-# stay in the config after each swap.
-function test_after_each_swap_deltoids_reads_the_solarized_pair_and_the_mode_of_the_new_theme() {
-  mkdir -p "$DOTS/deltoids"
-  cp "$ROOT/deltoids/setup.sh" "$ROOT/deltoids/config.toml" "$DOTS/deltoids/"
-  HOME="$HOME_DIR" "$DOTS/deltoids/setup.sh" > /dev/null 2>&1 < /dev/null
+# On auto, deltoids asks the terminal for its background when it starts. So
+# the config stays the same after a swap, with the pair that matches each mode.
+function test_after_each_swap_deltoids_reads_the_auto_mode_and_the_solarized_pair() {
+  set_up_deltoids
 
   swap_theme_from_to dark light
   local after_light
   after_light=$(deltoids_theme_pair_and_mode)
   swap_theme_from_to light dark
 
-  assert_same "Solarized (light), Solarized (dark), light
-Solarized (light), Solarized (dark), dark" "$after_light
+  assert_same "Solarized (light), Solarized (dark), auto
+Solarized (light), Solarized (dark), auto" "$after_light
 $(deltoids_theme_pair_and_mode)"
 }
 
-function test_a_swap_with_no_deltoids_template_keeps_the_fixed_mode_of_deltoids() {
-  mkdir -p "$DOTS/deltoids"
-  cp "$ROOT/deltoids/setup.sh" "$ROOT/deltoids/config.toml" "$DOTS/deltoids/"
-  HOME="$HOME_DIR" "$DOTS/deltoids/setup.sh" > /dev/null 2>&1 < /dev/null
-  rm "$DOTS/deltoids/config.toml"
+function test_a_swap_writes_no_deltoids_config() {
+  set_up_deltoids
 
   swap_theme_from_to dark light
 
-  assert_same "dark" "$(deltoids_mode "$HOME_DIR")"
+  assert_directory_not_exists "$HOME_DIR/.local/state/dots/deltoids"
 }
 
 function test_after_a_swap_to_light_the_real_tmux_theme_loads_the_light_style() {
@@ -164,6 +144,14 @@ function test_a_refresh_with_no_tmux_server_prints_nothing() {
 # the user.
 swap_theme_from_to() {
   HOME="$HOME_DIR" "$HOMEBREW_ZSH" -f -c "source ${PLUGIN@Q}; swap-theme-from-to $1 $2" > /dev/null 2>&1
+}
+
+# Runs the real setup of deltoids under the scratch HOME, from a copy of its
+# folder in the scratch dots.
+set_up_deltoids() {
+  mkdir -p "$DOTS/deltoids"
+  cp "$ROOT/deltoids/setup.sh" "$ROOT/deltoids/config.toml" "$DOTS/deltoids/"
+  HOME="$HOME_DIR" "$DOTS/deltoids/setup.sh" > /dev/null 2>&1 < /dev/null
 }
 
 # Prints the light and the dark syntax theme and the mode of the deltoids

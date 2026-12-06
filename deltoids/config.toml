@@ -1,7 +1,7 @@
 [theme]
-# Fixed, not "auto": up to 0.21.0, deltoids reads the terminal reply as keys, so d opens the Discard dialog. Upstream PR #31 fixes this, but no release has the fix yet. A fixed mode stays correct, because swap-theme sets it at each switch.
-mode = "dark"
-# The pair of syntax themes for the light and dark modes comes from upstream PR #36. No release has it yet, and 0.21.0 ignores these keys.
+# On "auto", deltoids asks the terminal for its background one time, when it starts. So swap-theme does not change this file. Up to 0.21.0, deltoids reads the reply of the terminal as keys, so d opens the Discard dialog. Our fork, which comes first in the PATH, has the fix of upstream PR #31.
+mode = "auto"
+# The mode selects the syntax theme from this pair. The pair comes from upstream PR #36. No release has it yet, and 0.21.0 ignores these keys.
 syntax_theme_light = "Solarized (light)"
 syntax_theme_dark = "Solarized (dark)"
 

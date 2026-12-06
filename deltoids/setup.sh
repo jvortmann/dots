@@ -1,15 +1,16 @@
 #!/bin/bash
 echo; echo ">> Configuring deltoids"
 
-state=~/.local/state/dots
-mode=dark
-[[ $(cat "$state/theme" 2> /dev/null) == light ]] && mode=light
-mkdir -p "$state/deltoids" ~/.config/
-sed -E "s/^mode = .*/mode = \"$mode\"/" ~/.dots/deltoids/config.toml > "$state/deltoids/config.toml"
-
-if [[ -d ~/.config/deltoids && ! -L ~/.config/deltoids ]]; then
-  backup=~/.config/deltoids.pre-dots
+# The file, and not the folder: deltoids only reads its config, and a folder
+# link would also show this script in the config folder.
+config=~/.config/deltoids
+# An earlier setup linked the folder to a copy of the config in
+# ~/.local/state/dots. This removes only that link.
+[[ $(readlink "$config") == "$HOME/.local/state/dots/deltoids" ]] && rm -v "$config"
+if [[ -d $config && $(readlink "$config/config.toml") != "$HOME/.dots/deltoids/config.toml" ]]; then
+  backup=$config.pre-dots
   [[ -e $backup ]] && backup+="-$(date +%Y%m%d%H%M%S)"
-  mv -v ~/.config/deltoids "$backup"
+  mv -v "$config" "$backup"
 fi
-ln -sfnv "$state/deltoids" ~/.config/deltoids
+mkdir -p "$config"
+ln -sfnv ~/.dots/deltoids/config.toml "$config/config.toml"
