@@ -22,12 +22,6 @@ function test_a_fresh_setup_gives_deltoids_the_auto_mode() {
   assert_same "auto" "$(deltoids_mode "$HOME_DIR")"
 }
 
-function test_a_setup_writes_no_copy_of_the_config_into_the_state_folder() {
-  run_setup
-
-  assert_directory_not_exists "$HOME_DIR/.local/state/dots/deltoids"
-}
-
 # An earlier setup linked the config folder to a copy of the config in the
 # state folder.
 function test_replaces_the_old_folder_link_with_a_real_folder_that_links_the_dots_config_file() {

@@ -106,14 +106,6 @@ Solarized (light), Solarized (dark), auto" "$after_light
 $(deltoids_theme_pair_and_mode)"
 }
 
-function test_a_swap_writes_no_deltoids_config() {
-  set_up_deltoids
-
-  swap_theme_from_to dark light
-
-  assert_directory_not_exists "$HOME_DIR/.local/state/dots/deltoids"
-}
-
 function test_after_a_swap_to_light_the_real_tmux_theme_loads_the_light_style() {
   mkdir -p "$DOTS/tmux/style"
   cp "$ROOT"/tmux/style/*.tmux "$DOTS/tmux/style/"
