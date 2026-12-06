@@ -55,6 +55,12 @@ worth a retry.
   the files that changed is not evidence. A structural view is a graph, a
   tree or a folder layout. Add one only when it is the evidence for the
   change.
+- The body explains only what the change needs of this: the problem, the
+  solution, the trade-offs, the merge risk, the evidence and the open
+  questions. Never add a commit list or a commit order. Never say why a commit
+  exists, such as a refactor, a removal, a split or the docs. Name a commit
+  only as a link inside the explanation of the solution. Do it only when the
+  commit has a URL and the reader needs it: "`<link>` did this".
 - Name a function, a file or an error only when the sentence says what it
   does and the reader needs the name to find the change.
 - Keep cause and effect in one place. A reader must not join three sentences
