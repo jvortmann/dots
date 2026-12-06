@@ -13,7 +13,7 @@ source "$ROOT/tests/fakes/fakes.sh"
 # the colors and the plugin, in the order of zsh/init.zsh.
 in_plugin_zsh() {
   (cd "$REPO" && env -i HOME="$HOME" USER="$USER" TERM=xterm-256color \
-    PATH=${FAKE_BIN:+$FAKE_BIN:}$PLUGIN_PATH "$HOMEBREW_ZSH" -f -c \
+    MISE_DATA_DIR="$MISE_DIR" PATH=$TEST_PATH "$HOMEBREW_ZSH" -f -c \
     "source ${DEFAULTS@Q}; source ${COLORS@Q}; source ${PLUGIN@Q}; $1" < /dev/null 2> /dev/null)
 }
 
@@ -30,7 +30,10 @@ function set_up() {
   [[ -z $(PATH=$PLUGIN_PATH command -v rstat) ]] ||
     bashunit::fail "rstat is on $PLUGIN_PATH, so the tests skip the git code"
   REPO=$(bashunit::temp_dir "gitstatus")
-  FAKE_BIN=""
+  MISE_DIR=$(bashunit::temp_dir "mise")
+  FAKE_BIN=$(bashunit::temp_dir "bin")
+  fake_program "$FAKE_BIN" mise 'exit 1'
+  TEST_PATH=$FAKE_BIN:$PLUGIN_PATH
   in_repo init -q -b main
   printf 'one\n' > "$REPO/kept.txt"
   printf 'two\n' > "$REPO/gone.txt"
@@ -163,9 +166,52 @@ function test_git_prompt_shows_the_error_of_rstat_when_rstat_fails() {
     "$(in_plugin_zsh 'git_prompt_string 2>&1 > /dev/null')"
 }
 
-function test_git_prompt_shows_exit_code_127_when_the_hash_of_rstat_is_stale() {
+function test_git_prompt_uses_the_rstat_that_mise_installed_and_not_its_shim() {
+  fake_installed_rstat 'printf "[installed][line]\n"'
+  fake_mise_which 'printf "[named][line]\n"'
+  fake_mise_shim
+
+  assert_same "[installed][line]" "$(in_plugin_zsh git_prompt_string)"
+}
+
+function test_git_prompt_uses_the_newest_rstat_that_mise_installed() {
+  local tool="$MISE_DIR/installs/cargo-https-github-com-someone-rstat"
+  fake_program "$tool/0.1.0/bin" rstat 'printf "[0.1.0]\n"'
+  fake_program "$tool/0.9.0/bin" rstat 'printf "[0.9.0]\n"'
+  fake_program "$tool/0.10.0/bin" rstat 'printf "[0.10.0]\n"'
+
+  assert_same "[0.10.0]" "$(in_plugin_zsh git_prompt_string)"
+}
+
+function test_git_prompt_uses_the_rstat_that_mise_which_names() {
+  fake_mise_which 'printf "[named][line]\n"'
+  fake_mise_shim
+
+  assert_same "[named][line]" "$(in_plugin_zsh git_prompt_string)"
+}
+
+function test_git_prompt_asks_mise_for_rstat_once_for_each_shell() {
+  local calls
+  calls=$(bashunit::temp_file "mise_calls")
+  fake_program "$FAKE_BIN" mise "$(printf 'echo "$*" >> %q; exit 1' "$calls")"
+
+  in_plugin_zsh 'git_prompt_string; git_prompt_string' > /dev/null
+
+  assert_same "which rstat" "$(cat "$calls")"
+}
+
+function test_git_prompt_reads_git_when_only_the_shim_of_mise_is_on_the_path() {
+  fake_mise_shim
+
+  assert_same "[main]" "$(in_plugin_zsh "$SHOW")"
+}
+
+function test_git_prompt_shows_exit_code_127_when_rstat_is_gone_after_the_shell_started() {
+  fake_installed_rstat 'printf "[installed][line]\n"'
+  local installed=("$MISE_DIR"/installs/*/latest/bin/rstat)
+
   assert_same "$(in_plugin_zsh 'print -r -- "%{$RED%}[rstat:127]%{$RESET%}"')" \
-    "$(in_plugin_zsh "hash rstat=${REPO@Q}/gone/rstat; git_prompt_string")"
+    "$(in_plugin_zsh "rm ${installed[0]@Q}; git_prompt_string")"
 }
 
 in_repo() {
@@ -182,8 +228,28 @@ track_upstream() {
 # Puts a fake rstat, which runs the shell code in $1, first on the PATH of
 # the prompt.
 fake_rstat() {
-  FAKE_BIN=$(bashunit::temp_dir "bin")
   fake_program "$FAKE_BIN" rstat "$1"
+}
+
+# Puts a fake rstat, which runs the shell code in $1, where mise installs it.
+fake_installed_rstat() {
+  fake_program "$MISE_DIR/installs/cargo-https-github-com-someone-rstat/latest/bin" rstat "$1"
+}
+
+# Puts a fake rstat, which runs the shell code in $1, in a folder that only
+# `mise which rstat` names.
+fake_mise_which() {
+  local elsewhere
+  elsewhere=$(bashunit::temp_dir "elsewhere")
+  fake_program "$elsewhere" rstat "$1"
+  fake_program "$FAKE_BIN" mise "$(printf '[[ "$*" == "which rstat" ]] && echo %q' "$elsewhere/rstat")"
+}
+
+# Puts the shim of mise for rstat first on the PATH of the prompt. Like a shim
+# in a folder with a config that mise does not trust, it fails.
+fake_mise_shim() {
+  fake_program "$MISE_DIR/shims" rstat 'echo "mise ERROR the config is not trusted" >&2; exit 1'
+  TEST_PATH=$MISE_DIR/shims:$TEST_PATH
 }
 
 push_from_another_clone() {

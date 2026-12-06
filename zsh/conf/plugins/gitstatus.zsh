@@ -17,6 +17,23 @@ _GIT_PROMPT_DELETED="%{$RED%}•%{$RESET%}"
 _GIT_PROMPT_STAGED="%{$GREEN%}•%{$RESET%}"
 _GIT_PROMPT_RSTAT_FAILED="%{$RED%}[rstat:CODE]%{$RESET%}"
 
+# Find the rstat binary once, when the shell starts. The shim of mise fails
+# before rstat runs when mise does not trust the config of the folder. So
+# take the newest binary that mise installed first. A glob starts no process.
+# Else ask mise for its path, which starts a process. Else take the rstat on
+# the PATH, if it is not the shim of mise.
+typeset -ga _rstat_bin
+() {
+  local data=${MISE_DATA_DIR:-$HOME/.local/share/mise}
+  _rstat_bin=($data/installs/cargo-*rstat/*/bin/rstat(Nn[-1]))
+  if (( ! $#_rstat_bin && $+commands[mise] )); then
+    _rstat_bin=(${(f)"$(mise which rstat 2> /dev/null)"})
+  fi
+  if (( ! $#_rstat_bin )) && [[ $commands[rstat] != $data/shims/rstat ]]; then
+    _rstat_bin=($commands[rstat])
+  fi
+}
+
 
 # Emoji shown in place of the path when inside a linked git worktree, since
 # the worktree directory name only duplicates the branch shown in [ ].
@@ -53,14 +70,14 @@ cwd_prompt_string() {
 }
 
 # If inside a Git repository with a commit, print its branch and state. When
-# rstat is on the PATH, print its line. When rstat fails, print its exit code
+# the plugin found rstat, print its line. When rstat fails, print its exit code
 # in red, and its error shows above the prompt. With no rstat, one git call
 # gives the branch, the counts against the upstream and the files. Match its
 # lines with zsh patterns, not grep, because a pattern starts no new process.
 git_prompt_string() {
-  if (( $+commands[rstat] )); then
+  if (( $#_rstat_bin )); then
     local line
-    line=$(rstat --shell zsh) || line=${_GIT_PROMPT_RSTAT_FAILED//CODE/$?}
+    line=$("$_rstat_bin[1]" --shell zsh) || line=${_GIT_PROMPT_RSTAT_FAILED//CODE/$?}
     print -r -- "$line"
     return
   fi
