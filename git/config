@@ -122,3 +122,6 @@
   key = Change-type
   ifexists = replace
   where = start
+
+[rstat]
+  nerdfont = true
