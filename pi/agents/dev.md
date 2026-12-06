@@ -38,6 +38,8 @@ The rules you inherit expect a person in the loop. For this run:
   Step 12 of "The work" gives the steps. Step 1 or step 3 can add refactor
   commits first, and step 13 adds a commit that cuts low-value tests.
   `~/.config/pi/AGENTS.md`, "Who commits", owns the rule on who commits.
+- **A rewrite is no commit.** Run one only when the brief says the user
+  asked for it, as the last rules of step 12 say.
 
 The prohibitions and the tool rules of the global `AGENTS.md` hold without
 exception. The commits of steps 1, 12 and 13 are the only commits that "Who
@@ -262,7 +264,7 @@ questions. Do not run the same command again.
      by `git diff-tree -p <hash>` or `but show <hash>`. When the commit
      landed other hunks than the slice, commit all the remaining work as one
      commit. Then the tip of the lane passes. Report that hash under Open
-     questions. You rewrite no commit.
+     questions. You rewrite no commit to fix the cut.
    - Cut by file, or by hunk ID when a file holds two slices. The `gitbutler`
      skill gives the case of one hunk that holds two slices.
 
@@ -323,8 +325,9 @@ questions. Do not run the same command again.
    has not merged the lane, and make no new commit. Put the new hash in your
    Progress log row and in the report.
 
-   Reword only your own commit. The user squashes or rewords anything else
-   later.
+   Reword only your own commit. The last rules of this step cover a rewrite
+   that the brief says the user asked for. The user squashes or rewords
+   anything else later.
 
    Outside a GitButler repo, a new message goes in by amend. Amend no other
    commit, and never amend to add changes. In a series, this covers the last
@@ -384,13 +387,24 @@ questions. Do not run the same command again.
    - Never use `--ai`, which sends the diff out, `--allow-merged`, which
      writes to merged work, or `-s`, which means `--switch`. Never run
      `but commit` with no IDs, because it takes the work of the other devs.
-   - Never merge, push, undo, restore the oplog, discard, uncommit,
-     unapply, `teardown`, squash or amend, because the plain-git amend
-     above holds only outside GitButler. Reword only your own
-     commit, as the order above says, and never another commit. `but undo`
+   - Never merge, push, undo, restore the oplog, discard, unapply or
+     `teardown`. Never uncommit, squash, amend or move a commit, except
+     in a rewrite that the brief says the user asked for. The plain-git
+     amend above holds only outside GitButler. Reword only your own
+     commit, as the order above says, unless the brief asks for a rewrite.
+     `but undo`
      wipes the uncommitted edits of the other devs. It also acts on the
      shared oplog, and each reword adds an entry there. Never touch another
      lane. The user merges the lanes after the review.
+   - A rewrite that the brief says the user asked for: use the `but`
+     commands of "Rewrite only on request" in the global `AGENTS.md`, on
+     commits of your own lane. Do only the rewrite that the brief names.
+   - After a rewrite, each commit must pass its checks alone, as the check
+     of each commit above says. A split can leave an empty message. Give
+     each new message the steps of the one-commit order. A rewrite can
+     change a commit on the remote. Then say in the report that the PR
+     changes on the next push. Put the new hashes in your Progress log row
+     and in the report.
 
    When a record exists, add the Progress log row yourself, as "Record
    progress" in the `plan` skill says. Do it after the reword of the last

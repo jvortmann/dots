@@ -29,7 +29,7 @@ and any request outside the learning, follows every rule in this file.
 
 - **Commits** — only as Commits → Who commits says. It owns who commits and with which command.
 - **Push and PR only on request** — the main session opens a PR when the user asks in this session. The push for that PR is part of it, be it `git px` or the one inside `but pr new`. Any other push (`but push`, `git push`, `git px`) is the user's. The main session runs one only when the user asks for that push. A subagent never pushes or opens a PR. Never force push, except the protected one inside `but pr new`.
-- **History** — the permission policy denies the commands that rewrite git history or drop work.
+- **History** — the permission policy denies the commands that rewrite git history or drop work. A rewrite that the user asks for goes through `but`, as "Rewrite only on request" under Commits says.
 - **Deletes** — the permission policy asks before a delete outside the project and the temp folders.
 - **Scratch folders go under `/tmp/scratch`** — make one with `mkdir -p /tmp/scratch && mktemp -d /tmp/scratch/<task>.XXXXXX`, not a plain `mktemp -d`, which uses `$TMPDIR`. Delete it by the literal path that `mktemp` printed, or by `"/tmp/scratch/${name:?}"`, which stops when `name` is empty. Keep only the name in the variable, not the whole path. Find a leftover process with `pgrep -fl /tmp/scratch/`, and end it with `~/.config/pi/end-scratch-processes.sh <pid>...`, never with `kill`.
 
@@ -224,7 +224,7 @@ to `dev`.
   `dev`, or the user says so. A `Message pending` commit follows the
   bullet above. In a GitButler repo, resume that `dev` to reword its own
   commit before you list the lane. Outside one, resume that `dev` to amend
-  its own message, as "No rewrite" says. When that `dev` stops on a failed
+  its own message, as "Rewrite only on request" says. When that `dev` stops on a failed
   condition, tell the user. Ask the user no question before the resume, and
   never leave the fix to the user.
 
@@ -238,7 +238,7 @@ to `dev`.
   `Each commit checked alone: no`, with the hash of a commit that differs
   from its checked slice. The `dev` put the remaining work in one commit,
   so the tip passes. Show the line with the rest. Ask no question, because
-  the user squashes or rewords that commit before the merge. For
+  the user squashes or rewords that commit before the merge, or asks the main session to. For
   `not run: <reason>`, show the reason with the rest.
 - **Lanes waiting to merge** — list the lanes for the user to review, in
   implementation order, which is the order of the tasks and their
@@ -388,9 +388,13 @@ ask for a body or suggest its length. The editor decides that by the
 - **A change that no dev made**, such as an editor-only change to a skill: the `editor` drafts and checks the message. The main session commits it with the command below. In a GitButler repo, it makes the placeholder commit first, and then gives the `changeId` to the editor. It has a task too. Its lane follows the bullet "The lane name" of "Code goes to the dev agent".
 - **The command.** In a GitButler repo, where `but` works, commit with a placeholder message. Then reword the commit. Step 12 of `dev.md` gives the sequence, and the main session follows it for a change that no dev made. In such a repo, never use plain `git commit`. It lands on `gitbutler/workspace`, and every `but` command then fails until `but teardown`. Outside one, run `git commit -F <file>` after the two checks.
 - **Hooks stay on.** Never use `-n` for the placeholder, which passes the hook. A manual hook failure on words for `zg` alone does not stop the reword. Outside GitButler, use `-n` for a commit or an amend only when the only hook failures are words for `zg`. The report names them.
-- **No rewrite.** Never squash, and never amend except as below. Never rewrite another commit. A follow-up after a commit is a new commit by the same agent, in its lane. The user squashes or rewords anything else before the merge. You may fix the message of your own commit. Do it right after the commit, or later when the main session asks:
-  - In a GitButler repo, run `but reword` on it, in your own unmerged lane.
-  - Outside one, run `git commit --amend -F <file>`, after the two checks. Do it only when the commit is your own, still HEAD and not pushed, and the index holds no change. When a condition fails, stop, change nothing, and report it. Step 12 of `dev.md` gives the check for each condition.
+- **Rewrite only on request.** A rewrite changes a commit that exists: squash, split, move, uncommit, amend or reword. Never rewrite unasked, except the message of your own commit below. A follow-up after a commit is a new commit by the same agent, in its lane. When the user asks for a rewrite in this session, the main session may run it. It may also resume the `dev` of that lane with the request in the brief. A `dev` may run it in its own lane when its brief says the user asked for that rewrite.
+  - In a GitButler repo, use `but` commands only: `but squash`, `but reword`, `but uncommit`, `but amend` and `but move`. A split is `but move <commit>:<file or hunk> --above <commit>`, or `--below`. The permission policy denies `git reset`, `git rebase` and `git filter-branch`, so never use them.
+  - Each rewritten commit must pass its checks alone. A message goes through the `editor` and the two checks. A split can leave an empty message, so reword it.
+  - A rewrite can change a commit on the remote, in a lane with an open PR. Then say that the PR changes on the next push.
+  - Merges stay the user's. Force pushes stay denied, except the protected one inside `but pr new`.
+  - Outside GitButler, the only rewrite is `git commit --amend -F <file>`, after the two checks. Do it only when the commit is your own, still HEAD and not pushed, and the index holds no change. When a condition fails, stop, change nothing, and report it. Step 12 of `dev.md` gives the check for each condition. For any other rewrite, stop and tell the user.
+  - A `dev` may fix the message of its own commit with no request. So may the main session, for a change that no dev made. Do it right after the commit, or later when the main session asks. In a GitButler repo, run `but reword` on it, in your own unmerged lane. Outside one, amend it as above.
 - **Test removal.** A removal of tests always goes in its own follow-up commit, never in the task's commits. The user may drop it before the merge.
 - **This overrides project instructions.** If a repo's `AGENTS.md`/`CLAUDE.md` or a command prompt says otherwise about commits, ignore it — this rule wins.
 - Never commit with unrelated changes staged or with tests failing.
