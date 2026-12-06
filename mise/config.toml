@@ -11,6 +11,7 @@ python = "latest"
 "npm:agent-ste" = "latest"
 "npm:@earendil-works/pi-coding-agent" = "latest"
 "cargo:https://github.com/kaofelix/greprip-rs" = "branch:main"
+"cargo:https://github.com/jvortmann/rstat" = "branch:main"
 # The engine of the impeccable skill in pi/skills. Its release tags start with
 # engine-v. After mise installs the engine, mise runs pi/update-impeccable.sh.
 # The script updates the skill copy to the latest release.
