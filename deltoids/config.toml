@@ -1,7 +1,9 @@
 [theme]
-# Fixed, not "auto": deltoids reads the terminal reply as keys, so d opens the Discard dialog. This occurs in 0.20.0, and the 0.21.0 changelog lists no fix. Go back to auto when upstream fixes it (plans/deltoids-improvements.md, step 35).
+# Fixed, not "auto": up to 0.21.0, deltoids reads the terminal reply as keys, so d opens the Discard dialog. Upstream PR #31 fixes this, but no release has the fix yet. A fixed mode stays correct, because swap-theme sets it at each switch.
 mode = "dark"
-# No syntax_theme key: 0.21.0 has one syntax theme for both modes. Step 36 of plans/deltoids-improvements.md adds a light and dark pair.
+# The pair of syntax themes for the light and dark modes comes from upstream PR #36. No release has it yet, and 0.21.0 ignores these keys.
+syntax_theme_light = "Solarized (light)"
+syntax_theme_dark = "Solarized (dark)"
 
 [tui]
 # Since 0.21.0, the GitButler view needs this key. The key is global, so it applies to every repository, also plain git ones. There the TUI calls `but`, which writes GitButler data into .git: a .git/gitbutler folder and gitbutler.project.* keys in .git/config.

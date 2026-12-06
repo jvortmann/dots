@@ -106,6 +106,23 @@ function test_after_each_swap_deltoids_reads_the_fixed_mode_of_the_new_theme() {
   assert_same "light dark" "$after_light $(deltoids_mode "$HOME_DIR")"
 }
 
+# The swap writes the config of deltoids again from the template. The pair must
+# stay in the config after each swap.
+function test_after_each_swap_deltoids_reads_the_solarized_pair_and_the_mode_of_the_new_theme() {
+  mkdir -p "$DOTS/deltoids"
+  cp "$ROOT/deltoids/setup.sh" "$ROOT/deltoids/config.toml" "$DOTS/deltoids/"
+  HOME="$HOME_DIR" "$DOTS/deltoids/setup.sh" > /dev/null 2>&1 < /dev/null
+
+  swap_theme_from_to dark light
+  local after_light
+  after_light=$(deltoids_theme_pair_and_mode)
+  swap_theme_from_to light dark
+
+  assert_same "Solarized (light), Solarized (dark), light
+Solarized (light), Solarized (dark), dark" "$after_light
+$(deltoids_theme_pair_and_mode)"
+}
+
 function test_a_swap_with_no_deltoids_template_keeps_the_fixed_mode_of_deltoids() {
   mkdir -p "$DOTS/deltoids"
   cp "$ROOT/deltoids/setup.sh" "$ROOT/deltoids/config.toml" "$DOTS/deltoids/"
@@ -147,6 +164,12 @@ function test_a_refresh_with_no_tmux_server_prints_nothing() {
 # the user.
 swap_theme_from_to() {
   HOME="$HOME_DIR" "$HOMEBREW_ZSH" -f -c "source ${PLUGIN@Q}; swap-theme-from-to $1 $2" > /dev/null 2>&1
+}
+
+# Prints the light and the dark syntax theme and the mode of the deltoids
+# config under the scratch HOME.
+deltoids_theme_pair_and_mode() {
+  echo "$(deltoids_theme_key "$HOME_DIR" syntax_theme_light), $(deltoids_theme_key "$HOME_DIR" syntax_theme_dark), $(deltoids_theme_key "$HOME_DIR" mode)"
 }
 
 # Sources the real fzf config under the scratch HOME. Prints its output and
