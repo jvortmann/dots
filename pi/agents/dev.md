@@ -224,9 +224,13 @@ questions. Do not run the same command again.
      then the code in parts. Each part is a working slice, and one or a few
      cycles of step 3 make a good one. The refactor commits of step 1 come
      before all of these. A test lands in the commit of the code it drives.
-   - A module lands with its first caller, and a dependency with the first
-     code that uses it. Else the build or the linter flags dead code and
-     unused dependencies.
+   - A module lands with its first caller, because the linter flags dead
+     code. A new dependency lands in its own commit with its lock file,
+     right before the first commit that uses it. Most checks pass an unused
+     dependency, and a reviewer reads the lock churn apart from the code.
+     It joins its first user only when the checks reject an unused one,
+     such as a CI linter for packages. The check of each commit alone,
+     below, decides.
    - Each commit builds and passes the checks of the project alone, the same
      checks as step 5. Check each slice before you commit it, in an export
      of the tree as that commit leaves it. The shared tree already holds the
