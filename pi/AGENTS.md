@@ -28,7 +28,7 @@ and any request outside the learning, follows every rule in this file.
 ### Git and deletes
 
 - **Commits** — only as Commits → Who commits says. It owns who commits and with which command.
-- **NO push** — never push to a remote. The user pushes.
+- **Push and PR only on request** — the main session opens a PR when the user asks in this session. The push for that PR is part of it, be it `git px` or the one inside `but pr new`. Any other push (`but push`, `git push`, `git px`) is the user's. The main session runs one only when the user asks for that push. A subagent never pushes or opens a PR. Never force push, except the protected one inside `but pr new`.
 - **History** — the permission policy denies the commands that rewrite git history or drop work.
 - **Deletes** — the permission policy asks before a delete outside the project and the temp folders.
 - **Scratch folders go under `/tmp/scratch`** — make one with `mkdir -p /tmp/scratch && mktemp -d /tmp/scratch/<task>.XXXXXX`, not a plain `mktemp -d`, which uses `$TMPDIR`. Delete it by the literal path that `mktemp` printed, or by `"/tmp/scratch/${name:?}"`, which stops when `name` is empty. Keep only the name in the variable, not the whole path. Find a leftover process with `pgrep -fl /tmp/scratch/`, and end it with `~/.config/pi/end-scratch-processes.sh <pid>...`, never with `kill`.
@@ -248,11 +248,11 @@ to `dev`.
   the whole stack at once, use `but merge <top> --whole-stack`.
 
   Only the user merges the lanes, so the main session never runs
-  `but merge`, `git px` or a push. When the GitButler target is the local
-  branch `trunk`, the user merges the lanes into trunk with
-  `but merge <lane>`, then runs `git px`. In a PR-based repo, the user
-  decides how the PRs open. Opening a PR goes through the `create-pr`
-  skill. Each merge rebases the other lanes, so read the hashes
+  `but merge`. When the GitButler target is the local branch `trunk`, the
+  user merges the lanes into trunk with `but merge <lane>`. The user then
+  pushes, or asks the main session to, as Prohibited Operations says. In a
+  PR-based repo, the user decides when a PR opens, and the `create-pr`
+  skill opens it. Each merge rebases the other lanes, so read the hashes
   with `git log` after the user merges. The `gitbutler` skill has the
   `but` details.
 - **Do not** read the full diff or run the work again in the main session.
