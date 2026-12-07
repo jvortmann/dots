@@ -24,15 +24,23 @@ function test_a_fresh_setup_gives_deltoids_the_auto_mode() {
 
 # An earlier setup linked the config folder to a copy of the config in the
 # state folder.
-function test_replaces_the_old_folder_link_with_a_real_folder_that_links_the_dots_config_file() {
+function test_replaces_the_old_state_folder_link_with_a_link_to_the_dots_folder() {
   mkdir -p "$HOME_DIR/.local/state/dots/deltoids" "$HOME_DIR/.config"
   printf '[theme]\nmode = "dark"\n' > "$HOME_DIR/.local/state/dots/deltoids/config.toml"
   ln -s "$HOME_DIR/.local/state/dots/deltoids" "$CONFIG"
 
   run_setup
 
-  assert_same "deltoids, folder: config.toml -> $DOTS/config.toml" \
-    "$(cd "$HOME_DIR/.config" && echo *), $(config_folder)"
+  assert_same "deltoids -> $DOTS" "$(config_entries)"
+}
+
+function test_replaces_a_stale_config_folder_link_with_a_link_to_the_dots_folder() {
+  mkdir -p "$HOME_DIR/.config"
+  ln -s "$HOME_DIR/gone" "$CONFIG"
+
+  run_setup
+
+  assert_same "deltoids -> $DOTS" "$(config_entries)"
 }
 
 function test_moves_a_config_folder_link_of_the_user_aside_to_a_backup() {
@@ -44,13 +52,12 @@ function test_moves_a_config_folder_link_of_the_user_aside_to_a_backup() {
   assert_same "$HOME_DIR/own-deltoids" "$(readlink "$CONFIG.pre-dots")"
 }
 
-function test_a_second_setup_keeps_the_config_folder_and_makes_no_backup() {
+function test_a_second_setup_keeps_the_link_and_makes_no_backup() {
   run_setup
 
   run_setup
 
-  assert_same "deltoids, folder: config.toml -> $DOTS/config.toml" \
-    "$(cd "$HOME_DIR/.config" && echo *), $(config_folder)"
+  assert_same "deltoids -> $DOTS" "$(config_entries)"
 }
 
 function test_moves_a_real_config_folder_aside_to_a_backup() {
@@ -62,6 +69,15 @@ function test_moves_a_real_config_folder_aside_to_a_backup() {
   assert_same '[theme]' "$(cat "$CONFIG.pre-dots/config.toml" 2> /dev/null)"
 }
 
+function test_moves_a_config_file_aside_to_a_backup() {
+  mkdir -p "$HOME_DIR/.config"
+  printf '[theme]\n' > "$CONFIG"
+
+  run_setup
+
+  assert_same '[theme]' "$(cat "$CONFIG.pre-dots" 2> /dev/null)"
+}
+
 function test_keeps_a_new_backup_out_of_an_earlier_one() {
   mkdir -p "$CONFIG" "$CONFIG.pre-dots"
 
@@ -70,31 +86,26 @@ function test_keeps_a_new_backup_out_of_an_earlier_one() {
   assert_directory_not_exists "$CONFIG.pre-dots/deltoids"
 }
 
-function test_the_setup_of_tools_links_the_dots_config_file_into_a_real_deltoids_folder() {
+function test_the_setup_of_tools_links_the_dots_folder_to_the_deltoids_config_folder() {
   ln -s "$SCRIPT" "$DOTS/setup.sh"
 
   HOME="$HOME_DIR" bash "$ROOT/setup_tools.sh" > /dev/null 2>&1 < /dev/null
 
-  assert_same "folder: config.toml -> $DOTS/config.toml" "$(config_folder)"
+  assert_same "deltoids -> $DOTS" "$(config_entries)"
 }
 
 run_setup() {
   HOME="$HOME_DIR" "$SCRIPT" > /dev/null 2>&1 < /dev/null
 }
 
-# Prints the deltoids config folder under the scratch HOME. For a folder link,
-# it prints the target. For a real folder, it prints each entry, and the target
-# of each link.
-config_folder() {
-  if [[ -L $CONFIG ]]; then
-    echo "link -> $(readlink "$CONFIG")"
-    return
-  fi
+# Prints each entry of the config folder under the scratch HOME, with the
+# target of each link.
+config_entries() {
   local entry name entries=()
-  for entry in "$CONFIG"/*; do
+  for entry in "$HOME_DIR/.config"/*; do
     name=${entry##*/}
     [[ -L $entry ]] && name+=" -> $(readlink "$entry")"
     entries+=("$name")
   done
-  echo "folder: ${entries[*]}"
+  echo "${entries[*]}"
 }
